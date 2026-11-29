@@ -420,18 +420,36 @@ export function ConfirmEnrollmentDialog({
   const needsPayment = toPay > 0 && paid <= 0;
   const takesPayment = needsPayment && canTakePayment;
 
-  useEffect(() => {
-    if (!open) return;
-    setParts(splitEvenly(agreed, 1, localToday()));
-    setAmount("");
-    setMethod("esewa");
-    setReference("");
-  }, [open, agreed]);
-
   const left = Number(enrollment?.remaining_amount ?? 0);
   const firstError = takesPayment && amount ? paymentAmountError(amount, left) : null;
   const amountOk = needsPayment ? takesPayment && Number(amount) > 0 && !firstError : true;
-  const valid = amountOk && (agreed <= 0 || partsAreValid(parts, agreed));
+  // The due dates are for what is still to pay: the agreed amount less what
+  // is paid (the first payment too), discounts and write-offs.
+  const firstAmount = takesPayment && !firstError ? Math.max(Number(amount) || 0, 0) : 0;
+  const covered = Math.min(
+    Math.max(paid, 0) +
+      Number(enrollment?.discounts_total ?? 0) +
+      Number(enrollment?.write_offs_total ?? 0) +
+      firstAmount,
+    agreed,
+  );
+  const rest = Math.round((agreed - covered) * 100) / 100;
+
+  useEffect(() => {
+    if (!open) return;
+    setParts([]);
+    setAmount("");
+    setMethod("esewa");
+    setReference("");
+  }, [open, enrollment?.id]);
+
+  // Keep the number of parts and the first date; split what is left again.
+  useEffect(() => {
+    if (!open) return;
+    setParts((prev) => splitEvenly(rest, Math.max(prev.length, 1), prev[0]?.due_on || localToday()));
+  }, [open, rest]);
+
+  const valid = amountOk && (agreed <= 0 || rest <= 0 || partsAreValid(parts, rest));
 
   function submit() {
     if (!enrollment || leadId == null) return;
@@ -439,7 +457,7 @@ export function ConfirmEnrollmentDialog({
       {
         leadId,
         id: enrollment.id,
-        dueDates: agreed > 0 ? parts : undefined,
+        dueDates: agreed > 0 && rest > 0 ? parts : undefined,
         firstPayment: takesPayment
           ? { amount, payment_method: method, transaction_reference: reference.trim() || undefined }
           : undefined,
@@ -518,7 +536,13 @@ export function ConfirmEnrollmentDialog({
               </div>
             )
           )}
-          {agreed > 0 && <DuePartsEditor total={agreed} parts={parts} onChange={setParts} />}
+          {agreed > 0 && covered > 0 && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Left to pay</span>
+              <span className="font-semibold tabular-nums">{formatNPR(rest)}</span>
+            </div>
+          )}
+          {agreed > 0 && rest > 0 && <DuePartsEditor total={rest} parts={parts} onChange={setParts} />}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
