@@ -152,12 +152,19 @@ export function adaptApiPayment(p: ApiPayment): Payment {
 
 /* --------------------------------------------------------------- adapters */
 
+/** A lead needs one of name, username and phone; show the first one it has. */
+export function leadDisplayName(api: Pick<ApiLead, "id" | "full_name" | "username" | "phone" | "reference_number">) {
+  return api.full_name || api.username || api.phone || api.reference_number || `#${api.id}`;
+}
+
 export function adaptApiLeadToListItem(api: ApiLead): LeadListItem {
   return {
     id: String(api.id),
     apiId: api.id,
     referenceNumber: api.reference_number || `#${api.id}`,
-    fullName: api.full_name,
+    fullName: leadDisplayName(api),
+    name: api.full_name ?? "",
+    username: api.username ?? undefined,
     primaryPhone: api.phone,
     email: api.email ?? undefined,
     source: "manual_entry",
@@ -187,7 +194,9 @@ export function adaptApiLead(api: ApiLead): Lead {
     id: String(api.id),
     apiId: api.id,
     referenceNumber: api.reference_number || `#${api.id}`,
-    fullName: api.full_name,
+    fullName: leadDisplayName(api),
+    name: api.full_name ?? "",
+    username: api.username ?? undefined,
     primaryPhone: api.phone,
     secondaryPhone: api.secondary_phone ?? undefined,
     email: api.email ?? undefined,

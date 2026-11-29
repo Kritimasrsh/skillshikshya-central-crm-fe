@@ -99,7 +99,11 @@ export function LeadTable({ leads, selected, onToggle, onToggleAll, onAction, ca
                     </span>
                     <div className="min-w-0">
                       <p className="font-semibold">{lead.fullName}</p>
-                      <p className="text-muted-foreground mt-0.5 text-xs">{formatPhone(lead.primaryPhone)}</p>
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        {[lead.primaryPhone ? formatPhone(lead.primaryPhone) : null, lead.name ? lead.username : null]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
+                      </p>
                     </div>
                   </div>
                 </TableCell>

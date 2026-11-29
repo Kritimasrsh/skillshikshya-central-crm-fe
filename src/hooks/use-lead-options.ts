@@ -18,7 +18,7 @@ export function useLeadOptions(search: string, extraParams: Record<string, unkno
     () =>
       (query.data?.results ?? []).map((l: ApiLead) => ({
         value: String(l.id),
-        label: [l.full_name, l.phone].filter(Boolean).join(" · "),
+        label: [l.full_name || l.username, l.phone].filter(Boolean).join(" · "),
       })),
     [query.data],
   );

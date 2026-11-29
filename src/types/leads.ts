@@ -200,7 +200,11 @@ export interface LeadCustomData {
 export interface Lead {
   id: string;
   referenceNumber: string;
+  /** What to show: the name, else the username, phone or reference. */
   fullName: string;
+  /** The name as saved (may be blank). */
+  name: string;
+  username?: string;
   primaryPhone: string;
   secondaryPhone?: string;
   email?: string;
@@ -270,7 +274,10 @@ export interface Lead {
 export interface LeadListItem {
   id: string;
   referenceNumber: string;
+  /** What to show: the name, else the username, phone or reference. */
   fullName: string;
+  name: string;
+  username?: string;
   primaryPhone: string;
   email?: string;
   source: LeadSourceCode;

@@ -19,6 +19,7 @@ import {
   adaptApiLead,
   adaptApiLeadToListItem,
   adaptApiPayment,
+  leadDisplayName,
 } from "@/data/lead-adapters";
 import { globalListsService } from "@/services/global-lists.service";
 import { leadsService, type LeadListParams } from "@/services/leads.service";
@@ -185,7 +186,7 @@ export function useCreateLead() {
   return useMutation({
     mutationFn: (payload: ApiLeadPayload) => leadsService.create(payload),
     onSuccess: (lead) => {
-      toast.success(`Lead "${lead.full_name}" created`);
+      toast.success(`Lead "${leadDisplayName(lead)}" created`);
       void qc.invalidateQueries({ queryKey: ["leads"] });
     },
     onError: (e) => {

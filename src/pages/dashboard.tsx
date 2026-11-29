@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { leadDisplayName } from "@/data/lead-adapters";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, Minus } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -431,10 +432,10 @@ export default function DashboardPage() {
                     className="hover:bg-accent/60 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors"
                   >
                     <span className="bg-brand-fixed-dim/30 text-brand-container dark:text-brand-fixed flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                      {initialsOf(l.full_name)}
+                      {initialsOf(leadDisplayName(l))}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{l.full_name}</span>
+                      <span className="block truncate text-sm font-medium">{leadDisplayName(l)}</span>
                       <span className="text-muted-foreground block truncate text-xs">
                         {[l.primary_course?.name ?? l.source_name, relativeToToday(l.created_at)]
                           .filter(Boolean)
