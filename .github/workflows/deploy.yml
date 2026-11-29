@@ -135,6 +135,18 @@ jobs:
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker compose -f docker-compose.prod.yml pull
             docker logout ghcr.io
+
+            # Keep the running build's /assets files before it is replaced, so pages and
+            # Clarity recordings from it still load their CSS and JS (see nginx.conf).
+            docker volume create skillshikshya-frontend-assets > /dev/null
+            if [ -n "$(docker compose -f docker-compose.prod.yml ps -q web)" ]; then
+              image=$(docker compose -f docker-compose.prod.yml config --images | head -n 1)
+              docker compose -f docker-compose.prod.yml exec -T web tar -C /usr/share/nginx/html/assets -cf - . \
+                | docker run --rm -i -v skillshikshya-frontend-assets:/archive --entrypoint sh "$image" \
+                    -c 'mkdir -p /archive/assets && tar -C /archive/assets -xf -' \
+                || echo "Couldn't keep the running build's files; carrying on"
+            fi
+
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
             # 127.0.0.1, not localhost: localhost is IPv6 first in the container and nginx
