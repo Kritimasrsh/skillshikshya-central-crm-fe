@@ -1,5 +1,6 @@
 import { Lock, Pencil, Plus, RefreshCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -47,6 +48,7 @@ import { useOrbitChatSyncState, useUpdateOrbitChatSync } from "@/hooks/use-orbit
 import { EmailSettingsPanel } from "./email-settings";
 import { OrganisationSettingsPanel } from "./organisation-settings";
 import { StorageSettingsPanel } from "./storage-settings";
+import { TidyCalSettingsPanel } from "./tidycal-settings";
 
 type Section =
   | "sources"
@@ -59,6 +61,7 @@ type Section =
   | "integrations"
   | "storage"
   | "email"
+  | "tidycal"
   | "organisation";
 
 const SECTIONS: { key: Section; label: string }[] = [
@@ -72,6 +75,7 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "integrations", label: "Integrations" },
   { key: "storage", label: "Cloud storage" },
   { key: "email", label: "Email" },
+  { key: "tidycal", label: "TidyCal" },
   { key: "organisation", label: "Organisation" },
 ];
 
@@ -393,7 +397,12 @@ function RowItem({
 }
 
 export default function SettingsPage() {
-  const [section, setSection] = useState<Section>("sources");
+  // ?section=tidycal opens that section (the Online counseling page links here).
+  const [searchParams] = useSearchParams();
+  const asked = searchParams.get("section");
+  const [section, setSection] = useState<Section>(
+    SECTIONS.some((s) => s.key === asked) ? (asked as Section) : "sources",
+  );
   const { can } = useRole();
   const canManage = can("settings.view");
 
@@ -452,8 +461,9 @@ export default function SettingsPage() {
   }
 
   const isIntegrations = section === "integrations";
-  // Cloud storage, Email and Organisation have their own panels, not the list + editor.
-  const isSystem = section === "storage" || section === "email" || section === "organisation";
+  // Cloud storage, Email, TidyCal and Organisation have their own panels, not the list + editor.
+  const isSystem =
+    section === "storage" || section === "email" || section === "tidycal" || section === "organisation";
   const { user } = useAuth();
   // OrbitChat sync-state is staff-only per the API guide.
   const canManageIntegrations = !!user?.is_staff;
@@ -500,6 +510,8 @@ export default function SettingsPage() {
               <StorageSettingsPanel />
             ) : section === "organisation" ? (
               <OrganisationSettingsPanel />
+            ) : section === "tidycal" ? (
+              <TidyCalSettingsPanel />
             ) : (
               <EmailSettingsPanel />
             )

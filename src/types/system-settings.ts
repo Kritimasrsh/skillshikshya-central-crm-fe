@@ -1,3 +1,5 @@
+import type { TidyCalAccount } from "./online-counseling";
+
 /**
  * Settings page: Cloud storage (Cloudflare R2) and Email (SMTP). Admin only.
  * Backend: apps/global_config/settings_views.py.
@@ -90,4 +92,30 @@ export interface OrganisationSettingsForm {
 export interface OrganisationSettings extends OrganisationSettingsForm {
   updated_at: string | null;
   updated_by_name: string;
+}
+
+/** TidyCal: the account behind the Online counseling page. */
+export interface TidyCalSettings {
+  source: SettingsSource;
+  ready: boolean;
+  token_set: boolean;
+  /** Last 4 characters of the token in use, or "". */
+  token_hint: string;
+  account: TidyCalAccount | null;
+  /** Why the account couldn't be loaded, or "". */
+  account_error: string;
+  updated_at: string | null;
+  updated_by_name: string;
+}
+
+/** A blank token keeps the one in use. */
+export interface TidyCalSettingsForm {
+  api_token: string;
+}
+
+export interface TidyCalTestResult {
+  ok: boolean;
+  ms: number;
+  error: string | null;
+  account: TidyCalAccount | null;
 }

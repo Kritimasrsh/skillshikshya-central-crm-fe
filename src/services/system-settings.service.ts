@@ -8,6 +8,9 @@ import type {
   StorageSettings,
   StorageSettingsForm,
   StorageTestResult,
+  TidyCalSettings,
+  TidyCalSettingsForm,
+  TidyCalTestResult,
 } from "@/types/system-settings";
 
 /** Cloud storage (R2) and Email (SMTP) settings — admin only (`is_staff`). */
@@ -55,6 +58,29 @@ export const systemSettingsService = {
 
   async saveOrganisation(payload: OrganisationSettingsForm) {
     const { data } = await api.put<OrganisationSettings>("/settings/organisation/", payload);
+    return data;
+  },
+
+  async getTidyCal() {
+    const { data } = await api.get<TidyCalSettings>("/settings/tidycal/");
+    return data;
+  },
+
+  async saveTidyCal(payload: TidyCalSettingsForm) {
+    const { data } = await api.put<TidyCalSettings>("/settings/tidycal/", payload);
+    return data;
+  },
+
+  async removeTidyCal() {
+    const { data } = await api.delete<TidyCalSettings>("/settings/tidycal/");
+    return data;
+  },
+
+  /** Asks TidyCal who the token belongs to (the typed token, unsaved, or the one in use). */
+  async testTidyCal(payload: TidyCalSettingsForm) {
+    const { data } = await api.post<TidyCalTestResult>("/settings/tidycal/test/", payload, {
+      timeout: 60_000,
+    });
     return data;
   },
 };

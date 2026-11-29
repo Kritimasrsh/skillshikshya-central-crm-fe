@@ -18,6 +18,7 @@ import {
   TrendingUp,
   UserRound,
   Users,
+  Video,
   Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -39,6 +40,7 @@ const navItems: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/leads", label: "Leads", icon: UserRound, cap: "leads.view" },
   { to: "/follow-ups", label: "Follow-ups", icon: CalendarClock, cap: "followups.view" },
+  { to: "/online-counseling", label: "Online counseling", icon: Video, cap: "leads.view" },
   { to: "/enrollments", label: "Enrollments", icon: GraduationCap, cap: ["enrollment.manage", "enrollment.view"] },
   { to: "/batches", label: "Batches", icon: Layers },
   { to: "/payments", label: "Payments", icon: CreditCard, cap: ["payment.record", "payment.view"] },
