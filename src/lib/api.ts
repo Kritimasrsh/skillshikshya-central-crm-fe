@@ -81,7 +81,8 @@ export function apiErrorMessage(error: unknown, fallback = "Something went wrong
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     const data = error.response?.data;
-    if (typeof data === "string") {
+    // An HTML page (a server error page, or a proxy's) is never shown as text.
+    if (typeof data === "string" && !/^\s*</.test(data) && data.trim()) {
       return cleanMessage(data);
     }
     if (data && typeof data === "object") {

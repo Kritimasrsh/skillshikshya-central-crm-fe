@@ -232,7 +232,7 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
           )}
         </div>
 
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
           <Avatar name={who} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -246,7 +246,10 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
             )}
             <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               {booking.email && (
-                <a href={`mailto:${booking.email}`} className="hover:text-foreground inline-flex items-center gap-1">
+                <a
+                  href={`mailto:${booking.email}`}
+                  className="hover:text-foreground inline-flex min-w-0 items-center gap-1 wrap-anywhere"
+                >
                   <Mail className="size-3" />
                   {booking.email}
                 </a>
@@ -286,13 +289,13 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
       </div>
 
       {open && (
-        <div className="bg-muted/40 mt-3 grid gap-3 rounded-xl p-3 text-sm sm:ml-24">
+        <div className="bg-muted/40 mt-3 grid min-w-0 grid-cols-1 gap-3 rounded-xl p-3 text-sm sm:ml-24">
           {booking.questions.length > 0 && (
             <dl className="grid gap-2">
               {booking.questions.map((q, i) => (
                 <div key={i}>
                   <dt className="text-muted-foreground text-xs">{q.question}</dt>
-                  <dd className="break-words whitespace-pre-wrap">{q.answer}</dd>
+                  <dd className="whitespace-pre-wrap wrap-anywhere">{q.answer}</dd>
                 </div>
               ))}
             </dl>
@@ -590,7 +593,7 @@ export default function OnlineCounselingPage() {
     return (
       <div className="space-y-6">
         {header}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-28 rounded-xl" />
           ))}
@@ -649,7 +652,7 @@ export default function OnlineCounselingPage() {
     <div className="space-y-6">
       {header}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Today" value={counts?.today} loading={false} />
         <Kpi label="Next 7 days" value={counts?.next_7_days} loading={false} />
         <Kpi
@@ -660,8 +663,8 @@ export default function OnlineCounselingPage() {
         <Kpi label="Not in leads" value={counts?.no_lead} loading={false} tone="warn" />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="bg-card min-w-0 overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
             <Tabs value={view} onValueChange={(v) => setView(v as CounselingView)}>
               <TabsList>
@@ -691,7 +694,7 @@ export default function OnlineCounselingPage() {
           <BookingList key={view} view={view} search={search} />
         </div>
 
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <NextSession booking={counts?.next ?? null} onAdd={onAdd} />
           <BookingTypes />
         </div>
