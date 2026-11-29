@@ -5,7 +5,10 @@ import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
 import App from "@/App";
 import { AuthProvider } from "@/context/auth";
+import { loadClarity } from "@/lib/clarity";
 import "./index.css";
+
+loadClarity();
 
 const queryClient = new QueryClient({
   defaultOptions: {
