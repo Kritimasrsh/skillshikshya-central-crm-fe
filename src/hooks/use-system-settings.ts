@@ -2,11 +2,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { systemSettingsService } from "@/services/system-settings.service";
-import type { EmailSettingsForm, OrganisationSettingsForm, StorageSettingsForm } from "@/types/system-settings";
+import type {
+  EmailSettingsForm,
+  OrganisationSettingsForm,
+  StorageSettingsForm,
+  TidyCalSettingsForm,
+} from "@/types/system-settings";
 
 const STORAGE_KEY = ["settings", "storage"];
 const EMAIL_KEY = ["settings", "email"];
 const ORGANISATION_KEY = ["settings", "organisation"];
+const TIDYCAL_KEY = ["settings", "tidycal"];
 
 export function useStorageSettings(enabled = true) {
   return useQuery({
@@ -78,5 +84,45 @@ export function useSaveOrganisationSettings() {
       qc.setQueryData(ORGANISATION_KEY, data);
       toast.success("Organisation details saved");
     },
+  });
+}
+
+export function useTidyCalSettings(enabled = true) {
+  return useQuery({
+    queryKey: TIDYCAL_KEY,
+    queryFn: () => systemSettingsService.getTidyCal(),
+    enabled,
+  });
+}
+
+export function useSaveTidyCalSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: TidyCalSettingsForm) => systemSettingsService.saveTidyCal(payload),
+    onSuccess: (data) => {
+      qc.setQueryData(TIDYCAL_KEY, data);
+      void qc.invalidateQueries({ queryKey: ["online-counseling"] });
+      toast.success("TidyCal settings saved");
+    },
+  });
+}
+
+export function useRemoveTidyCal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => systemSettingsService.removeTidyCal(),
+    onSuccess: (data) => {
+      qc.setQueryData(TIDYCAL_KEY, data);
+      void qc.invalidateQueries({ queryKey: ["online-counseling"] });
+      toast.success("TidyCal token removed");
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Couldn't remove the token")),
+  });
+}
+
+export function useTestTidyCal() {
+  return useMutation({
+    mutationFn: (payload: TidyCalSettingsForm) => systemSettingsService.testTidyCal(payload),
+    onError: (e) => toast.error(apiErrorMessage(e, "Couldn't run the test")),
   });
 }

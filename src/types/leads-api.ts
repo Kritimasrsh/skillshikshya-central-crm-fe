@@ -99,7 +99,9 @@ export interface ApiLead {
   id: number;
   /** Future — see lead-additional.md §6. */
   reference_number?: string | null;
+  /** Blank when only a username or phone was given. */
   full_name: string;
+  username: string | null;
   phone: string;
   secondary_phone: string | null;
   email: string | null;
@@ -160,7 +162,8 @@ export interface ApiLead {
 /** Writable payload for POST/PATCH /api/leads/. */
 export interface ApiLeadPayload {
   full_name?: string;
-  phone?: string;
+  username?: string | null;
+  phone?: string | null;
   /** Save even when another lead has this phone number. */
   allow_duplicate_phone?: boolean;
   secondary_phone?: string | null;

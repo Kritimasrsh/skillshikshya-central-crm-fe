@@ -322,8 +322,13 @@ export default function LeadDetailPage() {
               </p>
               <h1 className="font-headline text-2xl font-semibold tracking-tight">{lead.fullName}</h1>
               <p className="text-muted-foreground text-sm">
-                {formatPhone(lead.primaryPhone)}
-                {primary && <> · {primary.courseName}</>}
+                {[
+                  lead.primaryPhone ? formatPhone(lead.primaryPhone) : null,
+                  lead.name && lead.username ? lead.username : null,
+                  primary?.courseName,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 {lead.assignedTo && (
                   <>
                     {" "}
@@ -344,6 +349,7 @@ export default function LeadDetailPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Contact quick actions (moved out of the old Contact card) */}
+            {lead.primaryPhone && (
             <div className="flex items-center gap-1">
               <Button variant="outline" size="icon" title={`Call ${formatPhone(lead.primaryPhone)}`} asChild>
                 <a href={telHref(lead.primaryPhone)}>
@@ -359,6 +365,7 @@ export default function LeadDetailPage() {
                 <Copy />
               </Button>
             </div>
+            )}
             {can("leads.log_activity") && (
               <>
                 <Button variant="outline" onClick={() => setAction("log_call")}>
@@ -512,7 +519,8 @@ export default function LeadDetailPage() {
               <div className="space-y-6">
                 <Section title="Contact">
                   <div className="rounded-lg border px-3 py-1">
-                    <InfoRow label="Phone" value={formatPhone(lead.primaryPhone)} />
+                    <InfoRow label="Phone" value={lead.primaryPhone ? formatPhone(lead.primaryPhone) : "—"} />
+                    {lead.username && <InfoRow label="Username" value={lead.username} />}
                     {lead.secondaryPhone && (
                       <InfoRow label="Alt. phone" value={formatPhone(lead.secondaryPhone)} />
                     )}

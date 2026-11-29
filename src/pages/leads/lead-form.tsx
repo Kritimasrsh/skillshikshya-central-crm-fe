@@ -1,6 +1,6 @@
 import { ArrowLeft, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,7 @@ interface Option {
 
 interface FormState {
   full_name: string;
+  username: string;
   phone: string;
   secondary_phone: string;
   email: string;
@@ -82,6 +83,7 @@ interface FormState {
 
 const EMPTY: FormState = {
   full_name: "",
+  username: "",
   phone: "",
   secondary_phone: "",
   email: "",
@@ -210,10 +212,18 @@ export default function LeadFormPage() {
   // Form state (declared early — the counselor query is scoped by the branch).
   // A new lead starts on the branch an admin is looking at.
   const scope = useBranchScope();
-  const [form, setForm] = useState<FormState>(() =>
-    !editing && scope.branchId != null ? { ...EMPTY, branch: String(scope.branchId) } : EMPTY,
-  );
+  // Online counseling opens this form filled in from a booking.
+  const prefill = (useLocation().state as { prefill?: Partial<FormState> } | null)?.prefill;
+  const [form, setForm] = useState<FormState>(() => {
+    if (editing) return EMPTY;
+    const start = { ...EMPTY, ...prefill };
+    return scope.branchId != null ? { ...start, branch: String(scope.branchId) } : start;
+  });
   const [seeded, setSeeded] = useState(!editing);
+  // Name, username and phone are each optional, but one is needed.
+  const [missingContact, setMissingContact] = useState(false);
+  const showMissing =
+    missingContact && !form.full_name.trim() && !form.username.trim() && !form.phone.trim();
   const [branchDialogOpen, setBranchDialogOpen] = useState(false);
 
   // Sticky labels for the searchable comboboxes, so the picked item still shows
@@ -273,8 +283,9 @@ export default function LeadFormPage() {
     if (seeded || !existing) return;
     setForm({
       ...EMPTY,
-      full_name: existing.fullName,
-      phone: existing.primaryPhone,
+      full_name: existing.name,
+      username: existing.username ?? "",
+      phone: existing.primaryPhone ?? "",
       secondary_phone: existing.secondaryPhone ?? "",
       email: existing.email ?? "",
       address: existing.address ?? "",
@@ -489,8 +500,9 @@ export default function LeadFormPage() {
   );
 
   function save(allowDuplicatePhone = false) {
-    if (!form.full_name.trim() || !form.phone.trim()) {
-      toast.error("Full name and phone are required.");
+    if (!form.full_name.trim() && !form.username.trim() && !form.phone.trim()) {
+      setMissingContact(true);
+      toast.error("Add a name, username or phone number.");
       return;
     }
 
@@ -504,7 +516,8 @@ export default function LeadFormPage() {
 
     const payload: ApiLeadPayload = {
       full_name: form.full_name.trim(),
-      phone: form.phone.trim(),
+      username: form.username.trim() || null,
+      phone: form.phone.trim() || null,
       secondary_phone: form.secondary_phone.trim() || null,
       email: form.email.trim() || null,
       address: form.address.trim() || null,
@@ -575,12 +588,35 @@ export default function LeadFormPage() {
       </div>
 
       <Section title="Basic Information">
-        <Field label="Full Name" required>
-          <Input value={form.full_name} onChange={(e) => set("full_name", e.target.value)} placeholder="Full name" />
+        <Field label="Full Name">
+          <Input
+            value={form.full_name}
+            aria-invalid={showMissing}
+            onChange={(e) => set("full_name", e.target.value)}
+            placeholder="Full name"
+          />
         </Field>
-        <Field label="Primary Phone" required>
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="9812345678" />
+        <Field label="Username">
+          <Input
+            value={form.username}
+            aria-invalid={showMissing}
+            onChange={(e) => set("username", e.target.value)}
+            placeholder="Username"
+            autoComplete="off"
+            spellCheck={false}
+          />
         </Field>
+        <Field label="Primary Phone">
+          <Input
+            value={form.phone}
+            aria-invalid={showMissing}
+            onChange={(e) => set("phone", e.target.value)}
+            placeholder="9812345678"
+          />
+        </Field>
+        {showMissing && (
+          <p className="text-destructive -mt-2 text-xs sm:col-span-2">Add a name, username or phone number.</p>
+        )}
         <Field label="Secondary Phone">
           <Input value={form.secondary_phone} onChange={(e) => set("secondary_phone", e.target.value)} placeholder="Optional" />
         </Field>
