@@ -48,7 +48,7 @@ const navItems: NavItem[] = [
   { to: "/invoices", label: "Invoices", icon: FileText, cap: ["payment.record", "invoices.view"] },
   { to: "/dues", label: "Dues", icon: Wallet, cap: "reports.view" },
   { to: "/batch-profit", label: "Batch profit", icon: PiggyBank, cap: "reports.view" },
-  { to: "/counselor-report", label: "Agents", icon: Handshake, cap: "enrollment.view" },
+  { to: "/counselor-report", label: "Counselor report", icon: Handshake, cap: "enrollment.view" },
   { to: "/enquiries", label: "Enquiries", icon: Funnel, cap: ["reports.view", "leads.view"] },
   { to: "/students", label: "Students", icon: GraduationCap, cap: "students.view" },
   { to: "/teams", label: "Teams licences", icon: Laptop, cap: "teams.view" },

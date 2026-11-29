@@ -713,7 +713,7 @@ export default function AgentsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">Sales</p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Agents</h1>
+          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Counselor report</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {period === "custom" && (
