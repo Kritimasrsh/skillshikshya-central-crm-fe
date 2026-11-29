@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiErrorMessage } from "@/lib/api";
 import { initialsOf } from "@/lib/leads-format";
@@ -25,11 +26,12 @@ import {
   useTidyCalSettings,
 } from "@/hooks/use-system-settings";
 import type { TidyCalAccount } from "@/types/online-counseling";
-import type { TidyCalSettings } from "@/types/system-settings";
+import type { TidyCalSettings, TidyCalSettingsForm } from "@/types/system-settings";
 import { FieldError, LastSaved, ResultLine, SourceBadge } from "./system-settings-parts";
 import { SECRET_PLACEHOLDER, fieldErrorsOf } from "./system-settings-utils";
 
 const TOKENS_PAGE = "https://tidycal.com/integrations/advanced";
+const ALL_BOOKINGS = "all";
 
 /** TidyCal: the account whose bookings show on the Online counseling page. */
 export function TidyCalSettingsPanel() {
@@ -97,7 +99,15 @@ function TidyCalForm({ settings }: { settings: TidyCalSettings }) {
   const test = useTestTidyCal();
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
+  const savedTeam = settings.team ? String(settings.team.id) : ALL_BOOKINGS;
+  const [team, setTeam] = useState(savedTeam);
+  const [teamError, setTeamError] = useState("");
   const [confirmRemove, setConfirmRemove] = useState(false);
+
+  // The saved team stays in the list even if TidyCal no longer lists it.
+  const listed = settings.teams ?? [];
+  const teamOptions =
+    settings.team && !listed.some((t) => t.id === settings.team?.id) ? [settings.team, ...listed] : listed;
 
   function onSave(event: React.FormEvent) {
     event.preventDefault();
@@ -105,16 +115,19 @@ function TidyCalForm({ settings }: { settings: TidyCalSettings }) {
       setError("Enter the API token.");
       return;
     }
-    save.mutate(
-      { api_token: token.trim() },
-      {
-        onError: (err) => {
-          const fields = fieldErrorsOf(err);
-          if (fields.api_token) setError(fields.api_token);
-          else toast.error(apiErrorMessage(err, "Couldn't save the settings"));
-        },
+    const payload: TidyCalSettingsForm = { api_token: token.trim() };
+    // Sent only when changed: a new token on its own starts with no team.
+    if (team !== savedTeam) payload.team_id = team === ALL_BOOKINGS ? null : Number(team);
+    save.mutate(payload, {
+      onError: (err) => {
+        const fields = fieldErrorsOf(err);
+        if (fields.api_token) setError(fields.api_token);
+        if (fields.team_id) setTeamError(fields.team_id);
+        if (!fields.api_token && !fields.team_id) {
+          toast.error(apiErrorMessage(err, "Couldn't save the settings"));
+        }
       },
-    );
+    });
   }
 
   function onTest() {
@@ -185,6 +198,32 @@ function TidyCalForm({ settings }: { settings: TidyCalSettings }) {
             />
             <FieldError text={error} />
           </div>
+
+          {settings.token_set && teamOptions.length > 0 && (
+            <div className="grid gap-2">
+              <Label htmlFor="tidycal-team">Team</Label>
+              <Select
+                value={team}
+                onValueChange={(value) => {
+                  setTeam(value);
+                  setTeamError("");
+                }}
+              >
+                <SelectTrigger id="tidycal-team" className="w-full sm:w-72" aria-invalid={!!teamError}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_BOOKINGS}>All bookings</SelectItem>
+                  {teamOptions.map((t) => (
+                    <SelectItem key={t.id} value={String(t.id)}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError text={teamError} />
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button type="submit" variant="brand" disabled={save.isPending}>

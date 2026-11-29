@@ -563,6 +563,7 @@ export default function OnlineCounselingPage() {
               {account.name || account.email}
             </span>
           )}
+          {data.team && <Badge variant="outline">{data.team.name}</Badge>}
           {account?.booking_page && (
             <Button asChild variant="outline" size="sm">
               <a href={account.booking_page} target="_blank" rel="noreferrer">

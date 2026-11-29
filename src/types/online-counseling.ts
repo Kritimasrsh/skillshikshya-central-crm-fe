@@ -65,9 +65,17 @@ export interface CounselingCounts {
   next: Booking | null;
 }
 
+/** A TidyCal team. With one picked on Settings › TidyCal, only its bookings show. */
+export interface TidyCalTeam {
+  id: number;
+  name: string;
+}
+
 export interface CounselingSummary {
   ready: boolean;
+  /** With a team picked, booking_page is the team's page. */
   account: TidyCalAccount | null;
+  team: TidyCalTeam | null;
   counts: CounselingCounts | null;
 }
 
