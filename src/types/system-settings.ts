@@ -1,4 +1,4 @@
-import type { TidyCalAccount } from "./online-counseling";
+import type { TidyCalAccount, TidyCalTeam } from "./online-counseling";
 
 /**
  * Settings page: Cloud storage (Cloudflare R2) and Email (SMTP). Admin only.
@@ -104,13 +104,18 @@ export interface TidyCalSettings {
   account: TidyCalAccount | null;
   /** Why the account couldn't be loaded, or "". */
   account_error: string;
+  /** The team whose bookings show, or null for every booking. */
+  team: TidyCalTeam | null;
+  /** The account's teams, to pick from. */
+  teams: TidyCalTeam[];
   updated_at: string | null;
   updated_by_name: string;
 }
 
-/** A blank token keeps the one in use. */
+/** A blank token keeps the one in use; a left-out team_id keeps the team. */
 export interface TidyCalSettingsForm {
   api_token: string;
+  team_id?: number | null;
 }
 
 export interface TidyCalTestResult {
