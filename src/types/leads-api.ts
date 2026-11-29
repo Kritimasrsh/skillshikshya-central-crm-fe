@@ -376,6 +376,11 @@ export interface ApiEnrollment {
   /** agreed + extra charges - discounts - write-offs - paid + refunds. Below 0 = credit. */
   remaining_amount: string;
   is_full_paid: boolean;
+  /** The agent the sale counts for. Fixed at confirm; then only Change agent moves it. */
+  sold_by?: number | null;
+  sold_by_name?: string | null;
+  /** The day of the sale. */
+  confirmed_at?: string | null;
   created_by?: number | null;
   created_by_name?: string;
   updated_by?: number | null;
@@ -467,6 +472,8 @@ export interface ApiEnrollmentPayload {
   agreed_amount?: string;
   remarks?: string | null;
   branch?: number | null;
+  /** The agent the sale counts for; while pending only. */
+  sold_by?: number | null;
 }
 
 /** Query params for GET /api/leads/{lead}/enrollments/. */
@@ -673,6 +680,10 @@ export interface ApiEnrollmentListRow {
   is_full_paid: boolean;
   branch?: number | null;
   branch_name?: string;
+  /** The agent the sale counts for, and the day of the sale. */
+  sold_by?: number | null;
+  sold_by_name?: string | null;
+  confirmed_at?: string | null;
   created_at?: string;
 }
 

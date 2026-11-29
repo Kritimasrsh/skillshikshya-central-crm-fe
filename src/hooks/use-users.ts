@@ -50,6 +50,23 @@ export function useCounselors(search = "", branchId?: number, enabled = true) {
   });
 }
 
+/** Active users of a branch a sale can be credited to (users without the user right see themselves). */
+export function useAgentOptions(branchId?: number | null, enabled = true) {
+  return useQuery({
+    queryKey: ["users", "agents", branchId ?? null],
+    queryFn: () =>
+      usersService.list({
+        page: 1,
+        page_size: 200,
+        branch_id: branchId ?? undefined,
+        is_active: true,
+        ordering: "name",
+      }),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useRegisterUser() {
   const qc = useQueryClient();
   return useMutation({

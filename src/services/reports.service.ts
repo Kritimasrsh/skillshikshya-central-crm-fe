@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { AgentDetailReport, AgentReportParams, AgentSalesReport } from "@/types/agents";
 import type {
   BatchProfitParams,
   BatchProfitReport,
@@ -31,6 +32,20 @@ function clean(params: object) {
 }
 
 export const reportsService = {
+  /** Every agent: leads held, sales, money in, refunds and money owed. */
+  async agents(params: AgentReportParams) {
+    const { data } = await api.get<AgentSalesReport>("/reports/agents/", { params: clean(params) });
+    return data;
+  },
+
+  /** One agent (an id, or "none" for sales with no agent). */
+  async agent(agent: number | "none", params: AgentReportParams) {
+    const { data } = await api.get<AgentDetailReport>(`/reports/agents/${agent}/`, {
+      params: clean(params),
+    });
+    return data;
+  },
+
   /** Where enquiries die: how far enquiries got, and why the lost ones were lost. */
   async enquiryFunnel(params: EnquiryFunnelParams) {
     const { data } = await api.get<EnquiryFunnelReport>("/reports/enquiry-funnel/", {

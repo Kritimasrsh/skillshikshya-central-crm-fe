@@ -3,6 +3,7 @@ import { AppLayout } from "@/components/layout/app-layout";
 import { RequireCaps } from "@/components/no-access";
 import { BranchScopeProvider } from "@/context/branch-scope";
 import { RoleProvider } from "@/context/role";
+import AgentsPage from "@/pages/agents";
 import BatchProfitPage from "@/pages/batch-profit";
 import CallsPage from "@/pages/calls";
 import OnlineCounselingPage from "@/pages/online-counseling";
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="/invoices" element={<RequireCaps caps="invoices.view"><InvoicesPage /></RequireCaps>} />
           <Route path="/dues" element={<RequireCaps caps="reports.view"><DuesPage /></RequireCaps>} />
           <Route path="/batch-profit" element={<RequireCaps caps="reports.view"><BatchProfitPage /></RequireCaps>} />
+          <Route path="/agents" element={<RequireCaps caps="enrollment.view"><AgentsPage /></RequireCaps>} />
           <Route path="/enquiries" element={<RequireCaps caps="leads.view"><EnquiriesReportPage /></RequireCaps>} />
           <Route path="/teams" element={<RequireCaps caps="teams.view"><TeamsPage /></RequireCaps>} />
           <Route path="/reports" element={<RequireCaps caps={["reports.view", "leads.view"]}><ReportsPage /></RequireCaps>} />
