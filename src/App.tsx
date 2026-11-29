@@ -63,7 +63,9 @@ export default function App() {
           <Route path="/invoices" element={<RequireCaps caps="invoices.view"><InvoicesPage /></RequireCaps>} />
           <Route path="/dues" element={<RequireCaps caps="reports.view"><DuesPage /></RequireCaps>} />
           <Route path="/batch-profit" element={<RequireCaps caps="reports.view"><BatchProfitPage /></RequireCaps>} />
-          <Route path="/agents" element={<RequireCaps caps="enrollment.view"><AgentsPage /></RequireCaps>} />
+          <Route path="/counselor-report" element={<RequireCaps caps="enrollment.view"><AgentsPage /></RequireCaps>} />
+          <Route path="/counselorreport" element={<Navigate to="/counselor-report" replace />} />
+          <Route path="/agents" element={<Navigate to="/counselor-report" replace />} />
           <Route path="/enquiries" element={<RequireCaps caps="leads.view"><EnquiriesReportPage /></RequireCaps>} />
           <Route path="/teams" element={<RequireCaps caps="teams.view"><TeamsPage /></RequireCaps>} />
           <Route path="/reports" element={<RequireCaps caps={["reports.view", "leads.view"]}><ReportsPage /></RequireCaps>} />
