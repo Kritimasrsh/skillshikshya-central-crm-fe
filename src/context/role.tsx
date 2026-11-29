@@ -31,6 +31,7 @@ export type Capability =
   | "settings.view"
   | "recycle_bin.view"
   | "students.move_branch"
+  | "agents.change"
   // Reading a page or a part of a record.
   | "followups.view"
   | "enquiries.view"
@@ -71,6 +72,7 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "settings.view": "staff",
   "recycle_bin.view": "lead.delete_lead",
   "students.move_branch": "student.move_branch",
+  "agents.change": "lead.change_sale_agent",
   "followups.view": "lead.view_followup",
   "enquiries.view": "lead.view_leadcourseinterest",
   "calls.view": "lead.view_leadcall",

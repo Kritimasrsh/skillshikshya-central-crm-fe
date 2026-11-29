@@ -9,15 +9,19 @@ import { cn } from "@/lib/utils";
 /* ------------------------------------------------------ daily bar chart */
 
 export interface DailyDatum {
-  /** YYYY-MM-DD */
+  /** YYYY-MM-DD, or YYYY-MM for a chart by month. */
   date: string;
   value: number;
 }
 
 const DAY_FMT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const MONTH_FMT = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
+const MONTH_SHORT = new Intl.DateTimeFormat("en-GB", { month: "short" });
 
 function dayLabel(iso: string) {
-  return DAY_FMT.format(new Date(`${iso}T00:00:00`));
+  return iso.length === 7
+    ? MONTH_FMT.format(new Date(`${iso}-01T00:00:00`))
+    : DAY_FMT.format(new Date(`${iso}T00:00:00`));
 }
 
 /** A clean tick step (1, 2, 5 × 10ⁿ) for a raw step size. */
@@ -49,10 +53,17 @@ export function DailyBarChart({
   for (let t = 0; t <= top; t += step) ticks.push(t);
   const n = data.length;
   const last = n - 1;
+  const byMonth = n > 0 && data[0].date.length === 7;
   const showTick = (i: number) => {
-    const day = Number(data[i].date.slice(8, 10));
     if (i === 0 || i === last) return true;
+    if (byMonth) return n <= 12 || (i % Math.ceil(n / 12) === 0 && last - i > 1);
+    const day = Number(data[i].date.slice(8, 10));
     return day % 5 === 0 && last - i > 2 && i > 1;
+  };
+  const tickText = (i: number) => {
+    const iso = data[i].date;
+    if (byMonth) return i === 0 ? dayLabel(iso) : MONTH_SHORT.format(new Date(`${iso}-01T00:00:00`));
+    return i === 0 ? dayLabel(iso) : Number(iso.slice(8, 10));
   };
   const cur = active != null ? data[active] : null;
 
@@ -130,7 +141,7 @@ export function DailyBarChart({
       <div className="mt-1.5 ml-8 flex gap-0.5" aria-hidden>
         {data.map((d, i) => (
           <span key={d.date} className="text-muted-foreground flex-1 text-center text-[11px] whitespace-nowrap tabular-nums">
-            {showTick(i) ? (i === 0 ? dayLabel(d.date) : Number(d.date.slice(8, 10))) : ""}
+            {showTick(i) ? tickText(i) : ""}
           </span>
         ))}
       </div>

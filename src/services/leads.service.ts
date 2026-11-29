@@ -194,10 +194,21 @@ export const leadsService = {
     id: number,
     dueDates?: ApiDuePart[],
     firstPayment?: ApiFirstPayment,
+    soldBy?: number,
   ) {
     const { data } = await api.post<ApiEnrollment>(`/leads/${leadId}/enrollments/${id}/confirm/`, {
       ...(dueDates?.length ? { due_dates: dueDates } : {}),
       ...(firstPayment ? { first_payment: firstPayment } : {}),
+      ...(soldBy != null ? { sold_by: soldBy } : {}),
+    });
+    return data;
+  },
+
+  /** Credit a confirmed sale to another agent, with a reason. */
+  async changeAgent(leadId: number, id: number, soldBy: number, reason: string) {
+    const { data } = await api.post<ApiEnrollment>(`/leads/${leadId}/enrollments/${id}/agent/`, {
+      sold_by: soldBy,
+      reason,
     });
     return data;
   },

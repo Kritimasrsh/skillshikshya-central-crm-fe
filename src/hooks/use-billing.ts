@@ -22,6 +22,7 @@ export interface EnrollmentRow {
   isFullPaid: boolean;
   seatState?: ApiSeatState;
   pausedOn?: string;
+  agentName?: string;
 }
 
 export interface PaymentRow {
@@ -47,17 +48,19 @@ export interface EnrollmentListParams {
   search: string;
   status?: ApiEnrollmentStatus;
   seat?: ApiSeatState;
+  /** The agent the sale counts for; "none" = no agent. */
+  agent?: number | "none";
 }
 
 /**
  * Global enrollments register, one page at a time, searched, filtered and
  * paged by `GET /api/enrollments/`.
  */
-export function useEnrollments({ page, pageSize, search, status, seat }: EnrollmentListParams) {
+export function useEnrollments({ page, pageSize, search, status, seat, agent }: EnrollmentListParams) {
   const q = useDebouncedValue(search.trim(), 300);
 
   const query = useQuery({
-    queryKey: ["enrollments", "list", { page, pageSize, q, status, seat }],
+    queryKey: ["enrollments", "list", { page, pageSize, q, status, seat, agent }],
     queryFn: () =>
       globalListsService.enrollments({
         ordering: "-created_at",
@@ -66,6 +69,8 @@ export function useEnrollments({ page, pageSize, search, status, seat }: Enrollm
         search: q || undefined,
         status,
         seat,
+        sold_by: typeof agent === "number" ? agent : undefined,
+        sold_by__isnull: agent === "none" ? true : undefined,
       }),
     placeholderData: keepPreviousData,
   });
@@ -84,6 +89,7 @@ export function useEnrollments({ page, pageSize, search, status, seat }: Enrollm
     isFullPaid: e.is_full_paid,
     seatState: e.seat_state,
     pausedOn: e.paused_on ?? undefined,
+    agentName: e.sold_by_name ?? undefined,
   }));
   const count = query.data?.count ?? 0;
   return { rows, count, isLoading: query.isLoading };

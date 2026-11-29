@@ -547,12 +547,14 @@ export function useConfirmEnrollment() {
       id,
       dueDates,
       firstPayment,
+      soldBy,
     }: {
       leadId: number;
       id: number;
       dueDates?: ApiDuePart[];
       firstPayment?: ApiFirstPayment;
-    }) => leadsService.confirmEnrollment(leadId, id, dueDates, firstPayment),
+      soldBy?: number;
+    }) => leadsService.confirmEnrollment(leadId, id, dueDates, firstPayment, soldBy),
     onSuccess: () => {
       toast.success("Enrollment confirmed");
       // Confirm also takes a seat and may record the first payment.
@@ -569,6 +571,22 @@ export function useConfirmEnrollment() {
       }
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not confirm the enrollment")),
+  });
+}
+
+/** Credit a confirmed sale to another agent, with a reason. */
+export function useChangeAgent(leadId?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, soldBy, reason }: { id: number; soldBy: number; reason: string }) =>
+      leadsService.changeAgent(leadId as number, id, soldBy, reason),
+    onSuccess: (data) => {
+      toast.success(`Agent changed to ${data.sold_by_name ?? "—"}`);
+      for (const key of ["lead", "enrollments", "reports"]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not change the agent")),
   });
 }
 

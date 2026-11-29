@@ -1,6 +1,6 @@
 import { GraduationCap, Plus, Search } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useRole } from "@/context/role";
 import { useEnrollments } from "@/hooks/use-billing";
+import { useAgentOptions } from "@/hooks/use-users";
 import { formatDate, formatNPR } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import { EnrollmentDialog } from "@/pages/leads/components/enrollment-dialogs";
@@ -44,6 +45,11 @@ const STATUSES: ApiEnrollmentStatus[] = [
 export default function EnrollmentsPage() {
   const navigate = useNavigate();
   const { can } = useRole();
+  const [params, setParams] = useSearchParams();
+  // ?agent=12 (or none) from the Agents page.
+  const agentParam = params.get("agent") ?? "all";
+  const agent = agentParam === "none" ? "none" : /^\d+$/.test(agentParam) ? Number(agentParam) : undefined;
+  const agents = useAgentOptions();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ApiEnrollmentStatus | "all">("all");
   const [seat, setSeat] = useState<ApiSeatState | "all">("all");
@@ -56,6 +62,7 @@ export default function EnrollmentsPage() {
     search,
     status: status === "all" ? undefined : status,
     seat: seat === "all" ? undefined : seat,
+    agent,
   });
 
   return (
@@ -117,6 +124,29 @@ export default function EnrollmentsPage() {
               <SelectItem value="none">No batch</SelectItem>
             </SelectContent>
           </Select>
+        <Select
+          value={agent === undefined ? "all" : String(agent)}
+          onValueChange={(v) => {
+            const next = new URLSearchParams(params);
+            if (v === "all") next.delete("agent");
+            else next.set("agent", v);
+            setParams(next, { replace: true });
+            setPage(1);
+          }}
+        >
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="All agents" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All agents</SelectItem>
+            <SelectItem value="none">No agent</SelectItem>
+            {(agents.data?.results ?? []).map((u) => (
+              <SelectItem key={u.id} value={String(u.id)}>
+                {u.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {can("enrollment.create") && (
           <Button variant="brand" onClick={() => setCreateOpen(true)}>
             <Plus /> New Enrollment
@@ -133,6 +163,7 @@ export default function EnrollmentsPage() {
                 <TableHead>Course</TableHead>
                 <TableHead>Batch</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Agent</TableHead>
                 <TableHead>Enrolled</TableHead>
                 <TableHead className="text-right">Agreed</TableHead>
                 <TableHead className="text-right">Paid</TableHead>
@@ -143,14 +174,14 @@ export default function EnrollmentsPage() {
               {isLoading &&
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={8}>
+                    <TableCell colSpan={9}>
                       <Skeleton className="h-6 w-full" />
                     </TableCell>
                   </TableRow>
                 ))}
               {!isLoading && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-14 text-center">
+                  <TableCell colSpan={9} className="py-14 text-center">
                     <GraduationCap className="text-muted-foreground mx-auto size-8 opacity-40" />
                     <p className="text-muted-foreground mt-2 text-sm">No enrollments found.</p>
                   </TableCell>
@@ -192,6 +223,9 @@ export default function EnrollmentsPage() {
                     >
                       {e.status.replace(/_/g, " ")}
                     </Badge>
+                  </TableCell>
+                  <TableCell className={cn(!e.agentName && "text-muted-foreground")}>
+                    {e.agentName ?? "—"}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {e.enrollmentDate ? formatDate(e.enrollmentDate) : "—"}

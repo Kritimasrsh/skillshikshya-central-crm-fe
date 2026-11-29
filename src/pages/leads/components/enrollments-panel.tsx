@@ -11,6 +11,7 @@ import {
   Receipt,
   RefreshCw,
   RotateCcw,
+  UserCog,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -65,6 +66,7 @@ import type {
   ApiSeatAction,
 } from "@/types/leads-api";
 import { AdjustmentDialog } from "./adjustment-dialog";
+import { ChangeAgentDialog } from "./agent-select";
 import { ChangeDueDatesDialog, DueDatesList, ReminderList } from "./due-dates";
 import { ConfirmEnrollmentDialog, EnrollmentDialog, PaymentDialog } from "./enrollment-dialogs";
 import { PaymentActions } from "./payment-actions";
@@ -390,8 +392,11 @@ export function EnrollmentCard({
   const statusMutation = useEnrollmentStatusAction(leadId);
   const [changeStatusOpen, setChangeStatusOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
   const isCancelled = enrollment.status === "cancelled";
   const isPending = enrollment.status === "pending";
+  // While pending the agent is part of the enrollment; after confirm it needs its own right.
+  const canChangeAgent = leadId != null && (isPending ? canManage : can("agents.change"));
   const [adjustOpen, setAdjustOpen] = useState(false);
   const agreed = Number(enrollment.agreed_amount);
   const paid = Number(enrollment.total_paid);
@@ -447,9 +452,10 @@ export function EnrollmentCard({
               {seatText(enrollment)} · Enrolled{" "}
               {formatDate(enrollment.enrollment_date ?? undefined)}
               {enrollment.branch_name ? ` · ${enrollment.branch_name}` : ""}
+              {enrollment.sold_by_name ? ` · Agent ${enrollment.sold_by_name}` : ""}
             </p>
           </div>
-          {(canManage || canPay || canAdjust) && (
+          {(canManage || canPay || canAdjust || canChangeAgent) && (
             <div className="flex items-center gap-2">
               {canManage && isPending && leadId != null && (
                 <Button size="sm" variant="brand" onClick={() => setConfirmOpen(true)}>
@@ -461,7 +467,7 @@ export function EnrollmentCard({
                   <Receipt /> Add Payment
                 </Button>
               )}
-              {(canManage || canAdjust || (canPay && isCancelled)) && (
+              {(canManage || canAdjust || canChangeAgent || (canPay && isCancelled)) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button size="icon" variant="outline" className="size-8" aria-label="More actions">
@@ -491,6 +497,11 @@ export function EnrollmentCard({
                         onSelect={() => feeInvoice.mutate(enrollment.id)}
                       >
                         <FileText /> Create fee invoice
+                      </DropdownMenuItem>
+                    )}
+                    {canChangeAgent && (
+                      <DropdownMenuItem onSelect={() => setAgentOpen(true)}>
+                        <UserCog /> Change agent
                       </DropdownMenuItem>
                     )}
                     {canManage && (
@@ -597,6 +608,10 @@ export function EnrollmentCard({
                   />
                   {enrolledBatch && <Fee label="Enrolled batch" value={enrolledBatch} />}
                   {enrollment.student_name && <Fee label="Student" value={enrollment.student_name} />}
+                  <Fee label="Agent" value={enrollment.sold_by_name ?? "—"} />
+                  {enrollment.confirmed_at && (
+                    <Fee label="Sold on" value={formatDate(enrollment.confirmed_at)} />
+                  )}
                   {enrollment.created_by_name && (
                     <Fee label="Created by" value={enrollment.created_by_name} />
                   )}
@@ -677,6 +692,15 @@ export function EnrollmentCard({
           )
         }
       />
+
+      {leadId != null && canChangeAgent && (
+        <ChangeAgentDialog
+          leadId={leadId}
+          enrollment={enrollment}
+          open={agentOpen}
+          onClose={() => setAgentOpen(false)}
+        />
+      )}
 
       {leadId != null && (
         <ChangeStatusDialog

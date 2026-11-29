@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { reportsService } from "@/services/reports.service";
+import type { AgentReportParams } from "@/types/agents";
 import type {
   BatchProfitParams,
   CounselorPerformanceParams,
@@ -127,3 +128,21 @@ export function useEnquiryFunnel(params: EnquiryFunnelParams, enabled = true) {
   });
 }
 
+export function useAgentSales(params: AgentReportParams, enabled = true) {
+  return useQuery({
+    queryKey: ["reports", "agents", params],
+    queryFn: () => reportsService.agents(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** One agent; `agent` null fetches nothing. */
+export function useAgentDetail(agent: number | "none" | null, params: AgentReportParams) {
+  return useQuery({
+    queryKey: ["reports", "agent", agent, params],
+    queryFn: () => reportsService.agent(agent!, params),
+    enabled: agent != null,
+    placeholderData: keepPreviousData,
+  });
+}

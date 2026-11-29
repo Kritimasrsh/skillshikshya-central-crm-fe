@@ -42,6 +42,7 @@ import type {
 import { partsAreValid, splitEvenly } from "@/lib/due-dates";
 import { formatNPR, toNepalIso } from "@/lib/leads-format";
 import { batchOption, localToday, takesNoOne } from "@/lib/seats";
+import { AgentSelect } from "./agent-select";
 import { DuePartsEditor } from "./due-dates";
 import { useRole } from "@/context/role";
 
@@ -413,6 +414,7 @@ export function ConfirmEnrollmentDialog({
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<ApiPaymentMethod>("esewa");
   const [reference, setReference] = useState("");
+  const [agent, setAgent] = useState("");
   const open = enrollment != null;
   const agreed = Number(enrollment?.agreed_amount ?? 0);
   const paid = Number(enrollment?.total_paid ?? 0) - Number(enrollment?.refunds_total ?? 0);
@@ -441,7 +443,8 @@ export function ConfirmEnrollmentDialog({
     setAmount("");
     setMethod("esewa");
     setReference("");
-  }, [open, enrollment?.id]);
+    setAgent(enrollment?.sold_by != null ? String(enrollment.sold_by) : "");
+  }, [open, enrollment?.id, enrollment?.sold_by]);
 
   // Keep the number of parts and the first date; split what is left again.
   useEffect(() => {
@@ -461,6 +464,7 @@ export function ConfirmEnrollmentDialog({
         firstPayment: takesPayment
           ? { amount, payment_method: method, transaction_reference: reference.trim() || undefined }
           : undefined,
+        soldBy: agent && agent !== String(enrollment.sold_by ?? "") ? Number(agent) : undefined,
       },
       { onSuccess: onClose },
     );
@@ -543,6 +547,21 @@ export function ConfirmEnrollmentDialog({
             </div>
           )}
           {agreed > 0 && rest > 0 && <DuePartsEditor total={rest} parts={parts} onChange={setParts} />}
+          <div className="grid gap-2">
+            <Label htmlFor="confirm-agent">Agent</Label>
+            <AgentSelect
+              id="confirm-agent"
+              value={agent}
+              onChange={setAgent}
+              branchId={enrollment?.branch}
+              current={
+                enrollment?.sold_by != null
+                  ? { id: enrollment.sold_by, name: enrollment.sold_by_name ?? "—" }
+                  : null
+              }
+              enabled={open}
+            />
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
