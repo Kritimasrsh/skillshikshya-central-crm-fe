@@ -17,6 +17,7 @@ import {
 import { MultiCombobox } from "@/components/ui/multi-combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -74,6 +75,7 @@ interface FormState {
   city: string;
   landmark: string;
   heard_from: string;
+  visited_office: boolean;
   cd_learning_mode: string;
   cd_shift: string;
   cd_has_laptop: string;
@@ -102,6 +104,7 @@ const EMPTY: FormState = {
   city: "",
   landmark: "",
   heard_from: "",
+  visited_office: false,
   cd_learning_mode: "",
   cd_shift: "",
   cd_has_laptop: "",
@@ -303,6 +306,7 @@ export default function LeadFormPage() {
       city: existing.cityId != null ? String(existing.cityId) : "",
       landmark: existing.landmark ?? "",
       heard_from: existing.heardFrom ?? "",
+      visited_office: existing.visitedOffice ?? false,
       cd_learning_mode: existing.customData.preferredLearningMode ?? "",
       cd_shift: existing.customData.preferredShift ?? "",
       cd_has_laptop:
@@ -534,6 +538,7 @@ export default function LeadFormPage() {
       city: num(form.city),
       landmark: form.landmark.trim() || null,
       heard_from: form.heard_from.trim() || null,
+      visited_office: form.visited_office,
       custom_data: buildCustomDataPayload(customData),
     };
 
@@ -670,6 +675,14 @@ export default function LeadFormPage() {
       </Section>
 
       <Section title="Lead classification">
+        <div className="flex items-center justify-between gap-3 rounded-xl border p-3 sm:col-span-2">
+          <Label htmlFor="lead-visited-office">Visited office</Label>
+          <Switch
+            id="lead-visited-office"
+            checked={form.visited_office}
+            onCheckedChange={(on) => set("visited_office", on)}
+          />
+        </div>
         <Field label="Lead source">
           <Combobox
             value={form.source}

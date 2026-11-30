@@ -213,6 +213,8 @@ export interface Lead {
   district?: string;
   landmark?: string;
   heardFrom?: string;
+  /** Came to the office (a walk-in, or filled the website form there). */
+  visitedOffice?: boolean;
   /** Location FK ids + labels (live API path). */
   provinceId?: number | null;
   provinceName?: string;
