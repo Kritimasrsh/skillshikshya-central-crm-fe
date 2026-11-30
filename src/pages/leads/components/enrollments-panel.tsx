@@ -452,7 +452,7 @@ export function EnrollmentCard({
               {seatText(enrollment)} · Enrolled{" "}
               {formatDate(enrollment.enrollment_date ?? undefined)}
               {enrollment.branch_name ? ` · ${enrollment.branch_name}` : ""}
-              {enrollment.sold_by_name ? ` · Agent ${enrollment.sold_by_name}` : ""}
+              {enrollment.sold_by_name ? ` · Counselor ${enrollment.sold_by_name}` : ""}
             </p>
           </div>
           {(canManage || canPay || canAdjust || canChangeAgent) && (
@@ -501,7 +501,7 @@ export function EnrollmentCard({
                     )}
                     {canChangeAgent && (
                       <DropdownMenuItem onSelect={() => setAgentOpen(true)}>
-                        <UserCog /> Change agent
+                        <UserCog /> Change counselor
                       </DropdownMenuItem>
                     )}
                     {canManage && (
@@ -608,7 +608,7 @@ export function EnrollmentCard({
                   />
                   {enrolledBatch && <Fee label="Enrolled batch" value={enrolledBatch} />}
                   {enrollment.student_name && <Fee label="Student" value={enrollment.student_name} />}
-                  <Fee label="Agent" value={enrollment.sold_by_name ?? "—"} />
+                  <Fee label="Counselor" value={enrollment.sold_by_name ?? "—"} />
                   {enrollment.confirmed_at && (
                     <Fee label="Sold on" value={formatDate(enrollment.confirmed_at)} />
                   )}

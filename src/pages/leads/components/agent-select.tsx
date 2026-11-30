@@ -51,7 +51,7 @@ export function AgentSelect({
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger id={id} className="w-full">
-        <SelectValue placeholder="Select agent" />
+        <SelectValue placeholder="Select counselor" />
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
@@ -93,7 +93,7 @@ export function ChangeAgentDialog({
   const picker = (
     <div className="grid gap-2">
       <Label htmlFor="sale-agent" required>
-        Agent
+        Counselor
       </Label>
       <AgentSelect
         id="sale-agent"
@@ -111,9 +111,9 @@ export function ChangeAgentDialog({
       <ReasonDialog
         open={open}
         onClose={onClose}
-        title="Change agent"
+        title="Change counselor"
         description={enrollment.course_name ?? undefined}
-        confirmLabel="Change agent"
+        confirmLabel="Change counselor"
         pending={change.isPending}
         confirmDisabled={!changed}
         onConfirm={(reason) =>
@@ -129,7 +129,7 @@ export function ChangeAgentDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Change agent</DialogTitle>
+          <DialogTitle>Change counselor</DialogTitle>
           {enrollment.course_name && <DialogDescription>{enrollment.course_name}</DialogDescription>}
         </DialogHeader>
         <div className="grid gap-4 py-2">{picker}</div>

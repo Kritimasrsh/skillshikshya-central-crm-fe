@@ -548,7 +548,7 @@ export function ConfirmEnrollmentDialog({
           )}
           {agreed > 0 && rest > 0 && <DuePartsEditor total={rest} parts={parts} onChange={setParts} />}
           <div className="grid gap-2">
-            <Label htmlFor="confirm-agent">Agent</Label>
+            <Label htmlFor="confirm-agent">Counselor</Label>
             <AgentSelect
               id="confirm-agent"
               value={agent}
