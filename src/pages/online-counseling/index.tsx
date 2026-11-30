@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Search,
   UserPlus,
-  UserRound,
   Video,
 } from "lucide-react";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
@@ -245,17 +244,58 @@ function Avatar({ name, className }: { name: string; className?: string }) {
 /** Who hosts a booking when TidyCal doesn't say: the account owner, for a personal account. */
 const DefaultHost = createContext("");
 
-function useHostNames(booking: Booking) {
-  const fallback = useContext(DefaultHost);
-  return booking.hosts.map((h) => h.name).join(", ") || fallback;
+/** One colour per counselor, the same everywhere on the page. Not purple: that is the booker. */
+const COUNSELOR_TONES = [
+  { avatar: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300", dot: "bg-sky-500" },
+  { avatar: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300", dot: "bg-amber-500" },
+  { avatar: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300", dot: "bg-rose-500" },
+  { avatar: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300", dot: "bg-teal-500" },
+  { avatar: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300", dot: "bg-orange-500" },
+  { avatar: "bg-slate-200 text-slate-700 dark:bg-slate-500/25 dark:text-slate-300", dot: "bg-slate-500" },
+  { avatar: "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300", dot: "bg-pink-500" },
+  { avatar: "bg-lime-100 text-lime-800 dark:bg-lime-500/20 dark:text-lime-300", dot: "bg-lime-600" },
+];
+
+function toneFor(key: number | string) {
+  const n = typeof key === "number" ? key : [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return COUNSELOR_TONES[n % COUNSELOR_TONES.length];
 }
 
-function Host({ name, className }: { name: string; className?: string }) {
+/** The booking's counselor: TidyCal's host, or the account owner on a personal account. */
+function useCounselor(booking: Booking) {
+  const fallback = useContext(DefaultHost);
+  const first = booking.hosts[0];
+  const name = booking.hosts.map((h) => h.name).join(", ") || fallback;
+  if (!name) return null;
+  return { name, first: first?.name || name, tone: toneFor(first?.id ?? name) };
+}
+
+type CounselorInfo = NonNullable<ReturnType<typeof useCounselor>>;
+
+function CounselorAvatar({ counselor, className }: { counselor: CounselorInfo; className?: string }) {
+  return <Avatar name={counselor.first} className={cn(counselor.tone.avatar, className)} />;
+}
+
+/** Small: a coloured avatar and the name, for one line of text. */
+function CounselorTag({ counselor, className }: { counselor: CounselorInfo; className?: string }) {
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-1", className)} title="Counselor">
-      <UserRound className="size-3 shrink-0" />
-      <span className="truncate">{name}</span>
+    <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)} title="Counselor">
+      <CounselorAvatar counselor={counselor} className="size-5 text-[9px]" />
+      <span className="text-foreground truncate font-medium">{counselor.name}</span>
     </span>
+  );
+}
+
+/** Large: labelled, for a card. */
+function CounselorBlock({ counselor, className }: { counselor: CounselorInfo; className?: string }) {
+  return (
+    <div className={cn("flex min-w-0 items-center gap-2.5", className)}>
+      <CounselorAvatar counselor={counselor} className="size-8 text-[11px]" />
+      <div className="min-w-0">
+        <p className="text-muted-foreground text-[11px] leading-tight">Counselor</p>
+        <p className="truncate text-sm font-medium">{counselor.name}</p>
+      </div>
+    </div>
   );
 }
 
@@ -297,12 +337,59 @@ function LeadChip({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) =>
 
 /* ------------------------------------------------------------ booking row */
 
+function BookingDetails({ booking, className }: { booking: Booking; className?: string }) {
+  return (
+    <div className={cn("bg-muted/40 grid min-w-0 grid-cols-1 gap-3 rounded-xl p-3 text-sm", className)}>
+      {booking.questions.length > 0 && (
+        <dl className="grid gap-2">
+          {booking.questions.map((q, i) => (
+            <div key={i}>
+              <dt className="text-muted-foreground text-xs">{q.question}</dt>
+              <dd className="whitespace-pre-wrap wrap-anywhere">{q.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <dl className="text-muted-foreground grid gap-1 text-xs @md:grid-cols-2">
+        {theirTime(booking) && (
+          <div>
+            <dt className="inline">Their time: </dt>
+            <dd className="text-foreground inline">{theirTime(booking)}</dd>
+          </div>
+        )}
+        {booking.created_at && (
+          <div>
+            <dt className="inline">Booked: </dt>
+            <dd className="text-foreground inline">{DATETIME.format(new Date(booking.created_at))}</dd>
+          </div>
+        )}
+        {booking.cancelled_at && (
+          <div>
+            <dt className="inline">Cancelled: </dt>
+            <dd className="text-foreground inline">{DATETIME.format(new Date(booking.cancelled_at))}</dd>
+          </div>
+        )}
+        {booking.lead && (
+          <div>
+            <dt className="inline">Lead: </dt>
+            <dd className="text-foreground inline">
+              {booking.lead.name}
+              {booking.lead.branch_name ? ` · ${booking.lead.branch_name}` : ""}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+
 function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) => void }) {
   const [open, setOpen] = useState(false);
   const who = booking.name || booking.email || "No name";
   const joinable = booking.meeting_url && (booking.status === "upcoming" || booking.status === "live");
   const their = theirTime(booking);
-  const host = useHostNames(booking);
+  const counselor = useCounselor(booking);
   const hasMore = booking.questions.length > 0 || !!their || !!booking.created_at;
 
   return (
@@ -331,12 +418,10 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
                 <StatusPill status={booking.status} />
               )}
             </div>
-            {(booking.booking_type || host) && (
-              <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 text-xs">
-                {booking.booking_type && <span className="max-w-full truncate">{booking.booking_type.title}</span>}
-                {host && <Host name={host} className="max-w-full @3xl:hidden" />}
-              </p>
+            {booking.booking_type && (
+              <p className="text-muted-foreground truncate text-xs">{booking.booking_type.title}</p>
             )}
+            {counselor && <CounselorTag counselor={counselor} className="my-1 max-w-full text-xs @3xl:hidden" />}
             <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               {booking.email && (
                 <a
@@ -357,12 +442,7 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
           </div>
         </div>
 
-        {host && (
-          <div className="hidden w-44 shrink-0 items-center gap-2 pt-1 @3xl:flex" title="Counselor">
-            <Avatar name={host} className="bg-muted text-muted-foreground size-6 text-[10px]" />
-            <span className="truncate text-sm">{host}</span>
-          </div>
-        )}
+        {counselor && <CounselorBlock counselor={counselor} className="hidden w-48 shrink-0 @3xl:flex" />}
 
         <div className="flex shrink-0 items-center gap-2">
           <LeadChip booking={booking} onAdd={onAdd} />
@@ -388,49 +468,7 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
         </div>
       </div>
 
-      {open && (
-        <div className="bg-muted/40 mt-3 grid min-w-0 grid-cols-1 gap-3 rounded-xl p-3 text-sm @lg:ml-24">
-          {booking.questions.length > 0 && (
-            <dl className="grid gap-2">
-              {booking.questions.map((q, i) => (
-                <div key={i}>
-                  <dt className="text-muted-foreground text-xs">{q.question}</dt>
-                  <dd className="whitespace-pre-wrap wrap-anywhere">{q.answer}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <dl className="text-muted-foreground grid gap-1 text-xs sm:grid-cols-2">
-            {their && (
-              <div>
-                <dt className="inline">Their time: </dt>
-                <dd className="text-foreground inline">{their}</dd>
-              </div>
-            )}
-            {booking.created_at && (
-              <div>
-                <dt className="inline">Booked: </dt>
-                <dd className="text-foreground inline">{DATETIME.format(new Date(booking.created_at))}</dd>
-              </div>
-            )}
-            {booking.cancelled_at && (
-              <div>
-                <dt className="inline">Cancelled: </dt>
-                <dd className="text-foreground inline">{DATETIME.format(new Date(booking.cancelled_at))}</dd>
-              </div>
-            )}
-            {booking.lead && (
-              <div>
-                <dt className="inline">Lead: </dt>
-                <dd className="text-foreground inline">
-                  {booking.lead.name}
-                  {booking.lead.branch_name ? ` · ${booking.lead.branch_name}` : ""}
-                </dd>
-              </div>
-            )}
-          </dl>
-        </div>
-      )}
+      {open && <BookingDetails booking={booking} className="mt-3 @lg:ml-24" />}
     </li>
   );
 }
@@ -565,15 +603,111 @@ function firstOfMonth(d: Date) {
 }
 
 function CalendarChip({ booking }: { booking: Booking }) {
-  const host = useHostNames(booking);
+  const counselor = useCounselor(booking);
   const who = booking.name || booking.email || "No name";
   return (
     <span
-      className={cn("truncate rounded px-1 py-0.5 text-[11px] leading-tight", CHIP[booking.status])}
-      title={[TIME.format(new Date(booking.starts_at)), who, host].filter(Boolean).join(" · ")}
+      className={cn(
+        "flex min-w-0 items-center gap-1 rounded px-1 py-0.5 text-[11px] leading-tight",
+        CHIP[booking.status],
+      )}
+      title={[TIME.format(new Date(booking.starts_at)), who, counselor?.name].filter(Boolean).join(" · ")}
     >
-      <span className="font-medium tabular-nums">{shortTime(booking.starts_at)}</span> {who}
+      {counselor && <span className={cn("size-1.5 shrink-0 rounded-full", counselor.tone.dot)} />}
+      <span className="truncate">
+        <span className="font-medium tabular-nums">{shortTime(booking.starts_at)}</span> {who}
+      </span>
     </span>
+  );
+}
+
+/** A session in the calendar's day panel: a card with the time, the booker and the counselor. */
+function AgendaItem({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) => void }) {
+  const [open, setOpen] = useState(false);
+  const who = booking.name || booking.email || "No name";
+  const counselor = useCounselor(booking);
+  const joinable = booking.meeting_url && (booking.status === "upcoming" || booking.status === "live");
+  const hasMore = booking.questions.length > 0 || !!theirTime(booking) || !!booking.created_at;
+  const cancelled = booking.status === "cancelled";
+
+  return (
+    <li
+      className={cn(
+        "bg-card @container rounded-xl border p-3 shadow-xs",
+        booking.status === "live" && "border-emerald-500/50 ring-1 ring-emerald-500/20",
+        cancelled && "opacity-75",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className={cn("text-sm font-semibold tabular-nums", cancelled && "text-muted-foreground line-through")}>
+          {TIME.format(new Date(booking.starts_at))}
+          {booking.ends_at && (
+            <span className="text-muted-foreground font-normal"> – {TIME.format(new Date(booking.ends_at))}</span>
+          )}
+        </p>
+        {booking.status === "upcoming" ? (
+          booking.duration_minutes != null && (
+            <span className="text-muted-foreground text-xs">{booking.duration_minutes} min</span>
+          )
+        ) : (
+          <StatusPill status={booking.status} />
+        )}
+      </div>
+      {booking.booking_type && (
+        <p className="text-muted-foreground mt-0.5 truncate text-xs">{booking.booking_type.title}</p>
+      )}
+
+      <div className="mt-3 flex items-start gap-3">
+        <Avatar name={who} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{who}</p>
+          {booking.email && (
+            <a
+              href={`mailto:${booking.email}`}
+              className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-1 text-xs"
+            >
+              <Mail className="size-3 shrink-0" />
+              <span className="truncate">{booking.email}</span>
+            </a>
+          )}
+          {booking.phone && (
+            <a
+              href={`tel:${booking.phone}`}
+              className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs"
+            >
+              <Phone className="size-3 shrink-0" />
+              {formatPhone(booking.phone)}
+            </a>
+          )}
+        </div>
+      </div>
+
+      {counselor && <CounselorBlock counselor={counselor} className="bg-secondary/70 mt-3 rounded-lg px-2.5 py-2" />}
+
+      <div className="mt-3 flex items-center gap-2">
+        <LeadChip booking={booking} onAdd={onAdd} />
+        {joinable && (
+          <Button asChild size="sm" variant={booking.status === "live" ? "brand" : "outline"} className="h-7">
+            <a href={booking.meeting_url} target="_blank" rel="noreferrer">
+              <Video /> Join
+            </a>
+          </Button>
+        )}
+        {hasMore && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="ml-auto size-7"
+            aria-label={open ? "Hide details" : "Show details"}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
+          </Button>
+        )}
+      </div>
+      {open && <BookingDetails booking={booking} className="mt-3" />}
+    </li>
   );
 }
 
@@ -608,43 +742,43 @@ function BookingCalendar({ host }: { host: HostFilter }) {
   const pickedRows = byDay.get(dateKey(picked)) ?? [];
 
   return (
-    <div className="bg-card animate-in fade-in-0 overflow-hidden rounded-xl border duration-200">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-lg font-semibold">{MONTH.format(month)}</h2>
-          {!query.isLoading && (
-            <span className="text-muted-foreground text-sm">
-              {inMonth} {inMonth === 1 ? "session" : "sessions"}
-            </span>
-          )}
+    <div className="animate-in fade-in-0 grid grid-cols-1 gap-4 duration-200 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="bg-card min-w-0 overflow-hidden rounded-xl border">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-lg font-semibold">{MONTH.format(month)}</h2>
+            {!query.isLoading && (
+              <span className="text-muted-foreground text-sm">
+                {inMonth} {inMonth === 1 ? "session" : "sessions"}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="sm" className="h-8" onClick={() => goTo(firstOfMonth(new Date()))}>
+              Today
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label="Previous month"
+              onClick={() => goTo(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label="Next month"
+              onClick={() => goTo(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" className="h-8" onClick={() => goTo(firstOfMonth(new Date()))}>
-            Today
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label="Previous month"
-            onClick={() => goTo(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-          >
-            <ChevronLeft />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label="Next month"
-            onClick={() => goTo(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
-      </div>
 
-      <div className="grid xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 xl:border-r">
+        <div className="min-w-0">
           {query.isError ? (
             <ErrorState
               className="m-4"
@@ -711,43 +845,46 @@ function BookingCalendar({ host }: { host: HostFilter }) {
             </div>
           )}
         </div>
-
-        <section className="relative min-h-40" aria-label="Sessions on the picked day">
-          <div className="flex h-full flex-col xl:absolute xl:inset-0">
-            <h3 className="bg-neutral-50 flex shrink-0 items-center justify-between border-b px-5 py-1.5 font-general-sans text-xs font-medium tracking-wide text-neutral-500 uppercase">
-              <span>{dayLabel(picked.toISOString())}</span>
-              <span className="font-normal normal-case">
-                {pickedRows.length} {pickedRows.length === 1 ? "session" : "sessions"}
-              </span>
-            </h3>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {query.isLoading ? (
-                <div className="space-y-3 p-5">
-                  <Skeleton className="h-9 w-full" />
-                  <Skeleton className="h-9 w-full" />
-                </div>
-              ) : pickedRows.length === 0 ? (
-                <p className="text-muted-foreground py-10 text-center text-sm">No sessions.</p>
-              ) : (
-                <ul className="divide-y">
-                  {pickedRows.map((b) => (
-                    <BookingRow key={b.id} booking={b} onAdd={onAdd} />
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </section>
       </div>
+
+      <section className="bg-secondary relative min-h-48 overflow-hidden rounded-xl border" aria-label="Sessions on the picked day">
+        <div className="flex h-full flex-col xl:absolute xl:inset-0">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3.5">
+            <h3 className="truncate font-semibold">{dayLabel(picked.toISOString())}</h3>
+            <span className="text-muted-foreground shrink-0 text-sm">
+              {pickedRows.length} {pickedRows.length === 1 ? "session" : "sessions"}
+            </span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {query.isLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="bg-card h-40 w-full rounded-xl" />
+                <Skeleton className="bg-card h-40 w-full rounded-xl" />
+              </div>
+            ) : pickedRows.length === 0 ? (
+              <div className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-sm">
+                <CalendarDays className="size-6 opacity-50" />
+                No sessions.
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {pickedRows.map((b) => (
+                  <AgendaItem key={b.id} booking={b} onAdd={onAdd} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
 
 /* ------------------------------------------------------------ side cards */
 
-function NextSessionHost({ booking }: { booking: Booking }) {
-  const host = useHostNames(booking);
-  return host ? <Host name={host} className="text-muted-foreground text-xs" /> : null;
+function NextSessionCounselor({ booking }: { booking: Booking }) {
+  const counselor = useCounselor(booking);
+  return counselor ? <CounselorBlock counselor={counselor} className="bg-secondary/70 rounded-lg px-2.5 py-2" /> : null;
 }
 
 function NextSession({ booking, onAdd }: { booking: Booking | null; onAdd: (b: Booking) => void }) {
@@ -776,9 +913,9 @@ function NextSession({ booking, onAdd }: { booking: Booking | null; onAdd: (b: B
                 {booking.booking_type && (
                   <p className="text-muted-foreground truncate text-xs">{booking.booking_type.title}</p>
                 )}
-                <NextSessionHost booking={booking} />
               </div>
             </div>
+            <NextSessionCounselor booking={booking} />
             <div className="flex flex-wrap gap-2">
               {booking.meeting_url && (
                 <Button asChild size="sm" variant="brand">
@@ -902,6 +1039,7 @@ function CounselorPicker({
         <SelectItem value={EVERYONE}>All counselors</SelectItem>
         {counselors.map((c) => (
           <SelectItem key={c.id} value={String(c.id)}>
+            <span className={cn("size-2 shrink-0 rounded-full", toneFor(c.id).dot)} />
             {c.name}
           </SelectItem>
         ))}
