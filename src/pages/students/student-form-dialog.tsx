@@ -95,7 +95,7 @@ export function StudentFormDialog({ open, onClose }: { open: boolean; onClose: (
         </DialogHeader>
         <div className="grid gap-4 py-2 sm:grid-cols-2">
           <div className="grid gap-2">
-            <Label required>Full Name</Label>
+            <Label required>Full name</Label>
             <Input value={form.full_name ?? ""} onChange={(e) => set("full_name", e.target.value)} />
           </div>
           <div className="grid gap-2">
@@ -175,8 +175,8 @@ export function StudentFormDialog({ open, onClose }: { open: boolean; onClose: (
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="brand" onClick={submit} disabled={create.isPending}>
-            {create.isPending ? "Saving…" : "Create"}
+          <Button loading={create.isPending} variant="brand" onClick={submit} disabled={create.isPending}>
+            Create
           </Button>
         </DialogFooter>
       </DialogContent>

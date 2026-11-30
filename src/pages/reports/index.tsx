@@ -60,7 +60,7 @@ function Kpi({
   return (
     <Card className="gap-2 py-5">
       <CardHeader>
-        <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+        <CardDescription className="text-sm text-neutral-500">
           {label}
         </CardDescription>
       </CardHeader>
@@ -68,7 +68,7 @@ function Kpi({
         {loading ? (
           <Skeleton className="h-8 w-20" />
         ) : (
-          <p className="font-headline text-2xl font-semibold">{value ?? 0}</p>
+          <p className="text-2xl font-semibold tabular-nums">{value ?? 0}</p>
         )}
       </CardContent>
     </Card>
@@ -134,11 +134,8 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            Modern analytics
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Reports</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Reports</h1>
+          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             Aggregates straight from the reporting API — leads, conversion, revenue, enrollments,
             and counselor output.
           </p>
@@ -168,7 +165,7 @@ export default function ReportsPage() {
       </div>
 
       {loadingAny && !overview.data ? (
-        <Skeleton className="h-64 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       ) : (
         <>
           {/* Overview snapshot */}
@@ -363,7 +360,7 @@ export default function ReportsPage() {
                   <Skeleton className="h-10 w-28" />
                 ) : (
                   <>
-                    <p className="font-headline text-2xl font-semibold">
+                    <p className="text-2xl font-semibold tabular-nums">
                       {enrollments.data ? formatNPR(Number(enrollments.data.summary.collected)) : 0}
                     </p>
                     <p className="text-muted-foreground mt-1 text-xs">

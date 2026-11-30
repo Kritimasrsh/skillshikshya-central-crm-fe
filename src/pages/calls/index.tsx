@@ -67,7 +67,7 @@ function Kpi({
   return (
     <Card className="gap-2 py-5">
       <CardHeader>
-        <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+        <CardDescription className="text-sm text-neutral-500">
           {label}
         </CardDescription>
       </CardHeader>
@@ -76,7 +76,7 @@ function Kpi({
           <Skeleton className="h-8 w-24" />
         ) : (
           <>
-            <p className="font-headline text-2xl font-semibold tabular-nums">{value ?? 0}</p>
+            <p className="text-2xl font-semibold tabular-nums">{value ?? 0}</p>
             {sub && <p className="text-muted-foreground mt-1 text-xs">{sub}</p>}
           </>
         )}
@@ -254,10 +254,7 @@ export default function CallsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            CRM Workspace
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Calls</h1>
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Calls</h1>
         </div>
       </div>
 
@@ -277,13 +274,13 @@ export default function CallsPage() {
         />
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <div className="flex flex-wrap items-center gap-2 border-b p-4">
           <div className="relative min-w-[14rem] flex-1">
             <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
             <Input
               placeholder="Search calls…"
-              className="rounded-full pl-9"
+              className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

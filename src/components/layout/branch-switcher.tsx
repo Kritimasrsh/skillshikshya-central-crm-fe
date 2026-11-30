@@ -20,7 +20,7 @@ export function BranchSwitcher() {
       value={branchId == null ? ALL : String(branchId)}
       onValueChange={(v) => setBranchId(v === ALL ? null : Number(v))}
     >
-      <SelectTrigger className="w-36 justify-start sm:w-48" aria-label="Branch">
+      <SelectTrigger className="h-9 w-36 justify-start sm:w-48" aria-label="Branch">
         <Building2 className="text-muted-foreground hidden size-4 shrink-0 sm:block" />
         <SelectValue className="flex-1 text-left" placeholder="All branches" />
       </SelectTrigger>

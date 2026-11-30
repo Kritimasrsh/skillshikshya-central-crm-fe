@@ -86,13 +86,13 @@ export function PhoneMatchBox({
               <Link to={`/leads/${m.id}`}>Open</Link>
             </Button>
             {creating && (
-              <Button
+              <Button loading={adding === m.id}
                 size="sm"
                 variant="outline"
                 disabled={courses.length === 0 || adding != null}
                 onClick={() => void addTo(m)}
               >
-                {adding === m.id ? "Saving…" : "Add enquiry"}
+                Add enquiry
               </Button>
             )}
           </div>

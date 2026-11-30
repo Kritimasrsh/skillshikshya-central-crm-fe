@@ -43,14 +43,13 @@ export default function RecycleBinPage() {
       </Link>
 
       <div>
-        <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">CRM Workspace</p>
-        <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Recycle Bin</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Recycle bin</h1>
+        <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
           Soft-deleted leads. Restore them to the active list, or permanently delete them.
         </p>
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         {isLoading ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 5 }).map((_, i) => (

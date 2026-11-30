@@ -57,11 +57,8 @@ export default function CallMinutesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            My resources
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Call Minutes</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Call minutes</h1>
+          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             Every logged call deducts minutes from your balance. Admins top balances up.
           </p>
         </div>
@@ -72,10 +69,10 @@ export default function CallMinutesPage() {
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_2fr]">
         <Card className="gap-2 py-5">
           <CardHeader>
-            <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+            <CardDescription className="text-sm text-neutral-500">
               Current balance
             </CardDescription>
           </CardHeader>
@@ -84,7 +81,7 @@ export default function CallMinutesPage() {
               <Skeleton className="h-10 w-24" />
             ) : (
               <>
-                <p className="font-headline text-4xl font-semibold">{data?.balance_minutes ?? 0}</p>
+                <p className="text-4xl font-semibold tabular-nums">{data?.balance_minutes ?? 0}</p>
                 <p className="text-muted-foreground mt-1 text-xs">minutes available</p>
               </>
             )}

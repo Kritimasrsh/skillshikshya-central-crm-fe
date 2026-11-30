@@ -428,7 +428,7 @@ export function EnrollmentCard({
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border">
+    <div className="overflow-hidden rounded-xl border">
       <div className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -464,7 +464,7 @@ export function EnrollmentCard({
               )}
               {canPay && !isCancelled && (
                 <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>
-                  <Receipt /> Add Payment
+                  <Receipt /> Add payment
                 </Button>
               )}
               {(canManage || canAdjust || canChangeAgent || (canPay && isCancelled)) && (
@@ -483,7 +483,7 @@ export function EnrollmentCard({
                     )}
                     {canPay && isCancelled && (
                       <DropdownMenuItem onSelect={() => setPayOpen(true)}>
-                        <Receipt /> Add Payment
+                        <Receipt /> Add payment
                       </DropdownMenuItem>
                     )}
                     {canAdjust && (
@@ -800,7 +800,7 @@ export function EnrollmentsPanel({
   const [searchParams, setSearchParams] = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<ApiEnrollment | null>(null);
-  // The ids before "New Enrollment", so the new one can be picked once it shows up.
+  // The ids before "New enrollment", so the new one can be picked once it shows up.
   const [idsBefore, setIdsBefore] = useState<number[] | null>(null);
 
   const pickedId = Number(searchParams.get("enrollment"));
@@ -850,7 +850,7 @@ export function EnrollmentsPanel({
             <Skeleton className="h-16 w-full rounded-xl" />
             <Skeleton className="h-16 w-full rounded-xl" />
           </div>
-          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       </div>
     );
@@ -868,7 +868,7 @@ export function EnrollmentsPanel({
               </p>
               {canCreate && (
                 <Button size="sm" variant="outline" onClick={startCreate}>
-                  <Plus /> New Enrollment
+                  <Plus /> New enrollment
                 </Button>
               )}
             </div>
@@ -905,7 +905,7 @@ export function EnrollmentsPanel({
           <p className="text-muted-foreground text-sm">This lead is not enrolled yet.</p>
           {canCreate && (
             <Button size="sm" variant="outline" className="mt-3" onClick={startCreate}>
-              <Plus /> Create Enrollment
+              <Plus /> Create enrollment
             </Button>
           )}
         </div>
@@ -936,7 +936,7 @@ export function LeadPaymentsPanel({ leadId }: { leadId?: number }) {
   const [pickOpen, setPickOpen] = useState(false);
   const [targetEnrollment, setTargetEnrollment] = useState<ApiEnrollment | null>(null);
 
-  if (isLoading) return <Skeleton className="h-32 w-full rounded-2xl" />;
+  if (isLoading) return <Skeleton className="h-32 w-full rounded-xl" />;
   if (!rows.length)
     return <p className="text-muted-foreground py-8 text-center text-sm">No payments recorded.</p>;
 
@@ -969,7 +969,7 @@ export function LeadPaymentsPanel({ leadId }: { leadId?: number }) {
           <p className="text-sm font-semibold">{formatNPR(collected)} collected</p>
           {can("payment.record") && (
             <Button size="sm" variant="outline" onClick={startRecord}>
-              <Receipt /> Record Payment
+              <Receipt /> Record payment
             </Button>
           )}
         </div>

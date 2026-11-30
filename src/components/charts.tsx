@@ -178,7 +178,7 @@ export function MeterList({
               <span className="text-muted-foreground w-11 text-right text-xs tabular-nums">{r.share}%</span>
             </span>
           </div>
-          <div className="bg-muted h-2 overflow-hidden rounded-full">
+          <div className="bg-secondary h-2 overflow-hidden rounded-full">
             {r.value > 0 && (
               <div
                 className={cn("h-full rounded-full", r.muted ? "bg-muted-foreground/45" : "bg-brand")}

@@ -187,12 +187,12 @@ export function ScheduleFollowUpDialog({
           <Button variant="outline" onClick={onClose} disabled={addFollowup.isPending}>
             Cancel
           </Button>
-          <Button
+          <Button loading={addFollowup.isPending}
             variant="brand"
             onClick={submit}
             disabled={addFollowup.isPending || (needsLead && !effectiveLeadId)}
           >
-            {addFollowup.isPending ? "Scheduling…" : "Schedule"}
+            Schedule
           </Button>
         </DialogFooter>
       </DialogContent>

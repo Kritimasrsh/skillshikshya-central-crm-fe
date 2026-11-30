@@ -51,7 +51,7 @@ function Kpi({
   return (
     <Card className="gap-2 py-5">
       <CardHeader>
-        <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+        <CardDescription className="text-sm text-neutral-500">
           {label}
         </CardDescription>
       </CardHeader>
@@ -59,7 +59,7 @@ function Kpi({
         {loading ? (
           <Skeleton className="h-8 w-16" />
         ) : (
-          <p className={cn("font-headline text-2xl font-semibold tabular-nums", tone)}>
+          <p className={cn("text-2xl font-semibold tabular-nums", tone)}>
             {value ?? 0}
           </p>
         )}
@@ -126,7 +126,7 @@ function FunnelTable({ data, loading }: { data?: EnquiryFunnelReport; loading: b
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-3">
-                  <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
+                  <div className="bg-secondary h-2 flex-1 overflow-hidden rounded-full">
                     <div
                       className="bg-brand h-full rounded-full"
                       style={{ width: `${f.reached_rate}%` }}
@@ -217,10 +217,7 @@ export default function EnquiriesReportPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            Reports
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Enquiries</h1>
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Enquiries</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Select value={course} onValueChange={setCourse}>
@@ -267,11 +264,11 @@ export default function EnquiriesReportPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="bg-card overflow-hidden rounded-2xl border">
+        <div className="bg-card overflow-hidden rounded-lg border">
           <p className="border-b px-6 py-3 text-sm font-semibold">Stages</p>
           <FunnelTable data={data} loading={isLoading} />
         </div>
-        <div className="bg-card overflow-hidden rounded-2xl border">
+        <div className="bg-card overflow-hidden rounded-lg border">
           <p className="border-b px-6 py-3 text-sm font-semibold">Lost reasons</p>
           <Table>
             <TableHeader>
@@ -299,7 +296,7 @@ export default function EnquiriesReportPage() {
         </div>
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <div className="border-b px-4 py-2">
           <Tabs value={breakdown} onValueChange={(v) => setBreakdown(v as Breakdown)}>
             <TabsList>

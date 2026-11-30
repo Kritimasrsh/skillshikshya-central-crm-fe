@@ -20,7 +20,7 @@ import { STATUS_BADGE } from "./status";
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
+      <p className="text-sm text-neutral-500">
         {label}
       </p>
       <div className="mt-1 text-sm font-medium">{children}</div>
@@ -61,8 +61,8 @@ export default function BatchDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-80 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-80 w-full rounded-xl" />
       </div>
     );
   }
@@ -72,7 +72,7 @@ export default function BatchDetailPage() {
       <div className="space-y-6">
         {back}
         <div className="flex min-h-[40dvh] items-center justify-center">
-          <h1 className="font-headline text-xl font-semibold">Batch not found</h1>
+          <h1 className="text-xl font-semibold">Batch not found</h1>
         </div>
       </div>
     );
@@ -85,10 +85,10 @@ export default function BatchDetailPage() {
       <Card className="gap-5 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
+            <p className="font-general-sans text-sm text-neutral-500">
               {batch.coursebatch_id}
             </p>
-            <h1 className="font-headline mt-1 text-2xl font-semibold tracking-tight">{batch.name}</h1>
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{batch.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Badge variant={STATUS_BADGE[batch.status] ?? "outline"}>
                 {batch.status_display ?? batch.status}

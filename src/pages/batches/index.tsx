@@ -95,10 +95,7 @@ export default function BatchesPage({ defaultTab = "course-batches" }: { default
 function PageHeading() {
   return (
     <div>
-      <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-        Institute
-      </p>
-      <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Batches</h1>
+      <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Batches</h1>
     </div>
   );
 }
@@ -153,7 +150,7 @@ function CourseBatchesTab({ canAdd, canChange, canDelete }: TabPerms) {
             <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
             <Input
               placeholder="Search name or batch ID…"
-              className="rounded-full pl-9"
+              className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -208,7 +205,7 @@ function CourseBatchesTab({ canAdd, canChange, canDelete }: TabPerms) {
         )}
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -365,7 +362,7 @@ function SlotsTab({ canAdd, canChange, canDelete }: TabPerms) {
           <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
           <Input
             placeholder="Search shifts…"
-            className="rounded-full pl-9"
+            className="pl-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -378,12 +375,12 @@ function SlotsTab({ canAdd, canChange, canDelete }: TabPerms) {
               setFormOpen(true);
             }}
           >
-            <Plus /> New Shift
+            <Plus /> New shift
           </Button>
         )}
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>

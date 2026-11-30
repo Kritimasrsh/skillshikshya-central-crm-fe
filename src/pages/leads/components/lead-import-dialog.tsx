@@ -404,8 +404,8 @@ export function LeadImportDialog({
               <Button variant="outline" onClick={onClose}>
                 Cancel
               </Button>
-              <Button variant="brand" disabled={!file || check.isPending} onClick={runCheck}>
-                {check.isPending ? "Checking…" : "Check file"}
+              <Button loading={check.isPending} variant="brand" disabled={!file || check.isPending} onClick={runCheck}>
+                Check file
               </Button>
             </DialogFooter>
           </>

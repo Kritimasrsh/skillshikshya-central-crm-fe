@@ -180,10 +180,10 @@ export function LeadTable({ leads, selected, onToggle, onToggleAll, onAction, ca
                       {can.logActivity && (
                         <>
                           <DropdownMenuItem onSelect={() => onAction("log_call", lead.id)}>
-                            <PhoneCall /> Log Call
+                            <PhoneCall /> Log call
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => onAction("follow_up", lead.id)}>
-                            <CalendarPlus /> Add Follow-up
+                            <CalendarPlus /> Add follow-up
                           </DropdownMenuItem>
                         </>
                       )}

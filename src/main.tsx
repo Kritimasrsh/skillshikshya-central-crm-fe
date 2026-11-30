@@ -10,6 +10,10 @@ import "./index.css";
 
 loadClarity();
 
+// Orbit is light only. Clear the old dark-mode choice.
+document.documentElement.classList.remove("dark");
+window.localStorage.removeItem("scc.theme");
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -26,7 +30,7 @@ createRoot(document.getElementById("root")!).render(
         <BrowserRouter>
           <App />
         </BrowserRouter>
-        <Toaster richColors position="top-right" />
+        <Toaster richColors closeButton position="bottom-right" />
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

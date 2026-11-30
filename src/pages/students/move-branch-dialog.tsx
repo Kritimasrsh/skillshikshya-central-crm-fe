@@ -106,8 +106,8 @@ export function MoveBranchDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="brand" disabled={move.isPending || !branch || !reason.trim()}>
-              {move.isPending ? "Moving…" : "Move"}
+            <Button loading={move.isPending} type="submit" variant="brand" disabled={move.isPending || !branch || !reason.trim()}>
+              Move
             </Button>
           </DialogFooter>
         </form>

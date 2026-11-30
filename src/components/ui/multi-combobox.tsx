@@ -68,7 +68,7 @@ export function MultiCombobox({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "border-input focus-visible:border-ring focus-visible:ring-ring/50 flex min-h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-1.5 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+            "border-input focus-visible:border-ring focus-visible:ring-ring/50 bg-utility-static-white flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border py-2 pr-2.5 pl-3 text-sm transition-colors outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50",
             className,
           )}
         >
@@ -79,7 +79,7 @@ export function MultiCombobox({
               values.map((v) => (
                 <span
                   key={v}
-                  className="bg-brand-fixed-dim/25 text-brand-container inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+                  className="border-primary-200 bg-primary-50 text-primary-700 inline-flex h-5 items-center gap-1 rounded-4xl border px-2 text-xs font-medium"
                 >
                   {labelFor(v)}
                   <X

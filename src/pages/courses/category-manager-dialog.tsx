@@ -39,7 +39,7 @@ interface EditorState {
 
 const emptyEditor: EditorState = { row: null, name: "", description: "", is_active: true };
 
-/** Manage `/api/course-categories/` — opened from the Courses page "Manage Setup" menu. */
+/** Manage `/api/course-categories/` — opened from the Courses page "Manage setup" menu. */
 export function CategoryManagerDialog({
   open,
   onOpenChange,

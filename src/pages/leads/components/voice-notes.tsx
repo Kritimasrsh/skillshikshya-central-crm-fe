@@ -91,8 +91,8 @@ export function RecordVoiceNoteDialog({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="brand" onClick={save} disabled={!audio || busy || add.isPending}>
-            {add.isPending ? "Saving…" : "Save"}
+          <Button loading={add.isPending} variant="brand" onClick={save} disabled={!audio || busy || add.isPending}>
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>

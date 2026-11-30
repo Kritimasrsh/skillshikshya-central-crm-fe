@@ -51,7 +51,7 @@ function Kpi({
   return (
     <Card className="gap-2 py-5">
       <CardHeader>
-        <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+        <CardDescription className="text-sm text-neutral-500">
           {label}
         </CardDescription>
       </CardHeader>
@@ -61,7 +61,7 @@ function Kpi({
         ) : (
           <p
             className={cn(
-              "font-headline text-2xl font-semibold tabular-nums",
+              "text-2xl font-semibold tabular-nums",
               loss && "text-destructive",
             )}
           >
@@ -122,10 +122,7 @@ export default function BatchProfitPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            Finance
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">
             Batch profit
           </h1>
         </div>
@@ -164,7 +161,7 @@ export default function BatchProfitPage() {
         <Kpi label="Owed" value={s && money(s.owed)} loading={isLoading} />
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>

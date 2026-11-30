@@ -193,8 +193,8 @@ function QuickCreateDialog({
           <Button variant="outline" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button variant="brand" onClick={() => onSubmit(name)} disabled={pending}>
-            {pending ? "Creating…" : "Create"}
+          <Button loading={pending} variant="brand" onClick={() => onSubmit(name)} disabled={pending}>
+            Create
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -566,7 +566,7 @@ export default function LeadFormPage() {
     }
   }
 
-  const title = editing ? `Edit ${existing?.fullName ?? "lead"}` : "New Lead";
+  const title = editing ? `Edit ${existing?.fullName ?? "lead"}` : "New lead";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-24">
@@ -578,17 +578,14 @@ export default function LeadFormPage() {
       </Link>
 
       <div>
-        <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-          Lead intake
-        </p>
-        <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{title}</h1>
+        <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
           Fields marked <span className="text-destructive">*</span> are required.
         </p>
       </div>
 
-      <Section title="Basic Information">
-        <Field label="Full Name">
+      <Section title="Basic information">
+        <Field label="Full name">
           <Input
             value={form.full_name}
             aria-invalid={showMissing}
@@ -606,7 +603,7 @@ export default function LeadFormPage() {
             spellCheck={false}
           />
         </Field>
-        <Field label="Primary Phone">
+        <Field label="Primary phone">
           <Input
             value={form.phone}
             aria-invalid={showMissing}
@@ -617,7 +614,7 @@ export default function LeadFormPage() {
         {showMissing && (
           <p className="text-destructive -mt-2 text-xs sm:col-span-2">Add a name, username or phone number.</p>
         )}
-        <Field label="Secondary Phone">
+        <Field label="Secondary phone">
           <Input value={form.secondary_phone} onChange={(e) => set("secondary_phone", e.target.value)} placeholder="Optional" />
         </Field>
         {phoneMatches.length > 0 && (
@@ -631,7 +628,7 @@ export default function LeadFormPage() {
             />
           </div>
         )}
-        <Field label="Email Address">
+        <Field label="Email address">
           <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@example.com" />
         </Field>
         <div className="sm:col-span-2">
@@ -672,8 +669,8 @@ export default function LeadFormPage() {
         </div>
       </Section>
 
-      <Section title="Lead Classification">
-        <Field label="Lead Source">
+      <Section title="Lead classification">
+        <Field label="Lead source">
           <Combobox
             value={form.source}
             onChange={onPickSource}
@@ -697,7 +694,7 @@ export default function LeadFormPage() {
             footer={createFooter("campaign", "campaign")}
           />
         </Field>
-        <Field label="Current Status">
+        <Field label="Current status">
           <Combobox
             value={form.status}
             onChange={onPickStatus}
@@ -761,7 +758,7 @@ export default function LeadFormPage() {
             />
           </Field>
           <Field
-            label="Assigned Counselor"
+            label="Assigned counselor"
             helper={form.branch ? undefined : "Select a branch to choose a counselor"}
           >
             <Combobox
@@ -780,9 +777,9 @@ export default function LeadFormPage() {
         </div>
       </Section>
 
-      <Section title="Course Interest" description="Primary course the lead is considering.">
+      <Section title="Course interest" description="Primary course the lead is considering.">
         <div className="sm:col-span-2">
-          <Field label="Primary Course">
+          <Field label="Primary course">
             <Combobox
               value={form.primary_course}
               onChange={onPickCourse}
@@ -817,7 +814,7 @@ export default function LeadFormPage() {
       </Section>
 
       <Section title="Type-specific Information" description="Stored in the lead's custom fields.">
-        <Field label="Preferred Learning Mode">
+        <Field label="Preferred learning mode">
           <OptSelect
             value={form.cd_learning_mode}
             onChange={(v) => set("cd_learning_mode", v)}
@@ -825,7 +822,7 @@ export default function LeadFormPage() {
             options={LEARNING_MODES.map((m) => ({ value: m.value, label: m.label }))}
           />
         </Field>
-        <Field label="Preferred Shift">
+        <Field label="Preferred shift">
           <OptSelect
             value={form.cd_shift}
             onChange={(v) => set("cd_shift", v)}
@@ -833,7 +830,7 @@ export default function LeadFormPage() {
             options={SHIFTS.map((s) => ({ value: s.value, label: s.label }))}
           />
         </Field>
-        <Field label="Education Level">
+        <Field label="Education level">
           <OptSelect
             value={form.cd_education}
             onChange={(v) => set("cd_education", v)}
@@ -841,7 +838,7 @@ export default function LeadFormPage() {
             options={EDUCATION_LEVELS.map((e) => ({ value: e.value, label: e.label }))}
           />
         </Field>
-        <Field label="Laptop Available">
+        <Field label="Laptop available">
           <OptSelect
             value={form.cd_has_laptop}
             onChange={(v) => set("cd_has_laptop", v)}
@@ -875,7 +872,7 @@ export default function LeadFormPage() {
             Cancel
           </Button>
           <Button variant="brand" onClick={() => save()} disabled={saving}>
-            {saving ? "Saving…" : editing ? "Save Changes" : "Save Lead"}
+            {saving ? "Saving…" : editing ? "Save changes" : "Save lead"}
           </Button>
         </div>
       </div>

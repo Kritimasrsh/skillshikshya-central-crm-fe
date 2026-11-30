@@ -106,7 +106,7 @@ function Kpi({
         )}
       >
         <CardHeader>
-          <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+          <CardDescription className="text-sm text-neutral-500">
             {label}
           </CardDescription>
         </CardHeader>
@@ -114,7 +114,7 @@ function Kpi({
           {loading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
-            <p className={cn("font-headline text-2xl font-semibold tabular-nums", tone)}>
+            <p className={cn("text-2xl font-semibold tabular-nums", tone)}>
               {value}
             </p>
           )}
@@ -199,7 +199,7 @@ function AddAccountsDialog({ open, onClose }: { open: boolean; onClose: () => vo
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button
+          <Button loading={add.isPending}
             variant="brand"
             disabled={valid.length === 0 || invalid.length > 0 || add.isPending}
             onClick={() =>
@@ -209,7 +209,7 @@ function AddAccountsDialog({ open, onClose }: { open: boolean; onClose: () => vo
               )
             }
           >
-            {add.isPending ? "Adding…" : "Add"}
+            Add
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -504,10 +504,7 @@ export default function TeamsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            Institute
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">
             Teams licences
           </h1>
         </div>
@@ -574,7 +571,7 @@ export default function TeamsPage() {
             <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
             <Input
               placeholder="Search account or student…"
-              className="rounded-full pl-9"
+              className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -582,7 +579,7 @@ export default function TeamsPage() {
         </div>
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="bg-card overflow-hidden rounded-lg border">
         {tab === "taken_back" ? (
           <TakenBackTable search={debounced} branchId={branchId} />
         ) : (

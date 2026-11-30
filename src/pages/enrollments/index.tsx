@@ -68,9 +68,8 @@ export default function EnrollmentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">CRM Workspace</p>
-        <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Enrollments</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Enrollments</h1>
+        <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
           Enrollments across all leads.
         </p>
       </div>
@@ -80,7 +79,7 @@ export default function EnrollmentsPage() {
           <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
           <Input
             placeholder="Search by lead, course, or batch"
-            className="rounded-full pl-9"
+            className="pl-9"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -149,12 +148,12 @@ export default function EnrollmentsPage() {
         </Select>
         {can("enrollment.create") && (
           <Button variant="brand" onClick={() => setCreateOpen(true)}>
-            <Plus /> New Enrollment
+            <Plus /> New enrollment
           </Button>
         )}
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>

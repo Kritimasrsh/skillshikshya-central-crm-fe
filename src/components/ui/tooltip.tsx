@@ -29,7 +29,7 @@ function TooltipContent({
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-w-xs rounded-md border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md",
+          "bg-foreground text-background z-50 max-w-xs rounded-md px-3 py-1.5 text-xs",
           className,
         )}
         {...props}

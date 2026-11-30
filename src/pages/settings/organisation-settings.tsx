@@ -11,6 +11,7 @@ import { useOrganisationSettings, useSaveOrganisationSettings } from "@/hooks/us
 import type { OrganisationSettings, OrganisationSettingsForm } from "@/types/system-settings";
 import { FieldError, LastSaved } from "./system-settings-parts";
 import { fieldErrorsOf } from "./system-settings-utils";
+import { ErrorState } from "@/components/states/error-state";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,14 +33,7 @@ export function OrganisationSettingsPanel() {
   }
   if (query.isError || !query.data) {
     return (
-      <Card>
-        <CardContent className="space-y-3 py-10 text-center">
-          <p className="text-destructive text-sm">{apiErrorMessage(query.error, "Couldn't load these settings.")}</p>
-          <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
+      <ErrorState description={apiErrorMessage(query.error, "Couldn't load these settings.")} onRetry={() => void query.refetch()} />
     );
   }
   return <OrganisationForm key={query.data.updated_at ?? "default"} settings={query.data} />;
@@ -138,8 +132,8 @@ function OrganisationForm({ settings }: { settings: OrganisationSettings }) {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button type="submit" variant="brand" disabled={save.isPending}>
-              {save.isPending ? "Saving…" : "Save"}
+            <Button loading={save.isPending} type="submit" variant="brand" disabled={save.isPending}>
+              Save
             </Button>
             <div className="ml-auto">
               <LastSaved at={settings.updated_at} by={settings.updated_by_name} />

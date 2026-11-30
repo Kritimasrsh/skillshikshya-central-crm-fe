@@ -161,8 +161,8 @@ export function EditCallDialog({
           <Button variant="outline" onClick={onClose} disabled={updateCall.isPending}>
             Cancel
           </Button>
-          <Button variant="brand" onClick={submit} disabled={updateCall.isPending}>
-            {updateCall.isPending ? "Saving…" : "Save changes"}
+          <Button loading={updateCall.isPending} variant="brand" onClick={submit} disabled={updateCall.isPending}>
+            Save changes
           </Button>
         </DialogFooter>
       </DialogContent>

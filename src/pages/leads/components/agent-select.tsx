@@ -137,7 +137,7 @@ export function ChangeAgentDialog({
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button
+          <Button loading={update.isPending}
             variant="brand"
             disabled={!changed || update.isPending}
             onClick={() =>
@@ -147,7 +147,7 @@ export function ChangeAgentDialog({
               )
             }
           >
-            {update.isPending ? "Saving…" : "Save"}
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>

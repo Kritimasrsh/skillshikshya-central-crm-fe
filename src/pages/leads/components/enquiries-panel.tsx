@@ -294,8 +294,8 @@ function AddEnquiryDialog({
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button variant="brand" disabled={recorderBusy || add.isPending} onClick={save}>
-            {add.isPending ? "Saving…" : "Add"}
+          <Button loading={add.isPending} variant="brand" disabled={recorderBusy || add.isPending} onClick={save}>
+            Add
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -363,7 +363,7 @@ function LostDialog({
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button
+          <Button loading={lose.isPending}
             variant="destructive"
             disabled={!valid || lose.isPending}
             onClick={() =>
@@ -375,7 +375,7 @@ function LostDialog({
               )
             }
           >
-            {lose.isPending ? "Saving…" : "Mark lost"}
+            Mark lost
           </Button>
         </DialogFooter>
       </DialogContent>

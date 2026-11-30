@@ -129,7 +129,7 @@ function Kpi({
   return (
     <Card className={cn("min-w-0 gap-2", compact ? "py-4" : "py-5")}>
       <CardHeader className={cn(compact && "px-4")}>
-        <CardDescription className="truncate font-mono text-[11px] font-medium tracking-wider uppercase">
+        <CardDescription className="truncate text-sm text-neutral-500">
           {label}
         </CardDescription>
       </CardHeader>
@@ -712,8 +712,7 @@ export default function AgentsPage() {
     <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">Sales</p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Counselor report</h1>
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Counselor report</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {period === "custom" && (
@@ -813,14 +812,14 @@ export default function AgentsPage() {
         </Card>
       </div>
 
-      <div className="bg-card min-w-0 overflow-hidden rounded-2xl border">
+      <div className="bg-card min-w-0 overflow-hidden rounded-xl border">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
           <p className="font-headline font-semibold">Agents</p>
           <div className="relative w-full max-w-xs">
             <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
             <Input
               placeholder="Search agents"
-              className="rounded-full pl-9"
+              className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

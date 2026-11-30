@@ -71,28 +71,28 @@ function dynamicRows(data: LeadCustomData): { label: string; value: string }[] {
   const push = (label: string, value: string | undefined | null) => {
     if (value != null && value !== "") rows.push({ label, value });
   };
-  push("Preferred Learning Mode", data.preferredLearningMode && labelOf(LEARNING_MODES, data.preferredLearningMode));
-  push("Preferred Shift", data.preferredShift && labelOf(SHIFTS, data.preferredShift));
-  push("Preferred Timing", data.preferredTiming);
-  push("Preferred Duration", data.preferredCourseDuration?.replace(/_/g, " "));
-  if (data.hasLaptop != null) push("Laptop Available", data.hasLaptop ? "Yes" : "No");
+  push("Preferred learning mode", data.preferredLearningMode && labelOf(LEARNING_MODES, data.preferredLearningMode));
+  push("Preferred shift", data.preferredShift && labelOf(SHIFTS, data.preferredShift));
+  push("Preferred timing", data.preferredTiming);
+  push("Preferred duration", data.preferredCourseDuration?.replace(/_/g, " "));
+  if (data.hasLaptop != null) push("Laptop available", data.hasLaptop ? "Yes" : "No");
   push("Institution", data.institutionName);
-  push("Education Level", data.educationLevel && labelOf(EDUCATION_LEVELS, data.educationLevel));
+  push("Education level", data.educationLevel && labelOf(EDUCATION_LEVELS, data.educationLevel));
   if (data.emergencyContact)
     push(
-      "Emergency Contact",
+      "Emergency contact",
       `${data.emergencyContact.name} (${data.emergencyContact.relationship}) · ${data.emergencyContact.phone}`,
     );
-  if (data.referral) push("Referral Code", data.referral.code);
-  if (data.referral?.referredByName) push("Referred By", data.referral.referredByName);
-  push("Master Class Topic", data.masterClassTopic);
-  if (data.masterClassPreferredDate) push("Preferred Date", formatDate(data.masterClassPreferredDate));
-  push("Preferred Mode", data.masterClassPreferredMode && labelOf(LEARNING_MODES, data.masterClassPreferredMode));
+  if (data.referral) push("Referral code", data.referral.code);
+  if (data.referral?.referredByName) push("Referred by", data.referral.referredByName);
+  push("Master class topic", data.masterClassTopic);
+  if (data.masterClassPreferredDate) push("Preferred date", formatDate(data.masterClassPreferredDate));
+  push("Preferred mode", data.masterClassPreferredMode && labelOf(LEARNING_MODES, data.masterClassPreferredMode));
   push("Subject", data.inquirySubject);
   push("Category", data.inquiryCategory);
   push("Message", data.inquiryMessage);
   if (data.externalSource)
-    push("Ad Source", `${data.externalSource.platform}${data.externalSource.adName ? ` · ${data.externalSource.adName}` : ""}`);
+    push("Ad source", `${data.externalSource.platform}${data.externalSource.adName ? ` · ${data.externalSource.adName}` : ""}`);
   return rows;
 }
 
@@ -134,7 +134,7 @@ function Section({
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="bg-surface-container-low rounded-lg border p-3">
-      <p className="text-muted-foreground font-mono text-[11px] font-semibold tracking-wider uppercase">
+      <p className="text-xs font-medium text-neutral-500">
         {label}
       </p>
       <p className="mt-1 text-sm font-medium break-words">{value}</p>
@@ -175,7 +175,7 @@ function CallHistory({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[54rem] text-sm">
         <thead>
-          <tr className="text-muted-foreground border-b text-left font-mono text-[11px] tracking-wider uppercase">
+          <tr className="font-general-sans border-b text-left text-xs font-medium tracking-wide text-neutral-400 uppercase">
             <th className="py-2 pr-3 font-semibold">Timestamp</th>
             <th className="py-2 pr-3 font-semibold">Direction</th>
             <th className="py-2 pr-3 font-semibold">Caller</th>
@@ -259,8 +259,8 @@ export default function LeadDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-28 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     );
   }
@@ -268,7 +268,7 @@ export default function LeadDetailPage() {
   if (notFound || !lead) {
     return (
       <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-center">
-        <h1 className="font-headline text-xl font-semibold">Lead not found</h1>
+        <h1 className="text-xl font-semibold">Lead not found</h1>
         <p className="text-muted-foreground text-sm">
           The lead <span className="font-mono">{id}</span> could not be found.{" "}
           It may have been deleted or the link is broken.
@@ -313,14 +313,14 @@ export default function LeadDetailPage() {
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex items-start gap-4">
-            <span className="bg-brand-fixed-dim/25 text-brand-container flex size-16 shrink-0 items-center justify-center rounded-2xl text-xl font-bold">
+            <span className="bg-brand-fixed-dim/25 text-brand-container flex size-16 shrink-0 items-center justify-center rounded-xl text-xl font-bold">
               {initialsOf(lead.fullName)}
             </span>
             <div className="space-y-2">
-              <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
+              <p className="font-general-sans text-sm text-neutral-500">
                 Lead {lead.referenceNumber}
               </p>
-              <h1 className="font-headline text-2xl font-semibold tracking-tight">{lead.fullName}</h1>
+              <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{lead.fullName}</h1>
               <p className="text-muted-foreground text-sm">
                 {[
                   lead.primaryPhone ? formatPhone(lead.primaryPhone) : null,
@@ -369,10 +369,10 @@ export default function LeadDetailPage() {
             {can("leads.log_activity") && (
               <>
                 <Button variant="outline" onClick={() => setAction("log_call")}>
-                  <PhoneCall /> Log Call
+                  <PhoneCall /> Log call
                 </Button>
                 <Button variant="outline" onClick={() => setAction("follow_up")}>
-                  <CalendarPlus /> Add Follow-up
+                  <CalendarPlus /> Add follow-up
                 </Button>
               </>
             )}
@@ -600,7 +600,7 @@ export default function LeadDetailPage() {
                 action={
                   can("leads.log_activity") && (
                     <Button variant="outline" size="sm" onClick={() => setAction("log_call")}>
-                      <PhoneCall /> Log Call
+                      <PhoneCall /> Log call
                     </Button>
                   )
                 }
@@ -624,7 +624,7 @@ export default function LeadDetailPage() {
                 </p>
                 {can("leads.log_activity") && (
                   <Button size="sm" variant="outline" onClick={() => setAction("follow_up")}>
-                    <CalendarPlus /> Add Follow-up
+                    <CalendarPlus /> Add follow-up
                   </Button>
                 )}
               </div>
