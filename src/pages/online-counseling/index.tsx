@@ -1,23 +1,26 @@
 import {
   CalendarClock,
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
   ExternalLink,
+  List,
   Mail,
   Phone,
   RefreshCw,
   Search,
   UserPlus,
+  UserRound,
   Video,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -175,39 +178,54 @@ function StatusPill({ status }: { status: BookingStatus }) {
   );
 }
 
-function Kpi({
+function Stat({
   label,
   value,
-  loading,
+  hint,
   tone,
 }: {
   label: string;
-  value: string | number | undefined;
-  loading: boolean;
+  value: number | undefined;
+  hint?: ReactNode;
   tone?: "warn";
 }) {
   return (
-    <Card className="gap-2 py-5">
-      <CardHeader>
-        <CardDescription className="text-sm text-neutral-500">
-          {label}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {loading ? (
-          <Skeleton className="h-8 w-16" />
-        ) : (
-          <p
-            className={cn(
-              "text-2xl font-semibold tabular-nums",
-              tone === "warn" && Number(value) > 0 && "text-amber-600 dark:text-amber-400",
-            )}
-          >
-            {value ?? 0}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="bg-card min-w-0 px-4 py-3">
+      <p className="text-muted-foreground truncate text-xs">{label}</p>
+      <p className="mt-0.5 flex items-baseline gap-2">
+        <span
+          className={cn(
+            "text-xl font-semibold tabular-nums",
+            tone === "warn" && (value ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
+          )}
+        >
+          {value ?? 0}
+        </span>
+        {hint}
+      </p>
+    </div>
+  );
+}
+
+function Stats({ counts }: { counts: CounselingSummary["counts"] | undefined }) {
+  return (
+    <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-xl border sm:grid-cols-4">
+      <Stat
+        label="Today"
+        value={counts?.today}
+        hint={
+          !!counts?.live && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+              {counts.live} now
+            </span>
+          )
+        }
+      />
+      <Stat label="Next 7 days" value={counts?.next_7_days} />
+      <Stat label="Upcoming" value={counts?.upcoming} />
+      <Stat label="Not in leads" value={counts?.no_lead} tone="warn" />
+    </div>
   );
 }
 
@@ -220,6 +238,23 @@ function Avatar({ name, className }: { name: string; className?: string }) {
       )}
     >
       {initialsOf(name)}
+    </span>
+  );
+}
+
+/** Who hosts a booking when TidyCal doesn't say: the account owner, for a personal account. */
+const DefaultHost = createContext("");
+
+function useHostNames(booking: Booking) {
+  const fallback = useContext(DefaultHost);
+  return booking.hosts.map((h) => h.name).join(", ") || fallback;
+}
+
+function Host({ name, className }: { name: string; className?: string }) {
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-1", className)} title="Counselor">
+      <UserRound className="size-3 shrink-0" />
+      <span className="truncate">{name}</span>
     </span>
   );
 }
@@ -267,10 +302,11 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
   const who = booking.name || booking.email || "No name";
   const joinable = booking.meeting_url && (booking.status === "upcoming" || booking.status === "live");
   const their = theirTime(booking);
-  const hasMore = booking.questions.length > 0 || booking.hosts.length > 0 || !!their || !!booking.created_at;
+  const host = useHostNames(booking);
+  const hasMore = booking.questions.length > 0 || !!their || !!booking.created_at;
 
   return (
-    <li className={cn("px-4 py-3 sm:px-5", booking.status === "live" && "bg-emerald-500/5")}>
+    <li className={cn("@container px-4 py-3 sm:px-5", booking.status === "live" && "bg-emerald-500/5")}>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="w-20 shrink-0 pt-0.5">
           <p
@@ -295,8 +331,11 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
                 <StatusPill status={booking.status} />
               )}
             </div>
-            {booking.booking_type && (
-              <p className="text-muted-foreground truncate text-xs">{booking.booking_type.title}</p>
+            {(booking.booking_type || host) && (
+              <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 text-xs">
+                {booking.booking_type && <span className="max-w-full truncate">{booking.booking_type.title}</span>}
+                {host && <Host name={host} className="max-w-full @3xl:hidden" />}
+              </p>
             )}
             <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               {booking.email && (
@@ -317,6 +356,13 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
             </div>
           </div>
         </div>
+
+        {host && (
+          <div className="hidden w-44 shrink-0 items-center gap-2 pt-1 @3xl:flex" title="Counselor">
+            <Avatar name={host} className="bg-muted text-muted-foreground size-6 text-[10px]" />
+            <span className="truncate text-sm">{host}</span>
+          </div>
+        )}
 
         <div className="flex shrink-0 items-center gap-2">
           <LeadChip booking={booking} onAdd={onAdd} />
@@ -343,7 +389,7 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
       </div>
 
       {open && (
-        <div className="bg-muted/40 mt-3 grid min-w-0 grid-cols-1 gap-3 rounded-xl p-3 text-sm sm:ml-24">
+        <div className="bg-muted/40 mt-3 grid min-w-0 grid-cols-1 gap-3 rounded-xl p-3 text-sm @lg:ml-24">
           {booking.questions.length > 0 && (
             <dl className="grid gap-2">
               {booking.questions.map((q, i) => (
@@ -359,12 +405,6 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
               <div>
                 <dt className="inline">Their time: </dt>
                 <dd className="text-foreground inline">{their}</dd>
-              </div>
-            )}
-            {booking.hosts.length > 0 && (
-              <div>
-                <dt className="inline">Host: </dt>
-                <dd className="text-foreground inline">{booking.hosts.map((h) => h.name).join(", ")}</dd>
               </div>
             )}
             {booking.created_at && (
@@ -411,7 +451,7 @@ function BookingList({ view, search, host }: { view: CounselingView; search: str
     const q = search.trim().toLowerCase();
     if (!q) return all;
     return all.filter((b) =>
-      [b.name, b.email, b.phone, b.booking_type?.title, b.lead?.reference_number]
+      [b.name, b.email, b.phone, b.booking_type?.title, b.lead?.reference_number, ...b.hosts.map((h) => h.name)]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q)),
     );
@@ -524,6 +564,20 @@ function firstOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
 
+function CalendarChip({ booking }: { booking: Booking }) {
+  const host = useHostNames(booking);
+  const who = booking.name || booking.email || "No name";
+  return (
+    <span
+      className={cn("truncate rounded px-1 py-0.5 text-[11px] leading-tight", CHIP[booking.status])}
+      title={[TIME.format(new Date(booking.starts_at)), who, host].filter(Boolean).join(" · ")}
+    >
+      <span className="font-medium tabular-nums">{shortTime(booking.starts_at)}</span> {who}
+    </span>
+  );
+}
+
+/** The whole page's calendar: a month on the left, the picked day's sessions beside it. */
 function BookingCalendar({ host }: { host: HostFilter }) {
   const onAdd = useAddLead();
   const [month, setMonth] = useState(() => firstOfMonth(new Date()));
@@ -540,6 +594,10 @@ function BookingCalendar({ host }: { host: HostFilter }) {
     return days;
   }, [query.data]);
 
+  const inMonth = (query.data ?? []).filter(
+    (b) => b.status !== "cancelled" && new Date(b.starts_at).getMonth() === month.getMonth(),
+  ).length;
+
   function goTo(next: Date) {
     setMonth(next);
     const now = today();
@@ -550,9 +608,16 @@ function BookingCalendar({ host }: { host: HostFilter }) {
   const pickedRows = byDay.get(dateKey(picked)) ?? [];
 
   return (
-    <div>
+    <div className="bg-card animate-in fade-in-0 overflow-hidden rounded-xl border duration-200">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <h2 className="font-semibold">{MONTH.format(month)}</h2>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-lg font-semibold">{MONTH.format(month)}</h2>
+          {!query.isLoading && (
+            <span className="text-muted-foreground text-sm">
+              {inMonth} {inMonth === 1 ? "session" : "sessions"}
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" className="h-8" onClick={() => goTo(firstOfMonth(new Date()))}>
             Today
@@ -578,104 +643,112 @@ function BookingCalendar({ host }: { host: HostFilter }) {
         </div>
       </div>
 
-      {query.isError ? (
-        <ErrorState
-          className="m-4"
-          description={apiErrorMessage(query.error, "Couldn't load the sessions.")}
-          onRetry={() => void query.refetch()}
-        />
-      ) : (
-        <div className={cn("transition-opacity", (query.isLoading || query.isPlaceholderData) && "opacity-60")}>
-          <div className="grid grid-cols-7 border-b bg-neutral-50 font-general-sans text-[11px] font-medium tracking-wide text-neutral-500 uppercase">
-            {WEEKDAYS.map((d) => (
-              <div key={d} className="px-2 py-1.5">
-                {d}
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 xl:border-r">
+          {query.isError ? (
+            <ErrorState
+              className="m-4"
+              description={apiErrorMessage(query.error, "Couldn't load the sessions.")}
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <div className={cn("transition-opacity", (query.isLoading || query.isPlaceholderData) && "opacity-60")}>
+              <div className="grid grid-cols-7 border-b bg-neutral-50 font-general-sans text-[11px] font-medium tracking-wide text-neutral-500 uppercase">
+                {WEEKDAYS.map((d) => (
+                  <div key={d} className="px-2 py-1.5">
+                    {d}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7">
-            {grid.days.map((d) => {
-              const key = dateKey(d);
-              const rows = byDay.get(key) ?? [];
-              const inMonth = d.getMonth() === month.getMonth();
-              const isPicked = key === dateKey(picked);
-              const active = rows.filter((b) => b.status !== "cancelled").length;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setPicked(d)}
-                  aria-pressed={isPicked}
-                  aria-label={`${DAY.format(d)}: ${rows.length} ${rows.length === 1 ? "session" : "sessions"}`}
-                  className={cn(
-                    "flex min-h-16 min-w-0 flex-col gap-1 border-r border-b p-1 text-left transition-colors outline-none sm:min-h-28 sm:p-1.5 [&:nth-child(7n)]:border-r-0",
-                    "hover:bg-muted/50 focus-visible:bg-muted/50",
-                    !inMonth && "bg-neutral-50/70 text-muted-foreground",
-                    isPicked && "bg-brand/5 ring-brand ring-2 ring-inset",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "grid size-6 place-items-center rounded-full text-xs font-medium tabular-nums",
-                      key === todayKey && "bg-brand text-white",
-                    )}
-                  >
-                    {d.getDate()}
-                  </span>
-                  <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-                    {rows.slice(0, CHIPS_PER_DAY).map((b) => (
+              <div className="grid grid-cols-7">
+                {grid.days.map((d) => {
+                  const key = dateKey(d);
+                  const rows = byDay.get(key) ?? [];
+                  const thisMonth = d.getMonth() === month.getMonth();
+                  const isPicked = key === dateKey(picked);
+                  const active = rows.filter((b) => b.status !== "cancelled").length;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setPicked(d)}
+                      aria-pressed={isPicked}
+                      aria-label={`${DAY.format(d)}: ${rows.length} ${rows.length === 1 ? "session" : "sessions"}`}
+                      className={cn(
+                        "flex min-h-16 min-w-0 flex-col gap-1 border-r border-b p-1 text-left transition-colors outline-none sm:min-h-28 sm:p-1.5 [&:nth-child(7n)]:border-r-0",
+                        "hover:bg-muted/50 focus-visible:bg-muted/50",
+                        !thisMonth && "bg-neutral-50/70 text-muted-foreground",
+                        isPicked && "bg-brand/5 ring-brand ring-2 ring-inset",
+                      )}
+                    >
                       <span
-                        key={b.id}
-                        className={cn("truncate rounded px-1 py-0.5 text-[11px] leading-tight", CHIP[b.status])}
+                        className={cn(
+                          "grid size-6 place-items-center rounded-full text-xs font-medium tabular-nums",
+                          key === todayKey && "bg-brand text-white",
+                        )}
                       >
-                        <span className="font-medium tabular-nums">{shortTime(b.starts_at)}</span>{" "}
-                        {b.name || b.email || "No name"}
+                        {d.getDate()}
                       </span>
-                    ))}
-                    {rows.length > CHIPS_PER_DAY && (
-                      <span className="text-muted-foreground px-1 text-[11px]">
-                        +{rows.length - CHIPS_PER_DAY} more
+                      <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
+                        {rows.slice(0, CHIPS_PER_DAY).map((b) => (
+                          <CalendarChip key={b.id} booking={b} />
+                        ))}
+                        {rows.length > CHIPS_PER_DAY && (
+                          <span className="text-muted-foreground px-1 text-[11px]">
+                            +{rows.length - CHIPS_PER_DAY} more
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                  {active > 0 && (
-                    <span className="bg-brand mx-auto mt-auto grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-semibold text-white sm:hidden">
-                      {active}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                      {active > 0 && (
+                        <span className="bg-brand mx-auto mt-auto grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-semibold text-white sm:hidden">
+                          {active}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
-      )}
 
-      <section>
-        <h3 className="bg-neutral-50 flex items-center justify-between border-b px-5 py-1.5 font-general-sans text-xs font-medium tracking-wide text-neutral-500 uppercase">
-          <span>{dayLabel(picked.toISOString())}</span>
-          <span className="font-normal normal-case">
-            {pickedRows.length} {pickedRows.length === 1 ? "session" : "sessions"}
-          </span>
-        </h3>
-        {query.isLoading ? (
-          <div className="space-y-3 p-5">
-            <Skeleton className="h-9 w-full" />
+        <section className="relative min-h-40" aria-label="Sessions on the picked day">
+          <div className="flex h-full flex-col xl:absolute xl:inset-0">
+            <h3 className="bg-neutral-50 flex shrink-0 items-center justify-between border-b px-5 py-1.5 font-general-sans text-xs font-medium tracking-wide text-neutral-500 uppercase">
+              <span>{dayLabel(picked.toISOString())}</span>
+              <span className="font-normal normal-case">
+                {pickedRows.length} {pickedRows.length === 1 ? "session" : "sessions"}
+              </span>
+            </h3>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {query.isLoading ? (
+                <div className="space-y-3 p-5">
+                  <Skeleton className="h-9 w-full" />
+                  <Skeleton className="h-9 w-full" />
+                </div>
+              ) : pickedRows.length === 0 ? (
+                <p className="text-muted-foreground py-10 text-center text-sm">No sessions.</p>
+              ) : (
+                <ul className="divide-y">
+                  {pickedRows.map((b) => (
+                    <BookingRow key={b.id} booking={b} onAdd={onAdd} />
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
-        ) : pickedRows.length === 0 ? (
-          <p className="text-muted-foreground py-8 text-center text-sm">No sessions.</p>
-        ) : (
-          <ul className="divide-y">
-            {pickedRows.map((b) => (
-              <BookingRow key={b.id} booking={b} onAdd={onAdd} />
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
 
 /* ------------------------------------------------------------ side cards */
+
+function NextSessionHost({ booking }: { booking: Booking }) {
+  const host = useHostNames(booking);
+  return host ? <Host name={host} className="text-muted-foreground text-xs" /> : null;
+}
 
 function NextSession({ booking, onAdd }: { booking: Booking | null; onAdd: (b: Booking) => void }) {
   return (
@@ -703,6 +776,7 @@ function NextSession({ booking, onAdd }: { booking: Booking | null; onAdd: (b: B
                 {booking.booking_type && (
                   <p className="text-muted-foreground truncate text-xs">{booking.booking_type.title}</p>
                 )}
+                <NextSessionHost booking={booking} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -775,9 +849,38 @@ function BookingTypes() {
 
 /* ------------------------------------------------------------ the page */
 
-type Tab = CounselingView | "calendar";
-const TABS: Tab[] = ["upcoming", "past", "cancelled", "calendar"];
+const VIEWS: CounselingView[] = ["upcoming", "past", "cancelled"];
 const EVERYONE = "all";
+
+type Mode = "list" | "calendar";
+const MODES = [
+  { value: "list", label: "List", icon: List },
+  { value: "calendar", label: "Calendar", icon: CalendarDays },
+] as const;
+
+function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+  return (
+    <div role="group" aria-label="View" className="bg-secondary inline-flex h-8 items-center rounded-lg p-[3px]">
+      {MODES.map(({ value, label, icon: Icon }) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={mode === value}
+          aria-label={label}
+          title={label}
+          onClick={() => onChange(value)}
+          className={cn(
+            "text-foreground/60 hover:text-foreground focus-visible:ring-ring/50 inline-flex h-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-3",
+            mode === value && "bg-utility-static-white text-foreground shadow-sm",
+          )}
+        >
+          <Icon className="size-4" />
+          <span className="hidden sm:inline">{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function CounselorPicker({
   summary,
@@ -833,7 +936,9 @@ export default function OnlineCounselingPage() {
   const [params, setParams] = useSearchParams();
   const hostParam = params.get("counselor") ?? "";
   const host: HostFilter = /^\d+$/.test(hostParam) ? Number(hostParam) : null;
-  const tab = (TABS as string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "upcoming";
+  const tab = (VIEWS as string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as CounselingView) : "upcoming";
+  // ?tab=calendar was the calendar's address before it became its own view.
+  const mode: Mode = params.get("view") === "calendar" || params.get("tab") === "calendar" ? "calendar" : "list";
   const summary = useCounselingSummary(host);
   const refresh = useRefreshCounseling(host);
   const { user } = useAuth();
@@ -843,6 +948,17 @@ export default function OnlineCounselingPage() {
   const counts = data?.counts;
   const account = data?.account;
   useFollowBookings(data?.fetched_at);
+
+  function setMode(next: Mode) {
+    // A history entry, so Back returns to the list.
+    setParams((current) => {
+      const out = new URLSearchParams(current);
+      if (next === "calendar") out.set("view", "calendar");
+      else out.delete("view");
+      if (out.get("tab") === "calendar") out.delete("tab");
+      return out;
+    });
+  }
 
   function setParam(name: string, value: string | null) {
     setParams(
@@ -891,11 +1007,9 @@ export default function OnlineCounselingPage() {
     return (
       <div className="space-y-6">
         {header}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-28 rounded-xl" />
-          ))}
-        </div>
+        <Skeleton className="h-8 w-full max-w-md rounded-lg" />
+        <Skeleton className="h-[70px] rounded-xl" />
+        <Skeleton className="h-96 rounded-xl" />
       </div>
     );
   }
@@ -946,94 +1060,83 @@ export default function OnlineCounselingPage() {
     );
   }
 
+  const defaultHost = data.team ? "" : account?.name || "";
+
   return (
-    <div className="space-y-6">
-      {header}
+    <DefaultHost.Provider value={defaultHost}>
+      <div className="space-y-6">
+        {header}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <CounselorPicker
-          summary={data}
-          host={host}
-          onChange={(next) => setParam("counselor", next === null ? null : String(next))}
-        />
-        <div className="ml-auto flex items-center gap-2">
-          <Freshness summary={data} />
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-8"
-            aria-label="Refresh"
-            title="Refresh"
-            onClick={() => refresh.mutate()}
-            disabled={busy}
-          >
-            <RefreshCw className={cn(busy && "animate-spin")} />
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <CounselorPicker
+            summary={data}
+            host={host}
+            onChange={(next) => setParam("counselor", next === null ? null : String(next))}
+          />
+          <div className="ml-auto flex items-center gap-2">
+            <Freshness summary={data} />
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-8"
+              aria-label="Refresh"
+              title="Refresh"
+              onClick={() => refresh.mutate()}
+              disabled={busy}
+            >
+              <RefreshCw className={cn(busy && "animate-spin")} />
+            </Button>
+            <ModeSwitch mode={mode} onChange={setMode} />
+          </div>
         </div>
-      </div>
 
-      <div
-        className={cn(
-          "grid grid-cols-2 gap-4 transition-opacity lg:grid-cols-4",
-          summary.isPlaceholderData && "opacity-60",
-        )}
-      >
-        <Kpi label="Today" value={counts?.today} loading={false} />
-        <Kpi label="Next 7 days" value={counts?.next_7_days} loading={false} />
-        <Kpi label="Upcoming" value={counts?.upcoming} loading={false} />
-        <Kpi label="Not in leads" value={counts?.no_lead} loading={false} tone="warn" />
-      </div>
+        {mode === "calendar" ? (
+          <BookingCalendar host={host} />
+        ) : (
+          <div className="animate-in fade-in-0 space-y-6 duration-200">
+            <div className={cn("transition-opacity", summary.isPlaceholderData && "opacity-60")}>
+              <Stats counts={counts} />
+            </div>
 
-      <div
-        className={cn(
-          "grid grid-cols-1 items-start gap-4",
-          tab !== "calendar" && "xl:grid-cols-[minmax(0,1fr)_320px]",
-        )}
-      >
-        <div className="bg-card min-w-0 overflow-hidden rounded-xl border">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-            <Tabs value={tab} onValueChange={(v) => setParam("tab", v === "upcoming" ? null : v)}>
-              <TabsList>
-                <TabsTrigger value="upcoming">
-                  Upcoming
-                  {!!counts?.live && (
-                    <Badge variant="brand" className="ml-1 px-1.5 py-0 text-[10px]">
-                      {counts.live} now
-                    </Badge>
-                  )}
-                </TabsTrigger>
-                <TabsTrigger value="past">Past</TabsTrigger>
-                <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
-                <TabsTrigger value="calendar">Calendar</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            {tab !== "calendar" && (
-              <div className="relative w-full sm:w-64">
-                <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search name, email, phone"
-                  className="pl-8"
-                  aria-label="Search sessions"
-                />
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="bg-card min-w-0 overflow-hidden rounded-xl border">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+                  <Tabs value={tab} onValueChange={(v) => setParam("tab", v === "upcoming" ? null : v)}>
+                    <TabsList>
+                      <TabsTrigger value="upcoming">
+                        Upcoming
+                        {!!counts?.live && (
+                          <Badge variant="brand" className="ml-1 px-1.5 py-0 text-[10px]">
+                            {counts.live} now
+                          </Badge>
+                        )}
+                      </TabsTrigger>
+                      <TabsTrigger value="past">Past</TabsTrigger>
+                      <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                    <Input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search name, email, phone"
+                      className="pl-8"
+                      aria-label="Search sessions"
+                    />
+                  </div>
+                </div>
+                <BookingList key={tab} view={tab} search={search} host={host} />
               </div>
-            )}
-          </div>
-          {tab === "calendar" ? (
-            <BookingCalendar host={host} />
-          ) : (
-            <BookingList key={tab} view={tab} search={search} host={host} />
-          )}
-        </div>
 
-        {tab !== "calendar" && (
-          <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-1">
-            <NextSession booking={counts?.next ?? null} onAdd={onAdd} />
-            <BookingTypes />
+              <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-1">
+                <NextSession booking={counts?.next ?? null} onAdd={onAdd} />
+                <BookingTypes />
+              </div>
+            </div>
           </div>
         )}
       </div>
-    </div>
+    </DefaultHost.Provider>
   );
 }
