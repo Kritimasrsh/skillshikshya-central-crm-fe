@@ -590,6 +590,14 @@ export default function LeadFormPage() {
       </div>
 
       <Section title="Basic information">
+        <div className="flex items-center justify-between gap-3 rounded-xl border p-3 sm:col-span-2">
+          <Label htmlFor="lead-visited-office">Visited office</Label>
+          <Switch
+            id="lead-visited-office"
+            checked={form.visited_office}
+            onCheckedChange={(on) => set("visited_office", on)}
+          />
+        </div>
         <Field label="Full name">
           <Input
             value={form.full_name}
@@ -675,14 +683,6 @@ export default function LeadFormPage() {
       </Section>
 
       <Section title="Lead classification">
-        <div className="flex items-center justify-between gap-3 rounded-xl border p-3 sm:col-span-2">
-          <Label htmlFor="lead-visited-office">Visited office</Label>
-          <Switch
-            id="lead-visited-office"
-            checked={form.visited_office}
-            onCheckedChange={(on) => set("visited_office", on)}
-          />
-        </div>
         <Field label="Lead source">
           <Combobox
             value={form.source}
