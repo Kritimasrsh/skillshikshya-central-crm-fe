@@ -63,11 +63,13 @@ export interface RegisterPayload {
   exclude_from_enrollment?: boolean;
   branch?: number | null;
   groups?: number[];
+  /** Administrator: only an administrator may change it, never their own. */
+  is_admin?: boolean;
 }
 
 export type UpdateUserPayload = Partial<
   Omit<User, "id" | "is_staff" | "is_superuser" | "last_login">
->;
+> & { is_admin?: boolean };
 
 export interface Group {
   id: number;

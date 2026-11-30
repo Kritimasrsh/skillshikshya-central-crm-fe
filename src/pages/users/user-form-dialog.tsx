@@ -26,6 +26,7 @@ import { useGroups } from "@/hooks/use-groups";
 import { useRegisterUser, useUpdateUser } from "@/hooks/use-users";
 import { useAuth } from "@/context/auth";
 import { useBranchScope } from "@/context/branch-scope";
+import { cn } from "@/lib/utils";
 import type { RegisterPayload, User } from "@/types";
 
 const WEEKDAYS = [
@@ -63,6 +64,7 @@ interface FormState {
   exclude_from_calls: boolean;
   exclude_from_enrollment: boolean;
   is_active: boolean;
+  is_admin: boolean;
 }
 
 const emptyForm: FormState = {
@@ -88,6 +90,7 @@ const emptyForm: FormState = {
   exclude_from_calls: false,
   exclude_from_enrollment: false,
   is_active: true,
+  is_admin: false,
 };
 
 function toForm(user: User): FormState {
@@ -115,6 +118,7 @@ function toForm(user: User): FormState {
     exclude_from_calls: user.exclude_from_calls,
     exclude_from_enrollment: user.exclude_from_enrollment,
     is_active: user.is_active,
+    is_admin: !!(user.is_staff || user.is_superuser),
   };
 }
 
@@ -130,11 +134,14 @@ export function UserFormDialog({
   const isEdit = user != null;
   const { user: currentUser } = useAuth();
   const isStaff = !!currentUser?.is_staff;
-  // Everyone but staff works inside one branch. A staff user adding someone
-  // must pick it; others' new users join their own branch.
-  const needsBranch = isStaff && !(user?.is_staff || user?.is_superuser);
+  // Only an administrator makes or removes administrators, and not themselves.
+  const canSetAdmin = !!currentUser?.is_superuser;
+  const isSelf = isEdit && user.id === currentUser?.id;
   const scope = useBranchScope();
   const [form, setForm] = useState<FormState>(emptyForm);
+  // Everyone but administrators works inside one branch. A staff user adding
+  // someone must pick it; others' new users join their own branch.
+  const needsBranch = isStaff && !form.is_admin;
   const [branchSearch, setBranchSearch] = useState("");
   const [branchLabel, setBranchLabel] = useState("");
   const groups = useGroups(open && isStaff);
@@ -204,6 +211,7 @@ export function UserFormDialog({
             groups: form.group ? [Number(form.group)] : [],
             is_active: form.is_active,
             branch: form.branch ? Number(form.branch) : null,
+            ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
           }
         : {};
       update.mutate(
@@ -227,6 +235,7 @@ export function UserFormDialog({
         ...(isStaff
           ? { branch: form.branch ? Number(form.branch) : null, groups: form.group ? [Number(form.group)] : [] }
           : {}),
+        ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
       };
       register.mutate(payload, { onSuccess: () => onOpenChange(false) });
     }
@@ -386,6 +395,21 @@ export function UserFormDialog({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
+            {canSetAdmin && (
+              <label
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-md border p-3 text-sm",
+                  isSelf && "text-muted-foreground",
+                )}
+              >
+                Administrator
+                <Switch
+                  checked={form.is_admin}
+                  onCheckedChange={(v) => set("is_admin", v)}
+                  disabled={isSelf}
+                />
+              </label>
+            )}
             <label className="flex items-center justify-between gap-2 rounded-md border p-3 text-sm">
               Custom weekly offs
               <Switch
