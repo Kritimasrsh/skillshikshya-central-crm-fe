@@ -581,12 +581,12 @@ export function useChangeAgent(leadId?: number) {
     mutationFn: ({ id, soldBy, reason }: { id: number; soldBy: number; reason: string }) =>
       leadsService.changeAgent(leadId as number, id, soldBy, reason),
     onSuccess: (data) => {
-      toast.success(`Agent changed to ${data.sold_by_name ?? "—"}`);
+      toast.success(`Counselor changed to ${data.sold_by_name ?? "—"}`);
       for (const key of ["lead", "enrollments", "reports"]) {
         void qc.invalidateQueries({ queryKey: [key] });
       }
     },
-    onError: (e) => toast.error(apiErrorMessage(e, "Could not change the agent")),
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not change the counselor")),
   });
 }
 

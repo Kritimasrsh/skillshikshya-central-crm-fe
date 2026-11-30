@@ -133,7 +133,7 @@ function RoleFormDialog({
               id="role-name"
               required
               maxLength={150}
-              placeholder="Call Agent"
+              placeholder="Counselor"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />

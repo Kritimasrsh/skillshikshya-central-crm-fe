@@ -134,11 +134,11 @@ export default function EnrollmentsPage() {
           }}
         >
           <SelectTrigger className="w-44">
-            <SelectValue placeholder="All agents" />
+            <SelectValue placeholder="All counselors" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All agents</SelectItem>
-            <SelectItem value="none">No agent</SelectItem>
+            <SelectItem value="all">All counselors</SelectItem>
+            <SelectItem value="none">No counselor</SelectItem>
             {(agents.data?.results ?? []).map((u) => (
               <SelectItem key={u.id} value={String(u.id)}>
                 {u.name}
@@ -162,7 +162,7 @@ export default function EnrollmentsPage() {
                 <TableHead>Course</TableHead>
                 <TableHead>Batch</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Agent</TableHead>
+                <TableHead>Counselor</TableHead>
                 <TableHead>Enrolled</TableHead>
                 <TableHead className="text-right">Agreed</TableHead>
                 <TableHead className="text-right">Paid</TableHead>

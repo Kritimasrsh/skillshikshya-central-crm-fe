@@ -157,7 +157,7 @@ function Kpi({
 }
 
 function agentName(row: { agent: AgentRow["agent"] }) {
-  return row.agent?.name ?? "No agent";
+  return row.agent?.name ?? "No counselor";
 }
 
 function trendData(trend: AgentTrend | undefined) {
@@ -254,7 +254,7 @@ function AgentsTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <SortHead label="Agent" k="name" sort={sort} onSort={onSort} className="pl-6" />
+          <SortHead label="Counselor" k="name" sort={sort} onSort={onSort} className="pl-6" />
           <SortHead label="Leads" k="leads" sort={sort} onSort={onSort} className="text-right" />
           <SortHead label="Conversion" k="conversion_rate" sort={sort} onSort={onSort} className="text-right" />
           <SortHead label="Sales" k="sales" sort={sort} onSort={onSort} className="text-right" />
@@ -285,7 +285,7 @@ function AgentsTable({
         {!loading && sorted.length === 0 && (
           <TableRow>
             <TableCell colSpan={cols} className="text-muted-foreground py-10 text-center">
-              No agents.
+              No counselors.
             </TableCell>
           </TableRow>
         )}
@@ -588,7 +588,7 @@ function AgentBody({ data, showMoney }: { data: AgentDetailReport; showMoney: bo
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.agent_changes.length === 0 && <Empty cols={4} text="No agent changes." />}
+                {data.agent_changes.length === 0 && <Empty cols={4} text="No counselor changes." />}
                 {data.agent_changes.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="whitespace-nowrap">{formatDate(c.created_at)}</TableCell>
@@ -645,14 +645,14 @@ function AgentSheet({
       <SheetContent className="sm:max-w-3xl">
         <SheetHeader>
           <SheetTitle className="flex flex-wrap items-center gap-2 pr-6">
-            {current ? (a?.name ?? "No agent") : <Skeleton className="h-6 w-40" />}
+            {current ? (a?.name ?? "No counselor") : <Skeleton className="h-6 w-40" />}
             {current && a && !a.is_active && <Badge variant="outline">Inactive</Badge>}
           </SheetTitle>
           <SheetDescription>
             {current && a
               ? [a.designation, a.branch_name, a.email, a.phone].filter(Boolean).join(" · ")
               : current
-                ? "Sales and leads with no agent"
+                ? "Sales and leads with no counselor"
                 : " "}
           </SheetDescription>
         </SheetHeader>
@@ -798,7 +798,7 @@ export default function AgentsPage() {
         </Card>
         <Card className="min-w-0 gap-3 py-5">
           <CardHeader>
-            <CardTitle className="text-base">{showMoney ? "Sales value by agent" : "Sales by agent"}</CardTitle>
+            <CardTitle className="text-base">{showMoney ? "Sales value by counselor" : "Sales by counselor"}</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -814,11 +814,11 @@ export default function AgentsPage() {
 
       <div className="bg-card min-w-0 overflow-hidden rounded-xl border">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-          <p className="font-headline font-semibold">Agents</p>
+          <p className="font-headline font-semibold">Counselors</p>
           <div className="relative w-full max-w-xs">
             <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
             <Input
-              placeholder="Search agents"
+              placeholder="Search counselors"
               className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
