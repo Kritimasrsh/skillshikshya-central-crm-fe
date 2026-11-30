@@ -127,6 +127,7 @@ export interface ApiLead {
   city_name?: string;
   landmark?: string | null;
   heard_from?: string | null;
+  visited_office?: boolean;
 
   // FK ids
   source: number | null;
@@ -182,6 +183,7 @@ export interface ApiLeadPayload {
   city?: number | null;
   landmark?: string | null;
   heard_from?: string | null;
+  visited_office?: boolean;
   tags?: number[];
   custom_data?: Record<string, unknown>;
 }

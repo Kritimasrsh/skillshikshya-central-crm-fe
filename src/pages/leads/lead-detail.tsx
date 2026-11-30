@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Building2,
   CalendarPlus,
   Copy,
   GraduationCap,
@@ -342,6 +343,11 @@ export default function LeadDetailPage() {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <StatusBadge name={lead.statusName} color={lead.statusColor} />
                 <PriorityBadge name={lead.priorityName} color={lead.priorityColor} />
+                {lead.visitedOffice && (
+                  <Badge variant="brand">
+                    <Building2 /> Visited office
+                  </Badge>
+                )}
                 <ScoreBar score={lead.score} />
               </div>
             </div>
@@ -464,6 +470,7 @@ export default function LeadDetailPage() {
                       label="Last contacted"
                       value={lead.lastContactedAt ? formatDate(lead.lastContactedAt) : "—"}
                     />
+                    <Fact label="Visited office" value={lead.visitedOffice ? "Yes" : "No"} />
                     {lead.heardFrom && <Fact label="Heard from" value={lead.heardFrom} />}
                   </div>
                 </Section>

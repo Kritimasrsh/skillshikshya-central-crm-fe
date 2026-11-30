@@ -203,6 +203,7 @@ export function adaptApiLead(api: ApiLead): Lead {
     address: api.address ?? undefined,
     landmark: api.landmark ?? undefined,
     heardFrom: api.heard_from ?? undefined,
+    visitedOffice: api.visited_office ?? false,
     provinceId: api.province ?? null,
     provinceName: api.province_name,
     cityId: api.city ?? null,
