@@ -72,7 +72,7 @@ export function useRegisterUser() {
   return useMutation({
     mutationFn: (payload: RegisterPayload) => authService.register(payload),
     onSuccess: (data) => {
-      toast.success(`${data.user.name} registered`);
+      toast.success(`Invite sent to ${data.user.email}`);
       void qc.invalidateQueries({ queryKey: ["users"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Registration failed")),

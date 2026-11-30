@@ -37,6 +37,18 @@ export const authService = {
     return data;
   },
 
+  /** Who an invite link is for; fails when the link is wrong or expired. */
+  async checkInvite(uid: string, token: string) {
+    const { data } = await api.get<{ name: string; email: string }>("/auth/invite/", { params: { uid, token } });
+    return data;
+  },
+
+  /** Accepts an invite: sets the password, which confirms the email. */
+  async acceptInvite(payload: ResetPasswordPayload) {
+    const { data } = await api.post<{ detail: string; email: string }>("/auth/invite/", payload);
+    return data;
+  },
+
   /** Resets the password using uid + token from the emailed link's query params. */
   async resetPassword(payload: ResetPasswordPayload) {
     const { data } = await api.post<{ detail: string }>("/auth/reset-password/", payload);

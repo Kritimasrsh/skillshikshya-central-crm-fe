@@ -43,6 +43,15 @@ const PAGE_SIZE = 20;
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const isStaff = !!currentUser?.is_staff;
+
+  async function resendInvite(u: User) {
+    try {
+      const res = await usersService.resendInvite(u.id);
+      toast.success(res.detail);
+    } catch (e) {
+      toast.error(apiErrorMessage(e, "Couldn't send the invite."));
+    }
+  }
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -216,7 +225,11 @@ export default function UsersPage() {
                   )}
                 </TableCell>
                 <TableCell>
-                  {u.is_active ? (
+                  {u.is_active && u.email_verified === false ? (
+                    <Badge variant="warning" className="text-[11px] font-bold uppercase">
+                      Invited
+                    </Badge>
+                  ) : u.is_active ? (
                     <Badge variant="brand" className="text-[11px] font-bold uppercase">
                       Active
                     </Badge>
@@ -243,6 +256,9 @@ export default function UsersPage() {
                         >
                           Edit
                         </DropdownMenuItem>
+                        {u.email_verified === false && (
+                          <DropdownMenuItem onSelect={() => void resendInvite(u)}>Resend invite</DropdownMenuItem>
+                        )}
                         {isStaff && (
                           <DropdownMenuItem onSelect={() => setMinutesUser(u)}>
                             Call minutes

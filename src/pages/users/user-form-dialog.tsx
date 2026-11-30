@@ -44,7 +44,6 @@ type WorkDayKey = (typeof WEEKDAYS)[number]["key"];
 interface FormState {
   name: string;
   email: string;
-  password: string;
   phone: string;
   designation: string;
   group: string; // single group id as string, "" = none (sent as groups: [])
@@ -70,7 +69,6 @@ interface FormState {
 const emptyForm: FormState = {
   name: "",
   email: "",
-  password: "",
   phone: "",
   designation: "",
   group: "",
@@ -97,7 +95,6 @@ function toForm(user: User): FormState {
   return {
     name: user.name,
     email: user.email,
-    password: "",
     phone: user.phone ?? "",
     designation: user.designation ?? "",
     group: user.groups?.[0] != null ? String(user.groups[0]) : "",
@@ -230,7 +227,6 @@ export function UserFormDialog({
       const payload: RegisterPayload = {
         name: form.name,
         email: form.email,
-        password: form.password,
         ...buildCommon(),
         ...(isStaff
           ? { branch: form.branch ? Number(form.branch) : null, groups: form.group ? [Number(form.group)] : [] }
@@ -245,7 +241,7 @@ export function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? `Edit ${user.name}` : "Register new user"}</DialogTitle>
+          <DialogTitle>{isEdit ? `Edit ${user.name}` : "Add user"}</DialogTitle>
           <DialogDescription className="sr-only">User details</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-5">
@@ -269,19 +265,6 @@ export function UserFormDialog({
                 onChange={(e) => set("email", e.target.value)}
               />
             </div>
-            {!isEdit && (
-              <div className="space-y-2">
-                <Label htmlFor="uf-password" required>Password</Label>
-                <Input
-                  id="uf-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={form.password}
-                  onChange={(e) => set("password", e.target.value)}
-                />
-              </div>
-            )}
             <div className="space-y-2">
               <Label htmlFor="uf-phone">Phone</Label>
               <Input
@@ -444,7 +427,7 @@ export function UserFormDialog({
               Cancel
             </Button>
             <Button type="submit" variant="brand" disabled={busy}>
-              {busy ? "Saving…" : isEdit ? "Save changes" : "Register user"}
+              {busy ? "Saving…" : isEdit ? "Save changes" : "Send invite"}
             </Button>
           </DialogFooter>
         </form>

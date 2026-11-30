@@ -23,6 +23,12 @@ export const usersService = {
     return data;
   },
 
+  /** Emails a new invite link to a user who hasn't accepted theirs. */
+  async resendInvite(id: number) {
+    const { data } = await api.post<{ detail: string }>(`/users/${id}/resend-invite/`);
+    return data;
+  },
+
   async remove(id: number) {
     await api.delete(`/users/${id}/`);
   },
