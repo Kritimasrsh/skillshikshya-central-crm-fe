@@ -17,12 +17,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { apiErrorMessage } from "@/lib/api";
 import { initialsOf } from "@/lib/leads-format";
 import {
   useRemoveTidyCal,
   useSaveTidyCalSettings,
   useTestTidyCal,
+  useTidyCalLiveUpdates,
   useTidyCalSettings,
 } from "@/hooks/use-system-settings";
 import type { TidyCalAccount } from "@/types/online-counseling";
@@ -91,6 +93,7 @@ function TidyCalForm({ settings }: { settings: TidyCalSettings }) {
   const save = useSaveTidyCalSettings();
   const remove = useRemoveTidyCal();
   const test = useTestTidyCal();
+  const live = useTidyCalLiveUpdates();
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const savedTeam = settings.team ? String(settings.team.id) : ALL_BOOKINGS;
@@ -216,6 +219,18 @@ function TidyCalForm({ settings }: { settings: TidyCalSettings }) {
                 </SelectContent>
               </Select>
               <FieldError text={teamError} />
+            </div>
+          )}
+
+          {settings.source === "saved" && settings.account && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border p-3 sm:w-fit sm:min-w-72">
+              <Label htmlFor="tidycal-live">Live updates</Label>
+              <Switch
+                id="tidycal-live"
+                checked={live.isPending ? live.variables : settings.live_updates}
+                disabled={live.isPending}
+                onCheckedChange={(on) => live.mutate(on)}
+              />
             </div>
           )}
 

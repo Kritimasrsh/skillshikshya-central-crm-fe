@@ -76,6 +76,13 @@ export const systemSettingsService = {
     return data;
   },
 
+  /** Live updates on (adds a TidyCal webhook) or off (removes it). */
+  async setTidyCalLiveUpdates(on: boolean) {
+    const url = "/settings/tidycal/live-updates/";
+    const { data } = on ? await api.post<TidyCalSettings>(url) : await api.delete<TidyCalSettings>(url);
+    return data;
+  },
+
   /** Asks TidyCal who the token belongs to (the typed token, unsaved, or the one in use). */
   async testTidyCal(payload: TidyCalSettingsForm) {
     const { data } = await api.post<TidyCalTestResult>("/settings/tidycal/test/", payload, {

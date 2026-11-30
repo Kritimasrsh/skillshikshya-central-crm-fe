@@ -1,6 +1,8 @@
 import {
   CalendarClock,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   ExternalLink,
   Mail,
@@ -10,21 +12,36 @@ import {
   UserPlus,
   Video,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/auth";
-import { useBookingTypes, useBookings, useCounselingSummary } from "@/hooks/use-online-counseling";
+import {
+  useBookingTypes,
+  useBookings,
+  useCalendarBookings,
+  useCounselingSummary,
+  useFollowBookings,
+  useRefreshCounseling,
+} from "@/hooks/use-online-counseling";
 import { apiErrorMessage } from "@/lib/api";
 import { formatPhone, initialsOf } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
-import type { Booking, BookingStatus, BookingType, CounselingView } from "@/types/online-counseling";
+import type { HostFilter } from "@/services/online-counseling.service";
+import type {
+  Booking,
+  BookingStatus,
+  BookingType,
+  CounselingSummary,
+  CounselingView,
+} from "@/types/online-counseling";
 import { ErrorState } from "@/components/states/error-state";
 
 /* ------------------------------------------------------------ time helpers */
@@ -47,9 +64,45 @@ const DATETIME = new Intl.DateTimeFormat("en-GB", {
   hour12: true,
 });
 
-function dayKey(iso: string) {
-  const d = new Date(iso);
+const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function dateKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function dayKey(iso: string) {
+  return dateKey(new Date(iso));
+}
+
+function addDays(d: Date, days: number) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+}
+
+function today() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago". */
+function ago(iso: string, now: number) {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+/** The clock, ticking once a minute, for "5 min ago". */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
 }
 
 function dayLabel(iso: string) {
@@ -311,7 +364,7 @@ function BookingRow({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) 
             {booking.hosts.length > 0 && (
               <div>
                 <dt className="inline">Host: </dt>
-                <dd className="text-foreground inline">{booking.hosts.join(", ")}</dd>
+                <dd className="text-foreground inline">{booking.hosts.map((h) => h.name).join(", ")}</dd>
               </div>
             )}
             {booking.created_at && (
@@ -350,8 +403,8 @@ const EMPTY: Record<CounselingView, string> = {
   cancelled: "No cancelled sessions.",
 };
 
-function BookingList({ view, search }: { view: CounselingView; search: string }) {
-  const query = useBookings(view, true);
+function BookingList({ view, search, host }: { view: CounselingView; search: string; host: HostFilter }) {
+  const query = useBookings(view, host, true);
   const onAdd = useAddLead();
   const rows = useMemo(() => {
     const all = query.data?.pages.flatMap((p) => p.results) ?? [];
@@ -406,7 +459,7 @@ function BookingList({ view, search }: { view: CounselingView; search: string })
   }
 
   return (
-    <div>
+    <div className={cn("transition-opacity", query.isPlaceholderData && "opacity-60")}>
       {groups.map((g) => (
         <section key={g.key}>
           <h3 className="bg-neutral-50 sticky top-0 z-10 flex items-center justify-between border-y px-5 py-1.5 font-general-sans text-xs font-medium tracking-wide text-neutral-500 uppercase">
@@ -434,6 +487,190 @@ function BookingList({ view, search }: { view: CounselingView; search: string })
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ the calendar */
+
+const CHIP: Record<BookingStatus, string> = {
+  live: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
+  upcoming: "bg-brand-fixed-dim/20 text-brand-container",
+  done: "bg-muted text-muted-foreground",
+  cancelled: "text-muted-foreground line-through",
+};
+const CHIPS_PER_DAY = 3;
+
+/** "3pm", "3:30pm": short enough for a calendar day. */
+function shortTime(iso: string) {
+  const d = new Date(iso);
+  const hour = d.getHours() % 12 || 12;
+  const minutes = d.getMinutes();
+  return `${hour}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}${d.getHours() < 12 ? "am" : "pm"}`;
+}
+
+/** The weeks around a month, Sunday to Saturday: [start, end) and every day between. */
+function monthGrid(month: Date) {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  const start = addDays(first, -first.getDay());
+  const end = addDays(last, 7 - last.getDay());
+  const days: Date[] = [];
+  for (let d = start; d < end; d = addDays(d, 1)) days.push(d);
+  return { start, end, days };
+}
+
+function firstOfMonth(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+
+function BookingCalendar({ host }: { host: HostFilter }) {
+  const onAdd = useAddLead();
+  const [month, setMonth] = useState(() => firstOfMonth(new Date()));
+  const [picked, setPicked] = useState(today);
+  const grid = useMemo(() => monthGrid(month), [month]);
+  const query = useCalendarBookings(grid.start.toISOString(), grid.end.toISOString(), host);
+
+  const byDay = useMemo(() => {
+    const days = new Map<string, Booking[]>();
+    for (const b of query.data ?? []) {
+      const key = dayKey(b.starts_at);
+      days.set(key, [...(days.get(key) ?? []), b]);
+    }
+    return days;
+  }, [query.data]);
+
+  function goTo(next: Date) {
+    setMonth(next);
+    const now = today();
+    setPicked(next.getFullYear() === now.getFullYear() && next.getMonth() === now.getMonth() ? now : next);
+  }
+
+  const todayKey = dateKey(today());
+  const pickedRows = byDay.get(dateKey(picked)) ?? [];
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <h2 className="font-semibold">{MONTH.format(month)}</h2>
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="sm" className="h-8" onClick={() => goTo(firstOfMonth(new Date()))}>
+            Today
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label="Previous month"
+            onClick={() => goTo(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label="Next month"
+            onClick={() => goTo(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+      </div>
+
+      {query.isError ? (
+        <ErrorState
+          className="m-4"
+          description={apiErrorMessage(query.error, "Couldn't load the sessions.")}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <div className={cn("transition-opacity", (query.isLoading || query.isPlaceholderData) && "opacity-60")}>
+          <div className="grid grid-cols-7 border-b bg-neutral-50 font-general-sans text-[11px] font-medium tracking-wide text-neutral-500 uppercase">
+            {WEEKDAYS.map((d) => (
+              <div key={d} className="px-2 py-1.5">
+                {d}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7">
+            {grid.days.map((d) => {
+              const key = dateKey(d);
+              const rows = byDay.get(key) ?? [];
+              const inMonth = d.getMonth() === month.getMonth();
+              const isPicked = key === dateKey(picked);
+              const active = rows.filter((b) => b.status !== "cancelled").length;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setPicked(d)}
+                  aria-pressed={isPicked}
+                  aria-label={`${DAY.format(d)}: ${rows.length} ${rows.length === 1 ? "session" : "sessions"}`}
+                  className={cn(
+                    "flex min-h-16 min-w-0 flex-col gap-1 border-r border-b p-1 text-left transition-colors outline-none sm:min-h-28 sm:p-1.5 [&:nth-child(7n)]:border-r-0",
+                    "hover:bg-muted/50 focus-visible:bg-muted/50",
+                    !inMonth && "bg-neutral-50/70 text-muted-foreground",
+                    isPicked && "bg-brand/5 ring-brand ring-2 ring-inset",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "grid size-6 place-items-center rounded-full text-xs font-medium tabular-nums",
+                      key === todayKey && "bg-brand text-white",
+                    )}
+                  >
+                    {d.getDate()}
+                  </span>
+                  <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
+                    {rows.slice(0, CHIPS_PER_DAY).map((b) => (
+                      <span
+                        key={b.id}
+                        className={cn("truncate rounded px-1 py-0.5 text-[11px] leading-tight", CHIP[b.status])}
+                      >
+                        <span className="font-medium tabular-nums">{shortTime(b.starts_at)}</span>{" "}
+                        {b.name || b.email || "No name"}
+                      </span>
+                    ))}
+                    {rows.length > CHIPS_PER_DAY && (
+                      <span className="text-muted-foreground px-1 text-[11px]">
+                        +{rows.length - CHIPS_PER_DAY} more
+                      </span>
+                    )}
+                  </span>
+                  {active > 0 && (
+                    <span className="bg-brand mx-auto mt-auto grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-semibold text-white sm:hidden">
+                      {active}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <section>
+        <h3 className="bg-neutral-50 flex items-center justify-between border-b px-5 py-1.5 font-general-sans text-xs font-medium tracking-wide text-neutral-500 uppercase">
+          <span>{dayLabel(picked.toISOString())}</span>
+          <span className="font-normal normal-case">
+            {pickedRows.length} {pickedRows.length === 1 ? "session" : "sessions"}
+          </span>
+        </h3>
+        {query.isLoading ? (
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-9 w-full" />
+          </div>
+        ) : pickedRows.length === 0 ? (
+          <p className="text-muted-foreground py-8 text-center text-sm">No sessions.</p>
+        ) : (
+          <ul className="divide-y">
+            {pickedRows.map((b) => (
+              <BookingRow key={b.id} booking={b} onAdd={onAdd} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -538,16 +775,88 @@ function BookingTypes() {
 
 /* ------------------------------------------------------------ the page */
 
+type Tab = CounselingView | "calendar";
+const TABS: Tab[] = ["upcoming", "past", "cancelled", "calendar"];
+const EVERYONE = "all";
+
+function CounselorPicker({
+  summary,
+  host,
+  onChange,
+}: {
+  summary: CounselingSummary;
+  host: HostFilter;
+  onChange: (host: HostFilter) => void;
+}) {
+  const counselors = summary.counselors ?? [];
+  if (counselors.length === 0 && host === null) return null;
+  return (
+    <Select value={host === null ? EVERYONE : String(host)} onValueChange={(v) => onChange(v === EVERYONE ? null : Number(v))}>
+      <SelectTrigger className="h-8 w-48" aria-label="Counselor">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={EVERYONE}>All counselors</SelectItem>
+        {counselors.map((c) => (
+          <SelectItem key={c.id} value={String(c.id)}>
+            {c.name}
+          </SelectItem>
+        ))}
+        {host !== null && !counselors.some((c) => c.id === host) && (
+          <SelectItem value={String(host)}>Counselor {host}</SelectItem>
+        )}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Freshness({ summary }: { summary: CounselingSummary }) {
+  const now = useNow();
+  if (!summary.fetched_at) return null;
+  const read = `Read from TidyCal ${DATETIME.format(new Date(summary.fetched_at))}`;
+  if (summary.live_updates) {
+    return (
+      <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs" title={read}>
+        <span className="size-1.5 rounded-full bg-emerald-500" />
+        Live
+      </span>
+    );
+  }
+  return (
+    <span className="text-muted-foreground text-xs" title={read}>
+      Updated {ago(summary.fetched_at, now)}
+    </span>
+  );
+}
+
 export default function OnlineCounselingPage() {
-  const summary = useCounselingSummary();
+  const [params, setParams] = useSearchParams();
+  const hostParam = params.get("counselor") ?? "";
+  const host: HostFilter = /^\d+$/.test(hostParam) ? Number(hostParam) : null;
+  const tab = (TABS as string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "upcoming";
+  const summary = useCounselingSummary(host);
+  const refresh = useRefreshCounseling(host);
   const { user } = useAuth();
-  const [view, setView] = useState<CounselingView>("upcoming");
   const [search, setSearch] = useState("");
   const onAdd = useAddLead();
   const data = summary.data;
   const counts = data?.counts;
   const account = data?.account;
+  useFollowBookings(data?.fetched_at);
 
+  function setParam(name: string, value: string | null) {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set(name, value);
+        else next.delete(name);
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
+  const busy = refresh.isPending || summary.isFetching;
   const header = (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -573,16 +882,6 @@ export default function OnlineCounselingPage() {
               </a>
             </Button>
           )}
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-8"
-            aria-label="Refresh"
-            onClick={() => void summary.refetch()}
-            disabled={summary.isFetching}
-          >
-            <RefreshCw className={cn(summary.isFetching && "animate-spin")} />
-          </Button>
         </div>
       )}
     </div>
@@ -592,7 +891,7 @@ export default function OnlineCounselingPage() {
     return (
       <div className="space-y-6">
         {header}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-28 rounded-xl" />
           ))}
@@ -601,7 +900,7 @@ export default function OnlineCounselingPage() {
     );
   }
 
-  if (summary.isError) {
+  if (summary.isError && !data) {
     return (
       <div className="space-y-6">
         {header}
@@ -651,21 +950,49 @@ export default function OnlineCounselingPage() {
     <div className="space-y-6">
       {header}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <CounselorPicker
+          summary={data}
+          host={host}
+          onChange={(next) => setParam("counselor", next === null ? null : String(next))}
+        />
+        <div className="ml-auto flex items-center gap-2">
+          <Freshness summary={data} />
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-8"
+            aria-label="Refresh"
+            title="Refresh"
+            onClick={() => refresh.mutate()}
+            disabled={busy}
+          >
+            <RefreshCw className={cn(busy && "animate-spin")} />
+          </Button>
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-4 transition-opacity lg:grid-cols-4",
+          summary.isPlaceholderData && "opacity-60",
+        )}
+      >
         <Kpi label="Today" value={counts?.today} loading={false} />
         <Kpi label="Next 7 days" value={counts?.next_7_days} loading={false} />
-        <Kpi
-          label="Upcoming"
-          value={counts ? `${counts.upcoming}${counts.upcoming_more ? "+" : ""}` : undefined}
-          loading={false}
-        />
+        <Kpi label="Upcoming" value={counts?.upcoming} loading={false} />
         <Kpi label="Not in leads" value={counts?.no_lead} loading={false} tone="warn" />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div
+        className={cn(
+          "grid grid-cols-1 items-start gap-4",
+          tab !== "calendar" && "xl:grid-cols-[minmax(0,1fr)_320px]",
+        )}
+      >
         <div className="bg-card min-w-0 overflow-hidden rounded-xl border">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-            <Tabs value={view} onValueChange={(v) => setView(v as CounselingView)}>
+            <Tabs value={tab} onValueChange={(v) => setParam("tab", v === "upcoming" ? null : v)}>
               <TabsList>
                 <TabsTrigger value="upcoming">
                   Upcoming
@@ -677,26 +1004,35 @@ export default function OnlineCounselingPage() {
                 </TabsTrigger>
                 <TabsTrigger value="past">Past</TabsTrigger>
                 <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+                <TabsTrigger value="calendar">Calendar</TabsTrigger>
               </TabsList>
             </Tabs>
-            <div className="relative w-full sm:w-64">
-              <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, email, phone"
-                className="pl-8"
-                aria-label="Search sessions"
-              />
-            </div>
+            {tab !== "calendar" && (
+              <div className="relative w-full sm:w-64">
+                <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search name, email, phone"
+                  className="pl-8"
+                  aria-label="Search sessions"
+                />
+              </div>
+            )}
           </div>
-          <BookingList key={view} view={view} search={search} />
+          {tab === "calendar" ? (
+            <BookingCalendar host={host} />
+          ) : (
+            <BookingList key={tab} view={tab} search={search} host={host} />
+          )}
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-4">
-          <NextSession booking={counts?.next ?? null} onAdd={onAdd} />
-          <BookingTypes />
-        </div>
+        {tab !== "calendar" && (
+          <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-1">
+            <NextSession booking={counts?.next ?? null} onAdd={onAdd} />
+            <BookingTypes />
+          </div>
+        )}
       </div>
     </div>
   );

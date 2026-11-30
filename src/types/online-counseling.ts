@@ -33,6 +33,12 @@ export interface BookingLead {
   branch_name: string;
 }
 
+/** A TidyCal team member who hosts bookings: a counselor. */
+export interface BookingHost {
+  id: number;
+  name: string;
+}
+
 export interface Booking {
   id: number;
   status: BookingStatus;
@@ -47,7 +53,7 @@ export interface Booking {
   phone: string;
   meeting_url: string;
   questions: { question: string; answer: string }[];
-  hosts: string[];
+  hosts: BookingHost[];
   cancelled_at: string | null;
   created_at: string | null;
   /** The CRM lead with this email or phone, when the user can see it. */
@@ -58,8 +64,6 @@ export interface CounselingCounts {
   today: number;
   next_7_days: number;
   upcoming: number;
-  /** More upcoming bookings than were counted. */
-  upcoming_more: boolean;
   no_lead: number;
   live: number;
   next: Booking | null;
@@ -71,16 +75,32 @@ export interface TidyCalTeam {
   name: string;
 }
 
+/** Everyone who hosts a booking, for the counselor filter. */
+export interface Counselor extends BookingHost {
+  upcoming: number;
+}
+
 export interface CounselingSummary {
   ready: boolean;
   /** With a team picked, booking_page is the team's page. */
   account: TidyCalAccount | null;
   team: TidyCalTeam | null;
+  /** For the counselor picked with ?host=, else for everyone. */
   counts: CounselingCounts | null;
+  /** Always every counselor, whoever is picked. */
+  counselors?: Counselor[];
+  /** When the CRM last read the bookings from TidyCal. */
+  fetched_at?: string;
+  /** TidyCal tells the CRM when a booking changes. */
+  live_updates?: boolean;
 }
 
 export interface BookingsPage {
   results: Booking[];
   page: number;
   has_next: boolean;
+}
+
+export interface CalendarPage {
+  results: Booking[];
 }
