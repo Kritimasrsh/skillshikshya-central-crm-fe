@@ -28,6 +28,7 @@ import RecycleBinPage from "@/pages/leads/recycle-bin";
 import LoginPage from "@/pages/login";
 import ReportsPage from "@/pages/reports";
 import ResetPasswordPage from "@/pages/reset-password";
+import AcceptInvitePage from "@/pages/accept-invite";
 import RolesPage from "@/pages/roles";
 import SettingsPage from "@/pages/settings";
 import StudentsPage from "@/pages/students";
@@ -41,6 +42,7 @@ export default function App() {
         <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/accept-invite" element={<AcceptInvitePage />} />
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
 
