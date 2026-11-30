@@ -65,12 +65,12 @@ type Section =
   | "organisation";
 
 const SECTIONS: { key: Section; label: string }[] = [
-  { key: "sources", label: "Lead Sources" },
+  { key: "sources", label: "Lead sources" },
   { key: "campaigns", label: "Campaigns" },
   { key: "statuses", label: "Statuses" },
   { key: "priorities", label: "Priorities" },
   { key: "tags", label: "Tags" },
-  { key: "learning_modes", label: "Learning Modes" },
+  { key: "learning_modes", label: "Learning modes" },
   { key: "institutions", label: "Institutions" },
   { key: "integrations", label: "Integrations" },
   { key: "storage", label: "Cloud storage" },
@@ -472,11 +472,8 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            System controls
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Settings</h1>
+          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             Configure the CRM vocabulary — sources, campaigns, statuses, priorities, tags,
             learning modes, and institutions.
           </p>

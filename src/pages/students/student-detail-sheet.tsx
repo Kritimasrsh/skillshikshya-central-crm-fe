@@ -54,10 +54,10 @@ const STATUS_TONE: Record<ApiStudentStatus, string> = {
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="bg-surface-container-low rounded-xl border p-3">
-      <p className="text-muted-foreground font-mono text-[10px] font-medium tracking-wider uppercase">
+      <p className="text-xs font-medium text-neutral-500">
         {label}
       </p>
-      <p className="font-headline mt-1 text-xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -228,7 +228,7 @@ function AttendanceTab({ studentId }: { studentId: number }) {
               {profile.monthly_breakdown.map((m) => (
                 <div key={m.month} className="flex items-center gap-3">
                   <span className="text-muted-foreground w-16 font-mono text-xs">{m.month}</span>
-                  <div className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+                  <div className="bg-secondary h-1.5 flex-1 overflow-hidden rounded-full">
                     <div
                       className="bg-brand h-full rounded-full"
                       style={{ width: `${m.percentage}%` }}
@@ -268,7 +268,7 @@ function AttendanceTab({ studentId }: { studentId: number }) {
             <Input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Optional" />
           </div>
         </div>
-        <Button
+        <Button loading={mark.isPending}
           size="sm"
           variant="brand"
           disabled={mark.isPending || !date || course == null}
@@ -280,7 +280,7 @@ function AttendanceTab({ studentId }: { studentId: number }) {
             )
           }
         >
-          <CalendarCheck /> {mark.isPending ? "Saving…" : "Mark"}
+          <CalendarCheck /> Mark
         </Button>
         {course == null && <p className="text-muted-foreground text-xs">Pick a course.</p>}
       </div>

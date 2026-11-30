@@ -290,7 +290,7 @@ export function EnrollmentDialog({
               </Select>
             </div>
             <div className="grid min-w-0 gap-2 sm:col-span-2">
-              <Label>Course Batch</Label>
+              <Label>Course batch</Label>
               <Select
                 value={f.batch != null ? String(f.batch) : undefined}
                 onValueChange={(v) => {
@@ -368,16 +368,16 @@ export function EnrollmentDialog({
               Cancel
             </Button>
             {isEdit ? (
-              <Button variant="brand" onClick={() => submit()} disabled={saving || priceInvalid}>
-                {saving ? "Saving…" : "Save Changes"}
+              <Button loading={saving} variant="brand" onClick={() => submit()} disabled={saving || priceInvalid}>
+                Save changes
               </Button>
             ) : (
               <>
                 <Button variant="outline" onClick={() => submit()} disabled={saving || priceInvalid}>
                   Save as pending
                 </Button>
-                <Button variant="brand" onClick={() => submit(true)} disabled={saving || priceInvalid}>
-                  {saving ? "Saving…" : "Save and confirm"}
+                <Button loading={saving} variant="brand" onClick={() => submit(true)} disabled={saving || priceInvalid}>
+                  Save and confirm
                 </Button>
               </>
             )}
@@ -567,8 +567,8 @@ export function ConfirmEnrollmentDialog({
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button variant="brand" disabled={!valid || confirm.isPending} onClick={submit}>
-            {confirm.isPending ? "Confirming…" : "Confirm enrollment"}
+          <Button loading={confirm.isPending} variant="brand" disabled={!valid || confirm.isPending} onClick={submit}>
+            Confirm enrollment
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -725,7 +725,7 @@ export function PaymentDialog({
                       This lead has no enrollments yet — payments are recorded against one.
                     </p>
                     <Button size="sm" variant="outline" onClick={() => setEnrollOpen(true)}>
-                      <Plus /> Create Enrollment
+                      <Plus /> Create enrollment
                     </Button>
                   </div>
                 )}
@@ -792,8 +792,8 @@ export function PaymentDialog({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="brand" onClick={submit} disabled={saving || !!amountError}>
-            {saving ? "Saving…" : "Record Payment"}
+          <Button loading={saving} variant="brand" onClick={submit} disabled={saving || !!amountError}>
+            Record payment
           </Button>
         </DialogFooter>
 

@@ -1,14 +1,8 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { AuthLayout } from "@/components/layout/auth-layout";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiErrorMessage } from "@/lib/api";
@@ -52,47 +46,44 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="bg-background flex min-h-dvh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <div className="bg-brand-container font-headline mx-auto mb-2 flex size-12 items-center justify-center rounded-xl text-lg font-bold text-white">
-            SC
-          </div>
-          <CardTitle className="font-headline text-xl">Reset password</CardTitle>
-          <CardDescription>Choose a new password for your account.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleReset} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="np" required>New password</Label>
-              <Input
-                id="np"
-                type="password"
-                required
-                minLength={6}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cp" required>Confirm new password</Label>
-              <Input
-                id="cp"
-                type="password"
-                required
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-            </div>
-            <Button type="submit" variant="brand" className="w-full" disabled={busy}>
-              {busy ? "Resetting…" : "Reset password"}
-            </Button>
-            <Button type="button" variant="ghost" className="w-full" asChild>
-              <Link to="/login">Back to sign in</Link>
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout title="Reset password" description="Choose a new password for your account.">
+      <form onSubmit={handleReset} className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="np" required>
+            New password
+          </Label>
+          <Input
+            id="np"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={6}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="cp" required>
+            Confirm new password
+          </Label>
+          <Input
+            id="cp"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </div>
+        <Button loading={busy} type="submit" className="hover:bg-primary-600 w-full">
+          Reset password
+        </Button>
+      </form>
+      <div className="mt-6 text-center">
+        <Link to="/login" className="font-general-sans cursor-pointer text-sm text-[#676a79] underline-offset-2 hover:text-[#26272c] hover:underline">
+          Back to sign in
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }

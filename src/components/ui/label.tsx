@@ -17,7 +17,7 @@ function Label({ className, required, children, ...props }: LabelProps) {
       {...props}
     >
       {children}
-      {required && <span className="text-red-500">*</span>}
+      {required && <span className="text-destructive">*</span>}
     </LabelPrimitive.Root>
   );
 }

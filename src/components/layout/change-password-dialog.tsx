@@ -96,8 +96,8 @@ export function ChangePasswordDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="brand" disabled={busy}>
-              {busy ? "Saving…" : "Change password"}
+            <Button loading={busy} type="submit" variant="brand" disabled={busy}>
+              Change password
             </Button>
           </DialogFooter>
         </form>

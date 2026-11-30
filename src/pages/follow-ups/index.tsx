@@ -102,15 +102,14 @@ export default function FollowUpsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">CRM Workspace</p>
-        <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Follow-ups</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Follow-ups</h1>
+        <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
           Scheduled touchpoints across all leads, soonest first.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
           <Tabs
             value={view}
             onValueChange={(v) => {
@@ -143,7 +142,7 @@ export default function FollowUpsPage() {
             </Select>
           {canComplete && (
             <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
-              <Plus /> Add Follow-up
+              <Plus /> Add follow-up
             </Button>
           )}
         </div>
@@ -151,7 +150,7 @@ export default function FollowUpsPage() {
           <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
           <Input
             placeholder="Search by lead, phone, purpose, or counselor"
-            className="rounded-full pl-9"
+            className="pl-9"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -168,7 +167,7 @@ export default function FollowUpsPage() {
           ))}
         </div>
       ) : count === 0 ? (
-        <div className="text-muted-foreground rounded-2xl border border-dashed py-16 text-center">
+        <div className="text-muted-foreground rounded-xl border border-dashed py-16 text-center">
           <CalendarClock className="mx-auto size-8 opacity-40" />
           <p className="mt-2 text-sm">
             {view === "all" ? "No follow-ups scheduled." : `No ${view} follow-ups.`}
@@ -182,7 +181,7 @@ export default function FollowUpsPage() {
             return (
               <section
                 key={key}
-                className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]"
+                className="bg-card overflow-hidden rounded-lg border"
               >
                 <div className="flex items-center justify-between border-b px-4 py-2.5">
                   <h2 className={cn("text-sm font-semibold", tone)}>{label}</h2>

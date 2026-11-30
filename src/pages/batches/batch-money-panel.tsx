@@ -201,7 +201,7 @@ function AddCostDialog({
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button
+          <Button loading={add.isPending}
             variant="brand"
             disabled={!valid || add.isPending}
             onClick={() =>
@@ -211,7 +211,7 @@ function AddCostDialog({
               )
             }
           >
-            {add.isPending ? "Saving…" : "Add"}
+            Add
           </Button>
         </DialogFooter>
       </DialogContent>

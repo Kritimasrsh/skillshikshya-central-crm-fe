@@ -189,11 +189,8 @@ export default function LeadsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            CRM Workspace
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Leads</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Leads</h1>
+          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             Manage inquiries, assignments, follow-ups, and enrollment progress.
           </p>
         </div>
@@ -205,8 +202,8 @@ export default function LeadsPage() {
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" disabled={exporting}>
-                <Download /> {exporting ? "Exporting…" : "Export"} <ChevronDown className="opacity-60" />
+              <Button loading={exporting} variant="outline" disabled={exporting}>
+                <Download /> Export <ChevronDown className="opacity-60" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -221,7 +218,7 @@ export default function LeadsPage() {
           )}
           {can("leads.create") && (
             <Button variant="brand" onClick={() => navigate("/leads/new")}>
-              <Plus /> New Lead
+              <Plus /> New lead
             </Button>
           )}
         </div>
@@ -233,7 +230,7 @@ export default function LeadsPage() {
         onPendingClick={() => updateFilters({ ...filters, enrollment: pendingActive ? "all" : "pending" })}
       />
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <div className="border-b p-4">
           <LeadFilters value={filters} onChange={updateFilters} options={options} />
         </div>
@@ -243,24 +240,24 @@ export default function LeadsPage() {
             <span className="font-medium">{selected.size} selected</span>
             <div className="flex gap-2">
               {can("leads.assign") && (
-                <Button
+                <Button loading={bulkAssign.isPending}
                   size="sm"
                   variant="outline"
                   disabled={selectedApiIds.length === 0 || bulkAssign.isPending}
                   onClick={() => setBulkAssignOpen(true)}
                 >
-                  {bulkAssign.isPending ? "Assigning…" : "Assign"}
+                  Assign
                 </Button>
               )}
               {can("leads.delete") && (
-                <Button
+                <Button loading={bulkDelete.isPending}
                   size="sm"
                   variant="outline"
                   className="text-destructive hover:text-destructive"
                   disabled={selectedApiIds.length === 0 || bulkDelete.isPending}
                   onClick={() => setBulkDeleteOpen(true)}
                 >
-                  {bulkDelete.isPending ? "Deleting…" : "Delete"}
+                  Delete
                 </Button>
               )}
               <DropdownMenu>
@@ -388,12 +385,12 @@ export default function LeadsPage() {
             <Button variant="outline" onClick={() => setBulkAssignOpen(false)} disabled={bulkAssign.isPending}>
               Cancel
             </Button>
-            <Button
+            <Button loading={bulkAssign.isPending}
               variant="brand"
               onClick={confirmBulkAssign}
               disabled={!bulkAssignTo || selectedApiIds.length === 0 || bulkAssign.isPending}
             >
-              {bulkAssign.isPending ? "Assigning…" : "Assign"}
+              Assign
             </Button>
           </DialogFooter>
         </DialogContent>

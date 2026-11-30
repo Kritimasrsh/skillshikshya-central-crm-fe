@@ -198,7 +198,7 @@ export function LeadFilters({ value, onChange, options }: Props) {
           <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
           <Input
             placeholder="Search by name, phone, email, or lead ID"
-            className="rounded-full pl-9"
+            className="pl-9"
             value={value.search}
             onChange={(e) => set("search", e.target.value)}
           />

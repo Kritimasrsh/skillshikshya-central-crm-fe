@@ -4,10 +4,10 @@ import { useRole, type Capability } from "@/context/role";
 export function NoAccess() {
   return (
     <div className="flex h-full min-h-[60dvh] flex-col items-center justify-center gap-3 text-center">
-      <div className="bg-muted text-muted-foreground flex size-14 items-center justify-center rounded-2xl">
+      <div className="bg-muted text-muted-foreground flex size-14 items-center justify-center rounded-xl">
         <Lock className="size-7" />
       </div>
-      <h1 className="font-headline text-xl font-semibold">No access.</h1>
+      <h1 className="text-xl font-semibold">No access.</h1>
     </div>
   );
 }

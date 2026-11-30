@@ -12,7 +12,7 @@ import BatchesPage from "@/pages/batches";
 import BatchDetailPage from "@/pages/batches/batch-detail";
 import BranchesPage from "@/pages/branches";
 import CallMinutesPage from "@/pages/call-minutes";
-import ComingSoonPage from "@/pages/coming-soon";
+import NotFoundPage from "@/pages/not-found";
 import CoursesPage from "@/pages/courses";
 import DashboardPage from "@/pages/dashboard";
 import DuesPage from "@/pages/dues";
@@ -84,7 +84,7 @@ export default function App() {
           <Route path="/calls" element={<RequireCaps caps="calls.view"><CallsPage /></RequireCaps>} />
           <Route path="/online-counseling" element={<RequireCaps caps="leads.view"><OnlineCounselingPage /></RequireCaps>} />
           <Route path="/call-minutes" element={<CallMinutesPage />} />
-          <Route path="*" element={<ComingSoonPage title="Not found" />} />
+          <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </BranchScopeProvider>

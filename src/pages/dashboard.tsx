@@ -6,7 +6,6 @@ import { Link } from "react-router-dom";
 import { DailyBarChart, MeterList, type DailyDatum, type MeterRow } from "@/components/charts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/context/auth";
 import { useBranchScope } from "@/context/branch-scope";
 import { useRole } from "@/context/role";
 import { useLeadSummary } from "@/hooks/use-leads";
@@ -24,24 +23,10 @@ import { globalListsService } from "@/services/global-lists.service";
 import { leadsService } from "@/services/leads.service";
 import type { ReportBaseParams } from "@/types/reports-api";
 
-const CARD_SHADOW = "shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]";
-const LONG_DATE = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 /** Local calendar day as YYYY-MM-DD. */
 function isoDay(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
 }
 
 function pct(part: number, whole: number) {
@@ -71,15 +56,14 @@ function Stat({
     <Link
       to={to}
       className={cn(
-        "bg-card hover:border-brand/40 focus-visible:ring-ring flex flex-col gap-3 rounded-2xl border p-5 transition-colors outline-none focus-visible:ring-2",
-        CARD_SHADOW,
+        "bg-card hover:border-brand/40 focus-visible:ring-ring flex flex-col gap-3 rounded-xl border p-5 transition-colors outline-none focus-visible:ring-2",
       )}
     >
-      <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">{label}</p>
+      <p className="text-sm text-neutral-500">{label}</p>
       {loading ? (
         <Skeleton className="h-9 w-24" />
       ) : (
-        <p className="font-headline truncate text-3xl font-semibold tracking-tight">{children}</p>
+        <p className="truncate text-3xl font-semibold tabular-nums">{children}</p>
       )}
       <div className="min-h-4 text-xs">{loading ? null : foot}</div>
     </Link>
@@ -173,14 +157,12 @@ const KPI_COLUMNS: Record<number, string> = {
 /* -------------------------------------------------------------------- page */
 
 export default function DashboardPage() {
-  const { user } = useAuth();
   const { can } = useRole();
   // Each card loads only with its view right.
   const seesLeads = can("leads.view");
   const seesFollowups = can("followups.view");
   const seesMoney = can("reports.view");
   const seesReports = seesMoney && seesLeads;
-  const firstName = user?.name?.split(" ")[0] ?? "there";
 
   const scope = useBranchScope();
   const branchId = scope.branchId ?? undefined;
@@ -269,13 +251,9 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">Dashboard</p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">
-            {greeting()}, {firstName}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {LONG_DATE.format(new Date())}
-            {scope.branch && ` · ${scope.branch.name}`}
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Dashboard</h1>
+          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
+            {scope.branch ? scope.branch.name : "All branches"}
           </p>
         </div>
       </div>

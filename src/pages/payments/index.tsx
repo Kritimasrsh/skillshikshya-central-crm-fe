@@ -36,7 +36,7 @@ const METHODS: { value: ApiPaymentMethod; label: string }[] = [
   { value: "cash", label: "Cash" },
   { value: "esewa", label: "eSewa" },
   { value: "khalti", label: "Khalti" },
-  { value: "bank_transfer", label: "Bank Transfer" },
+  { value: "bank_transfer", label: "Bank transfer" },
   { value: "card", label: "Card" },
   { value: "connectips", label: "ConnectIPS" },
 ];
@@ -63,9 +63,8 @@ export default function PaymentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">CRM Workspace</p>
-        <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Payments</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Payments</h1>
+        <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
           Payment ledger across all enrollments.
         </p>
       </div>
@@ -75,7 +74,7 @@ export default function PaymentsPage() {
           <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
           <Input
             placeholder="Search by lead, course, or reference"
-            className="rounded-full pl-9"
+            className="pl-9"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -124,19 +123,19 @@ export default function PaymentsPage() {
         <div className="ml-auto flex items-center gap-3 text-right">
           <div>
             <p className="text-muted-foreground text-xs">Successful</p>
-            <p className="font-headline text-lg font-semibold tabular-nums">
+            <p className="text-lg font-semibold tabular-nums">
               {formatNPR(successfulTotal)}
             </p>
           </div>
           {can("payment.record") && (
             <Button variant="brand" onClick={() => setPayOpen(true)}>
-              <CreditCard /> Record Payment
+              <CreditCard /> Record payment
             </Button>
           )}
         </div>
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>

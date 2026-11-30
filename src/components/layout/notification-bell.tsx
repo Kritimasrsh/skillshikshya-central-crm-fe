@@ -48,10 +48,10 @@ export function NotificationBell() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="hover:bg-surface-container-low relative cursor-pointer rounded-full p-2 transition-all active:scale-95"
+          className="hover:bg-muted relative inline-flex size-9 cursor-pointer items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label="Notifications"
         >
-          <Bell className="text-muted-foreground size-5" />
+          <Bell className="size-5 text-neutral-600" />
           {unread > 0 && (
             <span className="bg-destructive text-destructive-foreground absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold">
               {unread > 9 ? "9+" : unread}

@@ -16,7 +16,7 @@ import type { ApiEnrollment } from "@/types/leads-api";
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-muted-foreground font-mono text-[11px] font-medium tracking-wider uppercase">
+      <p className="text-sm text-neutral-500">
         {label}
       </p>
       <div className="mt-1 text-sm font-medium">{children}</div>
@@ -50,8 +50,8 @@ export default function EnrollmentDetailPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-32 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     );
   }
@@ -61,7 +61,7 @@ export default function EnrollmentDetailPage() {
       <div className="space-y-6">
         {back}
         <div className="flex min-h-[40dvh] flex-col items-center justify-center gap-2 text-center">
-          <h1 className="font-headline text-xl font-semibold">Enrollment not found</h1>
+          <h1 className="text-xl font-semibold">Enrollment not found</h1>
         </div>
       </div>
     );
@@ -77,11 +77,11 @@ export default function EnrollmentDetailPage() {
       <Card className="gap-5 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
+            <p className="font-general-sans text-sm text-neutral-500">
               Enrollment {e.id}
             </p>
-            <h1 className="font-headline mt-1 text-2xl font-semibold tracking-tight">{name}</h1>
-            <p className="text-muted-foreground mt-1 text-sm">{e.course_name}</p>
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{name}</h1>
+            <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">{e.course_name}</p>
           </div>
           <Button variant="outline" asChild>
             <Link to={`/leads/${leadId}`}>

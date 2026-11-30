@@ -201,7 +201,7 @@ export function CourseBatchDialog({
                 id="cohort-name"
                 required
                 aria-invalid={!!errors.name}
-                placeholder="Batch Name"
+                placeholder="Batch name"
                 value={form.name}
                 onChange={(e) => set("name", e.target.value)}
               />

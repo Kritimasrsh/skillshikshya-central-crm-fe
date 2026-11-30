@@ -220,10 +220,10 @@ function RolesScreen() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">
-            Roles &amp; Permissions
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">
+            Roles &amp; permissions
           </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             Admin only.
           </p>
         </div>
@@ -238,7 +238,7 @@ function RolesScreen() {
         </Button>
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>

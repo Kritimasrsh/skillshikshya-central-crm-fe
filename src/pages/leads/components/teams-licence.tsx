@@ -164,7 +164,7 @@ export function GiveLicenceDialog({
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button
+          <Button loading={give.isPending}
             variant="brand"
             disabled={!valid || give.isPending}
             onClick={() =>
@@ -179,7 +179,7 @@ export function GiveLicenceDialog({
               )
             }
           >
-            {give.isPending ? "Saving…" : "Give"}
+            Give
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -215,14 +215,14 @@ export function SendTeamsDetailsDialog({
           <Button variant="outline" onClick={onClose}>
             Back
           </Button>
-          <Button
+          <Button loading={send.isPending}
             variant="brand"
             disabled={!password.trim() || send.isPending}
             onClick={() =>
               licence && send.mutate({ id: licence.id, password }, { onSuccess: onClose })
             }
           >
-            {send.isPending ? "Sending…" : "Send"}
+            Send
           </Button>
         </DialogFooter>
       </DialogContent>

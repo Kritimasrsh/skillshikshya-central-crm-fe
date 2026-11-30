@@ -247,14 +247,14 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
             <Button variant="outline" onClick={onClose} disabled={addCall.isPending}>
               Cancel
             </Button>
-            <Button variant="brand" onClick={submitCall} disabled={addCall.isPending}>
-              {addCall.isPending ? "Logging…" : "Log Call"}
+            <Button loading={addCall.isPending} variant="brand" onClick={submitCall} disabled={addCall.isPending}>
+              Log call
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Add Follow-up */}
+      {/* Add follow-up */}
       <Dialog open={action === "follow_up"} onOpenChange={(o) => !o && onClose()}>
         <DialogContent>
           <DialogHeader>
@@ -314,8 +314,8 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
             <Button variant="outline" onClick={onClose} disabled={addFollowup.isPending}>
               Cancel
             </Button>
-            <Button variant="brand" onClick={submitFollowUp} disabled={addFollowup.isPending}>
-              {addFollowup.isPending ? "Scheduling…" : "Schedule"}
+            <Button loading={addFollowup.isPending} variant="brand" onClick={submitFollowUp} disabled={addFollowup.isPending}>
+              Schedule
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -355,7 +355,7 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
             <Button variant="outline" onClick={onClose} disabled={assignLead.isPending}>
               Cancel
             </Button>
-            <Button
+            <Button loading={assignLead.isPending}
               variant="brand"
               disabled={assignLead.isPending}
               onClick={() => {
@@ -370,7 +370,7 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
                 );
               }}
             >
-              {assignLead.isPending ? "Assigning…" : "Assign"}
+              Assign
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -115,12 +115,12 @@ function Register({
               <Button variant="outline" onClick={allPresent} disabled={!register.students.length}>
                 All present
               </Button>
-              <Button
+              <Button loading={save.isPending}
                 variant="brand"
                 disabled={!changed.length || save.isPending}
                 onClick={() => save.mutate({ id: batch.id, date: register.date, marks: changed })}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                Save
               </Button>
             </div>
           )

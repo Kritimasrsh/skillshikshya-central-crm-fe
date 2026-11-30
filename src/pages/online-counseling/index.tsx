@@ -25,6 +25,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { formatPhone, initialsOf } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { Booking, BookingStatus, BookingType, CounselingView } from "@/types/online-counseling";
+import { ErrorState } from "@/components/states/error-state";
 
 /* ------------------------------------------------------------ time helpers */
 
@@ -135,7 +136,7 @@ function Kpi({
   return (
     <Card className="gap-2 py-5">
       <CardHeader>
-        <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+        <CardDescription className="text-sm text-neutral-500">
           {label}
         </CardDescription>
       </CardHeader>
@@ -145,7 +146,7 @@ function Kpi({
         ) : (
           <p
             className={cn(
-              "font-headline text-2xl font-semibold tabular-nums",
+              "text-2xl font-semibold tabular-nums",
               tone === "warn" && Number(value) > 0 && "text-amber-600 dark:text-amber-400",
             )}
           >
@@ -389,12 +390,11 @@ function BookingList({ view, search }: { view: CounselingView; search: string })
   }
   if (query.isError) {
     return (
-      <div className="space-y-3 py-12 text-center">
-        <p className="text-destructive text-sm">{apiErrorMessage(query.error, "Couldn't load the sessions.")}</p>
-        <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-          Try again
-        </Button>
-      </div>
+      <ErrorState
+        className="m-4"
+        description={apiErrorMessage(query.error, "Couldn't load the sessions.")}
+        onRetry={() => void query.refetch()}
+      />
     );
   }
   if (groups.length === 0) {
@@ -409,7 +409,7 @@ function BookingList({ view, search }: { view: CounselingView; search: string })
     <div>
       {groups.map((g) => (
         <section key={g.key}>
-          <h3 className="bg-muted/50 text-muted-foreground sticky top-0 z-10 flex items-center justify-between border-y px-5 py-1.5 font-mono text-[11px] font-semibold tracking-wider uppercase backdrop-blur">
+          <h3 className="bg-neutral-50 sticky top-0 z-10 flex items-center justify-between border-y px-5 py-1.5 font-general-sans text-xs font-medium tracking-wide text-neutral-500 uppercase">
             <span>{g.label}</span>
             <span className="font-normal normal-case">
               {g.items.length} {g.items.length === 1 ? "session" : "sessions"}
@@ -424,13 +424,13 @@ function BookingList({ view, search }: { view: CounselingView; search: string })
       ))}
       {query.hasNextPage && (
         <div className="border-t p-3 text-center">
-          <Button
+          <Button loading={query.isFetchingNextPage}
             variant="ghost"
             size="sm"
             onClick={() => void query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
           >
-            {query.isFetchingNextPage ? "Loading…" : "Load more"}
+            Load more
           </Button>
         </div>
       )}
@@ -452,7 +452,7 @@ function NextSession({ booking, onAdd }: { booking: Booking | null; onAdd: (b: B
         ) : (
           <div className="space-y-3">
             <div>
-              <p className="font-headline text-2xl font-semibold tabular-nums">
+              <p className="text-2xl font-semibold tabular-nums">
                 {TIME.format(new Date(booking.starts_at))}
               </p>
               <p className="text-muted-foreground text-xs">
@@ -551,8 +551,7 @@ export default function OnlineCounselingPage() {
   const header = (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">CRM Workspace</p>
-        <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Online counseling</h1>
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Online counseling</h1>
       </div>
       {data?.ready && (
         <div className="flex flex-wrap items-center gap-2">
@@ -664,7 +663,7 @@ export default function OnlineCounselingPage() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="bg-card min-w-0 overflow-hidden rounded-2xl border">
+        <div className="bg-card min-w-0 overflow-hidden rounded-xl border">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
             <Tabs value={view} onValueChange={(v) => setView(v as CounselingView)}>
               <TabsList>

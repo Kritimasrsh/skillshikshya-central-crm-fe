@@ -108,13 +108,13 @@ export function LeadSummaryCards({
           )}
         >
           <CardHeader className="flex-row items-center justify-between">
-            <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+            <CardDescription className="text-sm text-neutral-500">
               Enrollment pending
             </CardDescription>
             <Hourglass className="size-4 text-amber-600 dark:text-amber-400" />
           </CardHeader>
           <CardContent className="space-y-2">
-            <p className="font-headline text-2xl font-semibold">{pendingEnrollment ?? "—"}</p>
+            <p className="text-2xl font-semibold tabular-nums">{pendingEnrollment ?? "—"}</p>
             <span
               className={cn(
                 "inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-semibold",
@@ -129,13 +129,13 @@ export function LeadSummaryCards({
       {cards.map((c) => (
         <Card key={c.label} className="gap-2 py-5">
           <CardHeader className="flex-row items-center justify-between">
-            <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+            <CardDescription className="text-sm text-neutral-500">
               {c.label}
             </CardDescription>
             <c.icon className={cn("size-4", c.tone)} />
           </CardHeader>
           <CardContent className="space-y-2">
-            <p className="font-headline text-2xl font-semibold">{c.value}</p>
+            <p className="text-2xl font-semibold tabular-nums">{c.value}</p>
             {c.delta && (
               <span
                 className={cn(

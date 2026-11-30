@@ -97,8 +97,8 @@ export default function CoursesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-headline text-3xl font-semibold tracking-tight">Courses</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Courses</h1>
+          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             {data ? `${data.count} offering${data.count === 1 ? "" : "s"}` : "Course offerings"}{" "}
             across courses, master classes, and job-ready programs.
           </p>
@@ -112,22 +112,22 @@ export default function CoursesPage() {
                 setFormOpen(true);
               }}
             >
-              <Plus /> Add New Course
+              <Plus /> Add new course
             </Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline">Manage Setup</Button>
+              <Button variant="outline">Manage setup</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setCategoriesOpen(true)}>
-                Manage Categories
+                Manage categories
               </DropdownMenuItem>
               <NavLink to="/batches/shifts">
-                <DropdownMenuItem>Manage Shifts</DropdownMenuItem>
+                <DropdownMenuItem>Manage shifts</DropdownMenuItem>
               </NavLink>
               <NavLink to="/batches">
-                <DropdownMenuItem>Manage Course Batches</DropdownMenuItem>
+                <DropdownMenuItem>Manage course batches</DropdownMenuItem>
               </NavLink>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -155,14 +155,14 @@ export default function CoursesPage() {
           <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
           <Input
             placeholder="Search name, remarks..."
-            className="rounded-full pl-9"
+            className="pl-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border shadow-[0_1px_3px_0_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)]">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>

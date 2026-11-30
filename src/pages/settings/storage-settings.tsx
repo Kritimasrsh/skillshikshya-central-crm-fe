@@ -11,6 +11,7 @@ import { useSaveStorageSettings, useStorageSettings, useTestStorage } from "@/ho
 import type { StorageSettings, StorageSettingsForm } from "@/types/system-settings";
 import { FieldError, LastSaved, ResultLine, SourceBadge } from "./system-settings-parts";
 import { SECRET_PLACEHOLDER, fieldErrorsOf } from "./system-settings-utils";
+import { ErrorState } from "@/components/states/error-state";
 
 const ACCOUNT_ID = /^[0-9a-fA-F]{32}$/;
 const BUCKET_NAME = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
@@ -33,14 +34,7 @@ export function StorageSettingsPanel() {
   }
   if (query.isError || !query.data) {
     return (
-      <Card>
-        <CardContent className="space-y-3 py-10 text-center">
-          <p className="text-destructive text-sm">{apiErrorMessage(query.error, "Couldn't load these settings.")}</p>
-          <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
+      <ErrorState description={apiErrorMessage(query.error, "Couldn't load these settings.")} onRetry={() => void query.refetch()} />
     );
   }
   // Re-mount the form after each save so it shows what was saved.
@@ -201,11 +195,11 @@ function StorageForm({ settings }: { settings: StorageSettings }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button type="submit" variant="brand" disabled={save.isPending}>
-              {save.isPending ? "Saving…" : "Save"}
+            <Button loading={save.isPending} type="submit" variant="brand" disabled={save.isPending}>
+              Save
             </Button>
-            <Button type="button" variant="outline" onClick={onTest} disabled={test.isPending}>
-              {test.isPending ? "Testing…" : "Test connection"}
+            <Button loading={test.isPending} type="button" variant="outline" onClick={onTest} disabled={test.isPending}>
+              Test connection
             </Button>
             <div className="ml-auto">
               <LastSaved at={settings.updated_at} by={settings.updated_by_name} />

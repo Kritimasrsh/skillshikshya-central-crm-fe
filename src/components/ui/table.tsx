@@ -17,7 +17,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b [&_tr]:bg-muted/70", className)}
+      className={cn("[&_tr]:border-b [&_tr]:hover:bg-transparent", className)}
       {...props}
     />
   );
@@ -38,7 +38,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "hover:bg-muted/40 data-[state=selected]:bg-muted border-b transition-colors",
+        "hover:bg-muted has-aria-expanded:bg-muted data-[state=selected]:bg-muted border-b transition-colors",
         className,
       )}
       {...props}
@@ -51,7 +51,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "text-muted-foreground h-11 px-4 text-left align-middle font-mono text-[11px] font-medium uppercase tracking-wider whitespace-nowrap",
+        "font-general-sans h-11 px-4 text-left align-middle text-xs font-medium tracking-wide whitespace-nowrap text-neutral-400 uppercase",
         className,
       )}
       {...props}
@@ -63,7 +63,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("px-4 py-3.5 align-middle whitespace-nowrap", className)}
+      className={cn("px-4 py-3 align-middle whitespace-nowrap", className)}
       {...props}
     />
   );

@@ -48,7 +48,7 @@ function Kpi({
   return (
     <Card className="gap-2 py-5">
       <CardHeader>
-        <CardDescription className="font-mono text-[11px] font-medium tracking-wider uppercase">
+        <CardDescription className="text-sm text-neutral-500">
           {label}
         </CardDescription>
       </CardHeader>
@@ -58,7 +58,7 @@ function Kpi({
         ) : (
           <p
             className={cn(
-              "font-headline text-2xl font-semibold tabular-nums",
+              "text-2xl font-semibold tabular-nums",
               tone === "late" && "text-destructive",
             )}
           >
@@ -270,7 +270,7 @@ function WhoOwes({ branchId }: { branchId?: number }) {
         <Kpi label="Late over 90 days" value={s && money(s.over_90)} loading={isLoading} />
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
           <div className="flex flex-wrap items-center gap-2">
             <Tabs value={view} onValueChange={(v) => setView(v as OwedView)}>
@@ -395,7 +395,7 @@ function DueInMonth({ branchId }: { branchId?: number }) {
         <Kpi label="Students" value={s?.students} loading={isLoading} />
       </div>
 
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="bg-card overflow-hidden rounded-lg border">
         <div className="flex items-center justify-end gap-2 border-b p-4">
           <Label htmlFor="due-month">Month</Label>
           <MonthPicker id="due-month" className="w-48" value={month} onChange={setMonth} />
@@ -456,10 +456,7 @@ export default function DuesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-brand font-mono text-[11px] font-bold tracking-wider uppercase">
-            Finance
-          </p>
-          <h1 className="font-headline mt-1 text-3xl font-semibold tracking-tight">Dues</h1>
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Dues</h1>
         </div>
       </div>
 

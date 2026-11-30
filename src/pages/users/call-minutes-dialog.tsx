@@ -177,13 +177,13 @@ export function CallMinutesDialog({
 
         <div className="flex items-center justify-between rounded-xl border px-4 py-3">
           <div>
-            <p className="text-muted-foreground font-mono text-[11px] font-bold tracking-wider uppercase">
+            <p className="text-xs font-medium text-neutral-500">
               Current balance
             </p>
             {ledger.isFetching && balance == null ? (
               <Skeleton className="mt-1 h-7 w-14" />
             ) : (
-              <p className="font-headline text-2xl font-semibold">{balance ?? "—"} min</p>
+              <p className="text-2xl font-semibold tabular-nums">{balance ?? "—"} min</p>
             )}
           </div>
         </div>
@@ -211,14 +211,14 @@ export function CallMinutesDialog({
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
-          <Button type="submit" variant="brand" disabled={!target || addMinutes.isPending}>
-            {addMinutes.isPending ? "Adding…" : "Add minutes"}
+          <Button loading={addMinutes.isPending} type="submit" variant="brand" disabled={!target || addMinutes.isPending}>
+            Add minutes
           </Button>
         </form>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-muted-foreground font-mono text-[11px] font-bold tracking-wider uppercase">
+            <p className="text-xs font-medium text-neutral-500">
               Transaction history
             </p>
             <Select

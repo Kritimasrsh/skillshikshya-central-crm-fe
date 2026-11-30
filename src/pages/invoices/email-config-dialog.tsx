@@ -165,8 +165,8 @@ export function InvoiceEmailConfigDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="brand" onClick={submit} disabled={isLoading || save.isPending}>
-            {save.isPending ? "Saving…" : "Save Settings"}
+          <Button loading={save.isPending} variant="brand" onClick={submit} disabled={isLoading || save.isPending}>
+            Save settings
           </Button>
         </DialogFooter>
       </DialogContent>
