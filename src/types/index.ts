@@ -32,6 +32,8 @@ export interface User {
   is_active: boolean;
   is_staff: boolean;
   is_superuser: boolean;
+  /** False until someone added in the app opens their invite and sets a password. */
+  email_verified?: boolean;
   last_login: string | null;
   /** Assigned branch FK id (nullable). Pending backend support — see docs/user-branch-counselor-handoff.md. */
   branch: number | null;
@@ -41,10 +43,10 @@ export interface User {
   call_minutes_balance?: number | null;
 }
 
+/** A new user gets an email invite and sets their own password. */
 export interface RegisterPayload {
   name: string;
   email: string;
-  password: string;
   phone?: string;
   designation?: string;
   daily_call_target_min?: number;
@@ -63,11 +65,13 @@ export interface RegisterPayload {
   exclude_from_enrollment?: boolean;
   branch?: number | null;
   groups?: number[];
+  /** Administrator: only an administrator may change it, never their own. */
+  is_admin?: boolean;
 }
 
 export type UpdateUserPayload = Partial<
   Omit<User, "id" | "is_staff" | "is_superuser" | "last_login">
->;
+> & { is_admin?: boolean };
 
 export interface Group {
   id: number;

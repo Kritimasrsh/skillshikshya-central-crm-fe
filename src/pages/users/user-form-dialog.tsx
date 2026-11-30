@@ -26,6 +26,7 @@ import { useGroups } from "@/hooks/use-groups";
 import { useRegisterUser, useUpdateUser } from "@/hooks/use-users";
 import { useAuth } from "@/context/auth";
 import { useBranchScope } from "@/context/branch-scope";
+import { cn } from "@/lib/utils";
 import type { RegisterPayload, User } from "@/types";
 
 const WEEKDAYS = [
@@ -43,7 +44,6 @@ type WorkDayKey = (typeof WEEKDAYS)[number]["key"];
 interface FormState {
   name: string;
   email: string;
-  password: string;
   phone: string;
   designation: string;
   group: string; // single group id as string, "" = none (sent as groups: [])
@@ -63,12 +63,12 @@ interface FormState {
   exclude_from_calls: boolean;
   exclude_from_enrollment: boolean;
   is_active: boolean;
+  is_admin: boolean;
 }
 
 const emptyForm: FormState = {
   name: "",
   email: "",
-  password: "",
   phone: "",
   designation: "",
   group: "",
@@ -88,13 +88,13 @@ const emptyForm: FormState = {
   exclude_from_calls: false,
   exclude_from_enrollment: false,
   is_active: true,
+  is_admin: false,
 };
 
 function toForm(user: User): FormState {
   return {
     name: user.name,
     email: user.email,
-    password: "",
     phone: user.phone ?? "",
     designation: user.designation ?? "",
     group: user.groups?.[0] != null ? String(user.groups[0]) : "",
@@ -115,6 +115,7 @@ function toForm(user: User): FormState {
     exclude_from_calls: user.exclude_from_calls,
     exclude_from_enrollment: user.exclude_from_enrollment,
     is_active: user.is_active,
+    is_admin: !!(user.is_staff || user.is_superuser),
   };
 }
 
@@ -130,11 +131,14 @@ export function UserFormDialog({
   const isEdit = user != null;
   const { user: currentUser } = useAuth();
   const isStaff = !!currentUser?.is_staff;
-  // Everyone but staff works inside one branch. A staff user adding someone
-  // must pick it; others' new users join their own branch.
-  const needsBranch = isStaff && !(user?.is_staff || user?.is_superuser);
+  // Only an administrator makes or removes administrators, and not themselves.
+  const canSetAdmin = !!currentUser?.is_superuser;
+  const isSelf = isEdit && user.id === currentUser?.id;
   const scope = useBranchScope();
   const [form, setForm] = useState<FormState>(emptyForm);
+  // Everyone but administrators works inside one branch. A staff user adding
+  // someone must pick it; others' new users join their own branch.
+  const needsBranch = isStaff && !form.is_admin;
   const [branchSearch, setBranchSearch] = useState("");
   const [branchLabel, setBranchLabel] = useState("");
   const groups = useGroups(open && isStaff);
@@ -204,6 +208,7 @@ export function UserFormDialog({
             groups: form.group ? [Number(form.group)] : [],
             is_active: form.is_active,
             branch: form.branch ? Number(form.branch) : null,
+            ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
           }
         : {};
       update.mutate(
@@ -222,11 +227,11 @@ export function UserFormDialog({
       const payload: RegisterPayload = {
         name: form.name,
         email: form.email,
-        password: form.password,
         ...buildCommon(),
         ...(isStaff
           ? { branch: form.branch ? Number(form.branch) : null, groups: form.group ? [Number(form.group)] : [] }
           : {}),
+        ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
       };
       register.mutate(payload, { onSuccess: () => onOpenChange(false) });
     }
@@ -236,7 +241,7 @@ export function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? `Edit ${user.name}` : "Register new user"}</DialogTitle>
+          <DialogTitle>{isEdit ? `Edit ${user.name}` : "Add user"}</DialogTitle>
           <DialogDescription className="sr-only">User details</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-5">
@@ -260,19 +265,6 @@ export function UserFormDialog({
                 onChange={(e) => set("email", e.target.value)}
               />
             </div>
-            {!isEdit && (
-              <div className="space-y-2">
-                <Label htmlFor="uf-password" required>Password</Label>
-                <Input
-                  id="uf-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={form.password}
-                  onChange={(e) => set("password", e.target.value)}
-                />
-              </div>
-            )}
             <div className="space-y-2">
               <Label htmlFor="uf-phone">Phone</Label>
               <Input
@@ -386,6 +378,21 @@ export function UserFormDialog({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
+            {canSetAdmin && (
+              <label
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-md border p-3 text-sm",
+                  isSelf && "text-muted-foreground",
+                )}
+              >
+                Administrator
+                <Switch
+                  checked={form.is_admin}
+                  onCheckedChange={(v) => set("is_admin", v)}
+                  disabled={isSelf}
+                />
+              </label>
+            )}
             <label className="flex items-center justify-between gap-2 rounded-md border p-3 text-sm">
               Custom weekly offs
               <Switch
@@ -420,7 +427,7 @@ export function UserFormDialog({
               Cancel
             </Button>
             <Button type="submit" variant="brand" disabled={busy}>
-              {busy ? "Saving…" : isEdit ? "Save changes" : "Register user"}
+              {busy ? "Saving…" : isEdit ? "Save changes" : "Send invite"}
             </Button>
           </DialogFooter>
         </form>

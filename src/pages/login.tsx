@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AuthLayout } from "@/components/layout/auth-layout";
 import { AlertBanner } from "@/components/states/alert-banner";
@@ -17,7 +17,9 @@ export default function LoginPage() {
   const { status, login } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("login");
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  // After accepting an invite, the email is filled in.
+  const [email, setEmail] = useState((location.state as { email?: string } | null)?.email ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
