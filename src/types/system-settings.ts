@@ -108,6 +108,8 @@ export interface TidyCalSettings {
   team: TidyCalTeam | null;
   /** The account's teams, to pick from. */
   teams: TidyCalTeam[];
+  /** A TidyCal webhook tells the CRM when a booking changes. */
+  live_updates: boolean;
   updated_at: string | null;
   updated_by_name: string;
 }

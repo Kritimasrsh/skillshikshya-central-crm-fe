@@ -120,6 +120,19 @@ export function useRemoveTidyCal() {
   });
 }
 
+export function useTidyCalLiveUpdates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => systemSettingsService.setTidyCalLiveUpdates(on),
+    onSuccess: (data) => {
+      qc.setQueryData(TIDYCAL_KEY, data);
+      void qc.invalidateQueries({ queryKey: ["online-counseling"] });
+      toast.success(data.live_updates ? "Live updates on" : "Live updates off");
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Couldn't change live updates")),
+  });
+}
+
 export function useTestTidyCal() {
   return useMutation({
     mutationFn: (payload: TidyCalSettingsForm) => systemSettingsService.testTidyCal(payload),
