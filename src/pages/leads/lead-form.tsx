@@ -1,10 +1,10 @@
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, ChevronDown, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
 import {
   Dialog,
@@ -44,7 +44,9 @@ import { useCreateLead, useLead, usePhoneMatch, useUpdateLead } from "@/hooks/us
 import { useCounselors } from "@/hooks/use-users";
 import { leadsService } from "@/services/leads.service";
 import { BranchDialog } from "@/pages/branches/branch-dialog";
+import { isValidNepalMobile } from "@/lib/phone";
 import { phoneMatchOf } from "@/lib/phone-match";
+import { cn } from "@/lib/utils";
 import type { ApiBranch, ApiLeadPayload, ApiPhoneMatch } from "@/types/leads-api";
 import { PhoneMatchBox } from "./components/phone-match";
 import type { EducationLevel, LeadCustomData, LearningMode, Shift } from "@/types/leads";
@@ -125,16 +127,58 @@ function Field({ label, required, helper, children }: { label: string; required?
   );
 }
 
-function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+type SectionKey = "basic" | "course" | "classification" | "address" | "details" | "notes";
+const SECTION_KEYS: SectionKey[] = ["basic", "course", "classification", "address", "details", "notes"];
+
+/** A form section that opens and closes; closed, it shows what is filled in. */
+function Section({
+  title,
+  summary,
+  open,
+  onToggle,
+  single,
+  children,
+}: {
+  title: string;
+  summary?: string;
+  open: boolean;
+  onToggle: () => void;
+  /** One column instead of two. */
+  single?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-        {description && <p className="text-muted-foreground text-sm">{description}</p>}
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">{children}</CardContent>
+    <Card className="gap-0 py-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left"
+      >
+        <span className="min-w-0">
+          <span className="block text-base font-semibold">{title}</span>
+          {!open && summary && <span className="text-muted-foreground block truncate text-sm">{summary}</span>}
+        </span>
+        <ChevronDown
+          className={cn("text-muted-foreground size-5 shrink-0 transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open && (
+        <CardContent className={cn("grid gap-4 border-t pt-4 pb-5", !single && "sm:grid-cols-2")}>
+          {children}
+        </CardContent>
+      )}
     </Card>
   );
+}
+
+/** The filled-in values, for a closed section. */
+function summaryOf(values: (string | null | undefined | false)[]): string {
+  return values.filter(Boolean).join(" · ");
+}
+
+function labelOf(options: readonly { value: string; label: string }[], value: string): string {
+  return options.find((o) => o.value === value)?.label ?? "";
 }
 
 function OptSelect({
@@ -227,6 +271,19 @@ export default function LeadFormPage() {
   const [missingContact, setMissingContact] = useState(false);
   const showMissing =
     missingContact && !form.full_name.trim() && !form.username.trim() && !form.phone.trim();
+  // The primary phone must be a Nepal mobile number (the lead list shows only those).
+  const [phoneChecked, setPhoneChecked] = useState(false);
+  const phoneInvalid = phoneChecked && !!form.phone.trim() && !isValidNepalMobile(form.phone);
+  const [openSections, setOpenSections] = useState<Set<SectionKey>>(() => new Set(["basic"]));
+  const allOpen = openSections.size === SECTION_KEYS.length;
+  const toggleSection = (key: SectionKey) =>
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  const section = (key: SectionKey) => ({ open: openSections.has(key), onToggle: () => toggleSection(key) });
   const [branchDialogOpen, setBranchDialogOpen] = useState(false);
 
   // Sticky labels for the searchable comboboxes, so the picked item still shows
@@ -506,7 +563,14 @@ export default function LeadFormPage() {
   function save(allowDuplicatePhone = false) {
     if (!form.full_name.trim() && !form.username.trim() && !form.phone.trim()) {
       setMissingContact(true);
+      setOpenSections((prev) => new Set(prev).add("basic"));
       toast.error("Add a name, username or phone number.");
+      return;
+    }
+    if (form.phone.trim() && !isValidNepalMobile(form.phone)) {
+      setPhoneChecked(true);
+      setOpenSections((prev) => new Set(prev).add("basic"));
+      toast.error("Enter a valid phone number.");
       return;
     }
 
@@ -582,14 +646,28 @@ export default function LeadFormPage() {
         <ArrowLeft className="size-4" /> {editing ? "Back to lead" : "Back to leads"}
       </Link>
 
-      <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{title}</h1>
-        <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
-          Fields marked <span className="text-destructive">*</span> are required.
-        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setOpenSections(allOpen ? new Set() : new Set(SECTION_KEYS))}
+        >
+          <ChevronDown className={cn("transition-transform", allOpen && "rotate-180")} />
+          {allOpen ? "Collapse all" : "Expand all"}
+        </Button>
       </div>
 
-      <Section title="Basic information">
+      <Section
+        title="Basic information"
+        summary={summaryOf([
+          form.visited_office && "Visited office",
+          form.full_name.trim() || form.username.trim(),
+          form.phone.trim(),
+          form.email.trim(),
+        ])}
+        {...section("basic")}
+      >
         <div className="flex items-center justify-between gap-3 rounded-xl border p-3 sm:col-span-2">
           <Label htmlFor="lead-visited-office">Visited office</Label>
           <Switch
@@ -619,10 +697,14 @@ export default function LeadFormPage() {
         <Field label="Primary phone">
           <Input
             value={form.phone}
-            aria-invalid={showMissing}
+            aria-invalid={showMissing || phoneInvalid}
             onChange={(e) => set("phone", e.target.value)}
             placeholder="9812345678"
+            inputMode="tel"
           />
+          {phoneInvalid && (
+            <p className="text-destructive text-xs">Use 98XXXXXXXX or 97XXXXXXXX, with or without +977.</p>
+          )}
         </Field>
         {showMissing && (
           <p className="text-destructive -mt-2 text-xs sm:col-span-2">Add a name, username or phone number.</p>
@@ -644,45 +726,54 @@ export default function LeadFormPage() {
         <Field label="Email address">
           <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@example.com" />
         </Field>
+      </Section>
+      <Section
+        title="Course interest"
+        summary={summaryOf([
+          labels.course,
+          form.additional_courses.length > 0 && `+${form.additional_courses.length} more`,
+        ])}
+        {...section("course")}
+      >
         <div className="sm:col-span-2">
-          <Field label="Address">
-            <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Street, area, city" />
+          <Field label="Primary course">
+            <Combobox
+              value={form.primary_course}
+              onChange={onPickCourse}
+              options={opts.courses}
+              placeholder="Select course"
+              searchPlaceholder="Search courses…"
+              emptyText="No courses found."
+              onSearchChange={setCourseSearch}
+              loading={coursesQ.isFetching}
+              selectedLabel={labels.course}
+            />
           </Field>
         </div>
-        <Field label="Province">
-          <Combobox
-            value={form.province}
-            onChange={onPickProvince}
-            options={opts.provinces}
-            placeholder="Select province"
-            searchPlaceholder="Search provinces…"
-            emptyText="No provinces found."
-            onSearchChange={setProvinceSearch}
-            loading={provincesQ.isFetching}
-            selectedLabel={labels.province}
-          />
-        </Field>
-        <Field label="City">
-          <Combobox
-            value={form.city}
-            onChange={onPickCity}
-            options={opts.cities}
-            placeholder="Select city"
-            searchPlaceholder="Search cities…"
-            emptyText={form.province ? "No cities in this province." : "No cities found."}
-            onSearchChange={setCitySearch}
-            loading={citiesQ.isFetching}
-            selectedLabel={labels.city}
-          />
-        </Field>
         <div className="sm:col-span-2">
-          <Field label="Landmark">
-            <Input value={form.landmark} onChange={(e) => set("landmark", e.target.value)} placeholder="Nearby landmark" />
+          <Field
+            label="Other courses of interest"
+            helper="Optional — additional courses the lead is considering."
+          >
+            <MultiCombobox
+              values={form.additional_courses}
+              onChange={onChangeAdditionalCourses}
+              options={opts.courses.filter((o) => o.value !== form.primary_course)}
+              placeholder="Add courses"
+              searchPlaceholder="Search courses…"
+              emptyText="No courses found."
+              onSearchChange={setCourseSearch}
+              loading={coursesQ.isFetching}
+              selectedLabels={courseLabels}
+            />
           </Field>
         </div>
       </Section>
-
-      <Section title="Lead classification">
+      <Section
+        title="Lead classification"
+        summary={summaryOf([labels.source, labels.status, labels.priority, labels.branch, labels.counselor])}
+        {...section("classification")}
+      >
         <Field label="Lead source">
           <Combobox
             value={form.source}
@@ -789,44 +880,59 @@ export default function LeadFormPage() {
           </Field>
         </div>
       </Section>
-
-      <Section title="Course interest" description="Primary course the lead is considering.">
+      <Section
+        title="Address"
+        summary={summaryOf([form.address.trim(), labels.city, labels.province, form.landmark.trim()])}
+        {...section("address")}
+      >
         <div className="sm:col-span-2">
-          <Field label="Primary course">
-            <Combobox
-              value={form.primary_course}
-              onChange={onPickCourse}
-              options={opts.courses}
-              placeholder="Select course"
-              searchPlaceholder="Search courses…"
-              emptyText="No courses found."
-              onSearchChange={setCourseSearch}
-              loading={coursesQ.isFetching}
-              selectedLabel={labels.course}
-            />
+          <Field label="Address">
+            <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Street, area, city" />
           </Field>
         </div>
+        <Field label="Province">
+          <Combobox
+            value={form.province}
+            onChange={onPickProvince}
+            options={opts.provinces}
+            placeholder="Select province"
+            searchPlaceholder="Search provinces…"
+            emptyText="No provinces found."
+            onSearchChange={setProvinceSearch}
+            loading={provincesQ.isFetching}
+            selectedLabel={labels.province}
+          />
+        </Field>
+        <Field label="City">
+          <Combobox
+            value={form.city}
+            onChange={onPickCity}
+            options={opts.cities}
+            placeholder="Select city"
+            searchPlaceholder="Search cities…"
+            emptyText={form.province ? "No cities in this province." : "No cities found."}
+            onSearchChange={setCitySearch}
+            loading={citiesQ.isFetching}
+            selectedLabel={labels.city}
+          />
+        </Field>
         <div className="sm:col-span-2">
-          <Field
-            label="Other courses of interest"
-            helper="Optional — additional courses the lead is considering."
-          >
-            <MultiCombobox
-              values={form.additional_courses}
-              onChange={onChangeAdditionalCourses}
-              options={opts.courses.filter((o) => o.value !== form.primary_course)}
-              placeholder="Add courses"
-              searchPlaceholder="Search courses…"
-              emptyText="No courses found."
-              onSearchChange={setCourseSearch}
-              loading={coursesQ.isFetching}
-              selectedLabels={courseLabels}
-            />
+          <Field label="Landmark">
+            <Input value={form.landmark} onChange={(e) => set("landmark", e.target.value)} placeholder="Nearby landmark" />
           </Field>
         </div>
       </Section>
-
-      <Section title="Type-specific Information" description="Stored in the lead's custom fields.">
+      <Section
+        title="More details"
+        summary={summaryOf([
+          labelOf(LEARNING_MODES, form.cd_learning_mode),
+          labelOf(SHIFTS, form.cd_shift),
+          labelOf(EDUCATION_LEVELS, form.cd_education),
+          form.cd_has_laptop === "yes" ? "Has laptop" : form.cd_has_laptop === "no" ? "No laptop" : "",
+          form.cd_institution.trim(),
+        ])}
+        {...section("details")}
+      >
         <Field label="Preferred learning mode">
           <OptSelect
             value={form.cd_learning_mode}
@@ -868,15 +974,13 @@ export default function LeadFormPage() {
           </Field>
         </div>
       </Section>
+      <Section title="General notes" summary={form.notes.trim()} single {...section("notes")}>
+        <Textarea rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Short summary note" />
+      </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">General notes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Textarea rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Short summary note" />
-        </CardContent>
-      </Card>
+
+
+
 
       {/* Sticky action bar */}
       <div className="bg-background/90 fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-md">

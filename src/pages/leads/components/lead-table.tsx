@@ -1,6 +1,5 @@
-import { CalendarPlus, Eye, MoreHorizontal, PencilLine, PhoneCall, UserPlus } from "lucide-react";
+import { CalendarPlus, MoreHorizontal, PencilLine, PhoneCall, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -10,17 +9,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate, formatPhone, initialsOf, isOverdue, relativeToToday } from "@/lib/leads-format";
+import { formatPhone, initialsOf, isOverdue } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { LeadListItem } from "@/types/leads";
 import type { LeadAction } from "./lead-action-dialogs";
-import { PriorityBadge, ScoreBar, StatusBadge } from "./lead-badges";
 
 interface Props {
   leads: LeadListItem[];
   selected: Set<string>;
+  /** The lead open in the side panel. */
+  openId?: string | null;
   onToggle: (id: string) => void;
   onToggleAll: () => void;
+  onOpen: (id: string) => void;
   onAction: (action: LeadAction, id: string) => void;
   can: {
     edit: boolean;
@@ -29,9 +30,11 @@ interface Props {
   };
 }
 
-export function LeadTable({ leads, selected, onToggle, onToggleAll, onAction, can }: Props) {
+/** Lead, course and source, with Log call and Follow-up on every row. A click opens the side panel. */
+export function LeadTable({ leads, selected, openId, onToggle, onToggleAll, onOpen, onAction, can }: Props) {
   const navigate = useNavigate();
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
+  const hasMenu = can.edit || can.assign;
 
   return (
     <div className="overflow-x-auto">
@@ -41,24 +44,16 @@ export function LeadTable({ leads, selected, onToggle, onToggleAll, onAction, ca
             <TableHead className="w-10">
               <Checkbox checked={allSelected} onCheckedChange={onToggleAll} aria-label="Select all" />
             </TableHead>
-            <TableHead>Lead ID</TableHead>
             <TableHead>Lead</TableHead>
             <TableHead>Course</TableHead>
             <TableHead>Source</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Score</TableHead>
-            <TableHead>Assigned</TableHead>
-            <TableHead>Next follow-up</TableHead>
-            <TableHead>Last contact</TableHead>
-            <TableHead>Created</TableHead>
-            <TableHead className="w-10" />
+            {(can.logActivity || hasMenu) && <TableHead className="w-0" />}
           </TableRow>
         </TableHeader>
         <TableBody>
           {leads.length === 0 && (
             <TableRow>
-              <TableCell colSpan={13} className="py-16 text-center">
+              <TableCell colSpan={5} className="py-16 text-center">
                 <p className="font-headline text-base font-semibold">No leads found</p>
                 <p className="text-muted-foreground mt-1 text-sm">
                   Try changing your filters or create a new lead.
@@ -72,10 +67,11 @@ export function LeadTable({ leads, selected, onToggle, onToggleAll, onAction, ca
             return (
               <TableRow
                 key={lead.id}
-                onClick={() => navigate(`/leads/${lead.id}`)}
+                onClick={() => onOpen(lead.id)}
+                data-state={openId === lead.id ? "selected" : undefined}
                 className={cn(
                   "group cursor-pointer border-l-2 border-l-transparent",
-                  isSelected && "bg-brand-fixed-dim/10",
+                  (isSelected || openId === lead.id) && "bg-brand-fixed-dim/10",
                   overdue && "border-l-destructive",
                   lead.priority === "hot" && !overdue && "border-l-orange-400",
                 )}
@@ -86,10 +82,6 @@ export function LeadTable({ leads, selected, onToggle, onToggleAll, onAction, ca
                     onCheckedChange={() => onToggle(lead.id)}
                     aria-label={`Select ${lead.fullName}`}
                   />
-                </TableCell>
-
-                <TableCell className="text-muted-foreground font-mono text-xs whitespace-nowrap">
-                  {lead.referenceNumber}
                 </TableCell>
 
                 <TableCell>
@@ -109,92 +101,65 @@ export function LeadTable({ leads, selected, onToggle, onToggleAll, onAction, ca
                 </TableCell>
 
                 <TableCell>
-                  <p className="line-clamp-1 max-w-[15rem] text-sm">{lead.primaryCourse ?? "—"}</p>
+                  <p className="line-clamp-1 max-w-[16rem] text-sm">{lead.primaryCourse ?? "—"}</p>
                 </TableCell>
 
                 <TableCell>
                   <span className="text-sm">{lead.sourceName ?? "—"}</span>
                   {lead.campaign && (
-                    <p className="text-muted-foreground line-clamp-1 max-w-[10rem] text-xs">
+                    <p className="text-muted-foreground line-clamp-1 max-w-[12rem] text-xs">
                       {lead.campaign}
                     </p>
                   )}
                 </TableCell>
 
-                <TableCell>
-                  <StatusBadge name={lead.statusName} color={lead.statusColor} />
-                </TableCell>
-
-                <TableCell>
-                  <PriorityBadge name={lead.priorityName} color={lead.priorityColor} />
-                </TableCell>
-
-                <TableCell>
-                  <ScoreBar score={lead.score} />
-                </TableCell>
-
-                <TableCell>
-                  {lead.assignedTo ? (
-                    <span className="text-sm">{lead.assignedToName ?? "Not yet assigned"}</span>
-                  ) : (
-                    <Badge variant="warning" className="text-[10px]">
-                      Not yet assigned
-                    </Badge>
-                  )}
-                </TableCell>
-
-                <TableCell>
-                  {lead.nextFollowUpAt ? (
-                    <span className={cn("text-sm", overdue && "text-destructive font-medium")}>
-                      {relativeToToday(lead.nextFollowUpAt)}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-
-                <TableCell className="text-muted-foreground text-sm">
-                  {lead.lastContactedAt ? relativeToToday(lead.lastContactedAt) : "—"}
-                </TableCell>
-
-                <TableCell className="text-muted-foreground text-sm">
-                  {formatDate(lead.createdAt)}
-                </TableCell>
-
-                <TableCell onClick={(e) => e.stopPropagation()}>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="rounded-full">
-                        <MoreHorizontal />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem onSelect={() => navigate(`/leads/${lead.id}`)}>
-                        <Eye /> View
-                      </DropdownMenuItem>
-                      {can.edit && (
-                        <DropdownMenuItem onSelect={() => navigate(`/leads/${lead.id}/edit`)}>
-                          <PencilLine /> Edit
-                        </DropdownMenuItem>
-                      )}
+                {(can.logActivity || hasMenu) && (
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center justify-end gap-1.5">
                       {can.logActivity && (
                         <>
-                          <DropdownMenuItem onSelect={() => onAction("log_call", lead.id)}>
-                            <PhoneCall /> Log call
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => onAction("follow_up", lead.id)}>
-                            <CalendarPlus /> Add follow-up
-                          </DropdownMenuItem>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Log call"
+                            onClick={() => onAction("log_call", lead.id)}
+                          >
+                            <PhoneCall /> <span className="hidden xl:inline">Log call</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Follow-up"
+                            onClick={() => onAction("follow_up", lead.id)}
+                          >
+                            <CalendarPlus /> <span className="hidden xl:inline">Follow-up</span>
+                          </Button>
                         </>
                       )}
-                      {can.assign && (
-                        <DropdownMenuItem onSelect={() => onAction("assign", lead.id)}>
-                          <UserPlus /> Assign
-                        </DropdownMenuItem>
+                      {hasMenu && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="size-8 rounded-full" aria-label="More">
+                              <MoreHorizontal />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-40">
+                            {can.edit && (
+                              <DropdownMenuItem onSelect={() => navigate(`/leads/${lead.id}/edit`)}>
+                                <PencilLine /> Edit
+                              </DropdownMenuItem>
+                            )}
+                            {can.assign && (
+                              <DropdownMenuItem onSelect={() => onAction("assign", lead.id)}>
+                                <UserPlus /> Assign
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             );
           })}

@@ -35,9 +35,13 @@ export interface FollowUpListParams {
   page: number;
   pageSize: number;
   search: string;
-  due?: FollowUpBucket;
+  due?: FollowUpBucket | "tomorrow";
   /** Payment follow-ups (made by the reminder job) or the others. */
   kind?: "payment" | "other";
+  /** One Nepal day, `YYYY-MM-DD`. */
+  date?: string;
+  /** Course id: leads asking about it, and its payment follow-ups. */
+  course?: string;
 }
 
 /**
@@ -45,12 +49,14 @@ export interface FollowUpListParams {
  * one page at a time, with overdue / today / upcoming counts across every page.
  * Filtered and paged by `GET /api/followups/`.
  */
-export function useFollowUps({ page, pageSize, search, due, kind }: FollowUpListParams) {
+export function useFollowUps({ page, pageSize, search, due, kind, date, course }: FollowUpListParams) {
   const q = useDebouncedValue(search.trim(), 300);
   const filters = {
     open: true,
     search: q || undefined,
     payment: kind ? kind === "payment" : undefined,
+    date: date || undefined,
+    course: course || undefined,
   };
 
   const query = useQuery({
@@ -82,7 +88,7 @@ export function useFollowUps({ page, pageSize, search, due, kind }: FollowUpList
     dueAt: f.scheduled_at,
     assignedToName: f.assigned_to_name,
     payment: f.enrollment != null,
-    courseName: f.enrollment_course_name ?? undefined,
+    courseName: f.enrollment_course_name ?? f.lead_course_name ?? undefined,
     bucket: f.due ?? bucketOf(f.scheduled_at),
   }));
   const count = query.data?.count ?? 0;

@@ -64,6 +64,7 @@ import {
 } from "./components/lead-filters";
 import { LeadImportDialog } from "./components/lead-import-dialog";
 import { LeadSummaryCards } from "./components/lead-summary-cards";
+import { LeadSidePanel } from "./components/lead-side-panel";
 import { LeadTable } from "./components/lead-table";
 
 export default function LeadsPage() {
@@ -80,6 +81,8 @@ export default function LeadsPage() {
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
   const [bulkAssignTo, setBulkAssignTo] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const [panelId, setPanelId] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   // Options for the filter dropdowns.
@@ -102,7 +105,7 @@ export default function LeadsPage() {
 
   // What each person sees is decided by the backend.
   const { items, count, isLoading } = useLeadsList(filters, page, pageSize);
-  const summaryQ = useLeadSummary();
+  const summaryQ = useLeadSummary({ valid_phone: filters.phone === "valid" ? true : undefined });
   const pendingActive = filters.enrollment === "pending";
   const bulkDelete = useBulkDeleteLeads();
   const bulkAssign = useBulkAssignLeads();
@@ -232,7 +235,7 @@ export default function LeadsPage() {
 
       <div className="bg-card overflow-hidden rounded-lg border">
         <div className="border-b p-4">
-          <LeadFilters value={filters} onChange={updateFilters} options={options} />
+          <LeadFilters value={filters} onChange={updateFilters} options={options} showPhone={can("leads.edit")} />
         </div>
 
         {selected.size > 0 && (
@@ -288,8 +291,13 @@ export default function LeadsPage() {
           <LeadTable
             leads={items}
             selected={selected}
+            openId={panelOpen ? panelId : null}
             onToggle={toggle}
             onToggleAll={toggleAll}
+            onOpen={(id) => {
+              setPanelId(id);
+              setPanelOpen(true);
+            }}
             onAction={(a, id) => {
               setActionId(id);
               setAction(a);
@@ -342,6 +350,16 @@ export default function LeadsPage() {
           </div>
         </div>
       </div>
+
+      <LeadSidePanel
+        leadId={panelId}
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        onAction={(a, id) => {
+          setActionId(id);
+          setAction(a);
+        }}
+      />
 
       <LeadActionDialogs
         action={action}
