@@ -13,9 +13,10 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
 import {
+  formatDate,
   formatDateTime,
   formatPhone,
-  hoursSince,
+  formatTime,
   initialsOf,
   isDueToday,
   isOverdue,
@@ -54,19 +55,13 @@ function copyPhone(phone: string) {
   );
 }
 
-/** How long a new lead has waited: amber after 4 hours, red after a day. */
-function Waiting({ since }: { since: string }) {
-  const hours = hoursSince(since);
+/** When a new lead came in: the date, with the time below. */
+function Arrived({ at }: { at: string }) {
   return (
-    <span
-      title={formatDateTime(since)}
-      className={cn(
-        "text-sm tabular-nums",
-        hours >= 24 ? "text-destructive font-medium" : hours >= 4 ? "font-medium text-amber-600" : "text-foreground",
-      )}
-    >
-      {timeAgo(since)}
-    </span>
+    <div title={formatDateTime(at)}>
+      <p className="text-sm tabular-nums">{formatDate(at)}</p>
+      <p className="text-muted-foreground text-xs tabular-nums">{formatTime(at)}</p>
+    </div>
   );
 }
 
@@ -127,7 +122,7 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
             <TableHead>Course</TableHead>
             <TableHead>Counselor</TableHead>
             {tab === "new" ? (
-              <TableHead>Waiting</TableHead>
+              <TableHead>Arrived</TableHead>
             ) : (
               <>
                 <TableHead>Last call</TableHead>
@@ -232,7 +227,7 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
 
                 {tab === "new" ? (
                   <TableCell>
-                    <Waiting since={lead.createdAt} />
+                    <Arrived at={lead.createdAt} />
                   </TableCell>
                 ) : (
                   <>

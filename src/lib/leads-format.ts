@@ -94,11 +94,6 @@ export function timeAgo(iso: string | undefined): string {
   return `${Math.floor(hours / 24)}d`;
 }
 
-/** Hours since the time. */
-export function hoursSince(iso: string | undefined): number {
-  return iso ? (Date.now() - new Date(iso).getTime()) / 3_600_000 : 0;
-}
-
 export function isOverdue(iso: string | undefined): boolean {
   if (!iso) return false;
   return new Date(iso).getTime() < TODAY.getTime();
