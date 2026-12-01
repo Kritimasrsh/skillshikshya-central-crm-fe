@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Plus, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -47,11 +47,13 @@ import {
   buildApiParams,
   useBulkAssignLeads,
   useBulkDeleteLeads,
+  useLeadCount,
   useLeadSummary,
   useLeadsList,
 } from "@/hooks/use-leads";
 import { useUsers } from "@/hooks/use-users";
 import { apiErrorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { leadsService } from "@/services/leads.service";
 import type { LeadListItem } from "@/types/leads";
 import type { ApiLeadFileType } from "@/types/leads-api";
@@ -65,12 +67,20 @@ import {
 import { LeadImportDialog } from "./components/lead-import-dialog";
 import { LeadSummaryCards } from "./components/lead-summary-cards";
 import { LeadSidePanel } from "./components/lead-side-panel";
-import { LeadTable } from "./components/lead-table";
+import { LeadTable, type LeadTab } from "./components/lead-table";
+
+const TABS: { key: LeadTab; label: string }[] = [
+  { key: "new", label: "New" },
+  { key: "responded", label: "Responded" },
+];
 
 export default function LeadsPage() {
   const navigate = useNavigate();
   const { can } = useRole();
 
+  // New: leads nobody has called, set a follow-up for or added an enquiry to yet.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab: LeadTab = searchParams.get("tab") === "responded" ? "responded" : "new";
   const [filters, setFilters] = useState<LeadFilterState>(DEFAULT_FILTERS);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -104,7 +114,27 @@ export default function LeadsPage() {
   );
 
   // What each person sees is decided by the backend.
-  const { items, count, isLoading } = useLeadsList(filters, page, pageSize);
+  const { items, count, isLoading } = useLeadsList(filters, page, pageSize, "-created_at", tab === "responded");
+  const otherCount = useLeadCount(filters, tab === "new");
+  const tabCounts: Record<LeadTab, number | undefined> = {
+    new: tab === "new" ? (isLoading ? undefined : count) : otherCount,
+    responded: tab === "responded" ? (isLoading ? undefined : count) : otherCount,
+  };
+
+  function changeTab(next: LeadTab) {
+    if (next === tab) return;
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === "responded") params.set("tab", "responded");
+        else params.delete("tab");
+        return params;
+      },
+      { replace: true },
+    );
+    setPage(1);
+    setSelected(new Set());
+  }
   const summaryQ = useLeadSummary({ valid_phone: filters.phone === "valid" ? true : undefined });
   const pendingActive = filters.enrollment === "pending";
   const bulkDelete = useBulkDeleteLeads();
@@ -172,7 +202,11 @@ export default function LeadsPage() {
   async function exportLeads(fileType: ApiLeadFileType, ids?: number[]) {
     setExporting(true);
     try {
-      await leadsService.exportLeads(buildApiParams(filters, 1, pageSize, "-created_at"), fileType, ids);
+      await leadsService.exportLeads(
+        { ...buildApiParams(filters, 1, pageSize, "-created_at"), responded: tab === "responded" },
+        fileType,
+        ids,
+      );
     } catch (e) {
       toast.error(apiErrorMessage(e, "Could not export the leads"));
     } finally {
@@ -234,6 +268,35 @@ export default function LeadsPage() {
       />
 
       <div className="bg-card overflow-hidden rounded-lg border">
+        <div className="flex gap-1 border-b px-4" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => changeTab(t.key)}
+              className={cn(
+                "-mb-px flex cursor-pointer items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors",
+                tab === t.key
+                  ? "border-primary text-foreground"
+                  : "text-muted-foreground hover:text-foreground border-transparent",
+              )}
+            >
+              {t.label}
+              {tabCounts[t.key] != null && (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 text-xs tabular-nums",
+                    tab === t.key ? "bg-primary-100 text-primary-700" : "bg-muted",
+                  )}
+                >
+                  {tabCounts[t.key]}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
         <div className="border-b p-4">
           <LeadFilters value={filters} onChange={updateFilters} options={options} showPhone={can("leads.edit")} />
         </div>
@@ -290,6 +353,7 @@ export default function LeadsPage() {
         ) : (
           <LeadTable
             leads={items}
+            tab={tab}
             selected={selected}
             openId={panelOpen ? panelId : null}
             onToggle={toggle}

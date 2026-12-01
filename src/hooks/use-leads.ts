@@ -96,13 +96,15 @@ export function useLeadSummary(params: { branch_id?: number; valid_phone?: boole
   });
 }
 
+/** responded: false for the New tab, true for Responded, undefined for every lead. */
 export function useLeadsList(
   filters: LeadFilterState,
   page: number,
   pageSize: number,
   ordering = "-created_at",
+  responded?: boolean,
 ): LeadsListResult {
-  const apiParams = buildApiParams(filters, page, pageSize, ordering);
+  const apiParams = { ...buildApiParams(filters, page, pageSize, ordering), responded };
 
   const query = useQuery({
     queryKey: ["leads", "list", apiParams],
@@ -116,6 +118,17 @@ export function useLeadsList(
     isLoading: query.isLoading,
     isFetching: query.isFetching,
   };
+}
+
+/** How many leads a tab holds with these filters (for the tab label). */
+export function useLeadCount(filters: LeadFilterState, responded: boolean) {
+  const apiParams = { ...buildApiParams(filters, 1, 1, "-created_at"), responded };
+  const query = useQuery({
+    queryKey: ["leads", "list", apiParams],
+    queryFn: () => leadsService.list(apiParams),
+    placeholderData: keepPreviousData,
+  });
+  return query.data?.count;
 }
 
 /* ----------------------------------------------------------- detail hook */
@@ -360,6 +373,8 @@ export function useAddCall(leadId?: number) {
       toast.success("Call logged");
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
+      // A next follow-up on the call becomes a follow-up.
+      void qc.invalidateQueries({ queryKey: ["followups"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not log call")),
   });
@@ -375,6 +390,7 @@ export function useUpdateCall(leadId?: number) {
       toast.success("Call updated");
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["followups"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not update call")),
   });
@@ -388,6 +404,7 @@ export function useAddFollowup(leadId?: number) {
       toast.success("Follow-up scheduled");
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["followups"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not schedule follow-up")),
   });

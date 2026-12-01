@@ -185,6 +185,10 @@ export function adaptApiLeadToListItem(api: ApiLead): LeadListItem {
     createdAt: api.created_at,
     isArchived: api.is_archived ?? false,
     isConverted: api.is_converted,
+    respondedAt: api.responded_at ?? undefined,
+    lastCallAt: api.last_call_at ?? undefined,
+    lastCallOutcome: api.last_call_outcome ?? undefined,
+    callsCount: api.calls_count ?? 0,
   };
 }
 

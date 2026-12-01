@@ -110,6 +110,12 @@ export interface ApiLead {
   expected_revenue: string | null;
   next_followup_at: string | null;
   last_contact_at: string | null;
+  /** First answer to the lead: a logged call, a follow-up or an enquiry added by staff. */
+  responded_at?: string | null;
+  /** Lead list only: the newest call and how many there are. */
+  last_call_at?: string | null;
+  last_call_outcome?: string | null;
+  calls_count?: number;
   notes: string | null;
   is_converted: boolean;
   converted_at: string | null;
