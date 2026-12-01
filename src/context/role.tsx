@@ -40,6 +40,9 @@ export type Capability =
   | "payment.view"
   | "invoices.view"
   | "students.view"
+  | "courses.view"
+  | "branches.view"
+  | "minutes.view"
   | "batches.view"
   | "teams.view"
   | "roles.view";
@@ -80,6 +83,10 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "payment.view": "lead.view_payment",
   "invoices.view": "invoices.view_invoice",
   "students.view": "student.view_student",
+  "courses.view": "course.view_course",
+  "branches.view": "branch.view_branch",
+  // Call minutes are for people who log calls.
+  "minutes.view": "lead.add_leadcall",
   "batches.view": "course.view_coursebatch",
   "teams.view": "lead.view_teamsaccount",
   "roles.view": "staff",
