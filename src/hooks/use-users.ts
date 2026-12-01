@@ -6,15 +6,17 @@ import { usersService } from "@/services/users.service";
 import { useGroups } from "@/hooks/use-groups";
 import type { RegisterPayload, UpdateUserPayload } from "@/types";
 
-export function useUsers(page: number, pageSize: number, search = "", branchId?: number) {
+/** inWorkspace: only people who can open the current workspace (for pickers and filters). */
+export function useUsers(page: number, pageSize: number, search = "", branchId?: number, inWorkspace = false) {
   return useQuery({
-    queryKey: ["users", page, pageSize, search, branchId ?? null],
+    queryKey: ["users", page, pageSize, search, branchId ?? null, inWorkspace],
     queryFn: () =>
       usersService.list({
         page,
         page_size: pageSize,
         search: search || undefined,
         branch_id: branchId,
+        in_workspace: inWorkspace || undefined,
       }),
     placeholderData: keepPreviousData,
   });
@@ -43,6 +45,7 @@ export function useCounselors(search = "", branchId?: number, enabled = true) {
         branch_id: branchId,
         group__in: counselorGroups || undefined,
         is_active: true,
+        in_workspace: true,
       }),
     // Wait for groups so the role filter is applied on the first fetch.
     enabled: enabled && !groups.isLoading,
@@ -60,6 +63,7 @@ export function useAgentOptions(branchId?: number | null, enabled = true) {
         page_size: 200,
         branch_id: branchId ?? undefined,
         is_active: true,
+        in_workspace: true,
         ordering: "name",
       }),
     enabled,

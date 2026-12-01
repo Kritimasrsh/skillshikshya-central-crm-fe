@@ -90,7 +90,7 @@ export default function LeadsPage() {
   const sourcesQ = useLeadSources();
   const prioritiesQ = useLeadPriorities();
   const coursesQ = useCourses(1, 100, "");
-  const usersQ = useUsers(1, 100);
+  const usersQ = useUsers(1, 100, "", undefined, true);
 
   const options: LeadFilterOptions = useMemo(
     () => ({

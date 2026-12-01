@@ -180,7 +180,7 @@ function History({ isStaff }: { isStaff: boolean }) {
   const [pageSize, setPageSize] = useState(25);
   useEffect(() => setPage(1), [debounced, type, userFilter]);
 
-  const users = useUsers(1, 100, "");
+  const users = useUsers(1, 100, "", undefined, true);
   const { data, isLoading } = useCallMinutesHistory({
     page,
     page_size: pageSize,

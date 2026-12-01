@@ -3,6 +3,7 @@ import { AppLayout } from "@/components/layout/app-layout";
 import { RequireCaps } from "@/components/no-access";
 import { BranchScopeProvider } from "@/context/branch-scope";
 import { RoleProvider } from "@/context/role";
+import { WorkspaceProvider } from "@/context/workspace";
 import AgentsPage from "@/pages/agents";
 import BatchProfitPage from "@/pages/batch-profit";
 import CallsPage from "@/pages/calls";
@@ -38,6 +39,7 @@ import UsersPage from "@/pages/users";
 export default function App() {
   return (
     <RoleProvider>
+      <WorkspaceProvider>
       <BranchScopeProvider>
         <Routes>
         <Route path="/login" element={<LoginPage />} />
@@ -90,6 +92,7 @@ export default function App() {
           </Route>
         </Routes>
       </BranchScopeProvider>
+      </WorkspaceProvider>
     </RoleProvider>
   );
 }
