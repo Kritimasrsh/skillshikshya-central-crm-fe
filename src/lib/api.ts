@@ -1,5 +1,6 @@
 import axios, { AxiosError, type AxiosRequestConfig } from "axios";
 import { withScopedBranch } from "@/lib/branch-scope";
+import { withWorkspace } from "@/lib/workspace-scope";
 
 // Auth uses httpOnly cookies set by the backend; the browser attaches them
 // automatically. In dev, Vite proxies /api to the Django server; in Docker,
@@ -12,6 +13,8 @@ export const api = axios.create({
 
 // An admin's branch pick narrows every list and report (see branch-scope.ts).
 api.interceptors.request.use(withScopedBranch);
+// Every request reads and writes the open workspace (see workspace-scope.ts).
+api.interceptors.request.use(withWorkspace);
 
 let refreshPromise: Promise<void> | null = null;
 
@@ -29,6 +32,12 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const original = error.config as (AxiosRequestConfig & { _retried?: boolean }) | undefined;
   const url = original?.url ?? "";
   const isAuthEndpoint = url.includes("/auth/");
+
+  // The workspace was taken away or no longer exists: the app picks another.
+  const code = (error.response?.data as { code?: string } | undefined)?.code;
+  if (error.response?.status === 403 && code === "workspace_denied") {
+    window.dispatchEvent(new Event("workspace:denied"));
+  }
 
   if (error.response?.status === 401 && original && !original._retried && !isAuthEndpoint) {
     try {

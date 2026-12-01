@@ -212,7 +212,7 @@ function Pager({
 
 export default function CallsPage() {
   const branchId = useBranchScope().branchId ?? undefined;
-  const users = useUsers(1, 100);
+  const users = useUsers(1, 100, "", undefined, true);
 
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");

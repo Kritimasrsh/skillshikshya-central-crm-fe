@@ -29,6 +29,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { ChangePasswordDialog } from "@/components/layout/change-password-dialog";
 import { Logo } from "@/components/layout/logo";
+import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -172,6 +173,10 @@ export function AppSidebar({ open, onClose }: { open: boolean; onClose: () => vo
               </Button>
             </>
           )}
+        </div>
+
+        <div className={cn("shrink-0 px-3 pb-2 empty:hidden", collapsed && "md:px-2")}>
+          <WorkspaceSwitcher collapsed={collapsed} hideWhenCollapsed={hideWhenCollapsed} onPicked={onClose} />
         </div>
 
         <nav className={cn("flex-1 overflow-y-auto px-3 pb-4", collapsed && "md:px-2")}>

@@ -20,6 +20,8 @@ import { MultiCombobox } from "@/components/ui/multi-combobox";
 import { useRegisterUser, useUpdateUser } from "@/hooks/use-users";
 import { useAuth } from "@/context/auth";
 import { useBranchScope } from "@/context/branch-scope";
+import { useWorkspace } from "@/context/workspace";
+import { useWorkspaceOptions } from "@/hooks/use-workspaces";
 import { cn } from "@/lib/utils";
 import type { RegisterPayload, User } from "@/types";
 
@@ -42,6 +44,7 @@ interface FormState {
   designation: string;
   groups: string[]; // role (group) ids; a user can have several
   branch: string; // single branch id as string, "" = unassigned
+  workspaces: string[]; // workspace ids this user may open
   daily_call_target_min: string;
   monthly_enrollment_target: string;
   shift_start: string;
@@ -67,6 +70,7 @@ const emptyForm: FormState = {
   designation: "",
   groups: [],
   branch: "",
+  workspaces: [],
   daily_call_target_min: "",
   monthly_enrollment_target: "",
   shift_start: "09:00",
@@ -93,6 +97,7 @@ function toForm(user: User): FormState {
     designation: user.designation ?? "",
     groups: (user.groups ?? []).map(String),
     branch: user.branch != null ? String(user.branch) : "",
+    workspaces: (user.workspaces ?? []).map(String),
     daily_call_target_min:
       user.daily_call_target_min != null ? String(user.daily_call_target_min) : "",
     monthly_enrollment_target: user.monthly_enrollment_target ?? "",
@@ -129,6 +134,7 @@ export function UserFormDialog({
   const canSetAdmin = !!currentUser?.is_superuser;
   const isSelf = isEdit && user.id === currentUser?.id;
   const scope = useBranchScope();
+  const { workspace } = useWorkspace();
   const [form, setForm] = useState<FormState>(emptyForm);
   // Everyone but administrators works inside one branch. A staff user adding
   // someone must pick it; others' new users join their own branch.
@@ -136,6 +142,10 @@ export function UserFormDialog({
   const [branchSearch, setBranchSearch] = useState("");
   const [branchLabel, setBranchLabel] = useState("");
   const groups = useGroups(open && isStaff);
+  const workspacesQ = useWorkspaceOptions(open && isStaff);
+  const workspaceOptions = (workspacesQ.data ?? []).map((w) => ({ value: String(w.id), label: w.name }));
+  // Administrators open every workspace; everyone else needs at least one.
+  const needsWorkspaces = isStaff && !form.is_admin && workspaceOptions.length > 1;
   const branchesQ = useBranches(1, 100, branchSearch, open && isStaff);
   const register = useRegisterUser();
   const update = useUpdateUser();
@@ -150,11 +160,13 @@ export function UserFormDialog({
     if (open) {
       // A new login starts on the branch an admin is looking at.
       const scoped = scope.branchId != null ? String(scope.branchId) : "";
-      setForm(user ? toForm(user) : { ...emptyForm, branch: scoped });
+      // A new login starts in the workspace it was added from.
+      const here = workspace ? [String(workspace.id)] : [];
+      setForm(user ? toForm(user) : { ...emptyForm, branch: scoped, workspaces: here });
       setBranchLabel(user ? (user.branch_name ?? "") : (scope.branch?.name ?? ""));
       setBranchSearch("");
     }
-  }, [open, user, scope.branchId, scope.branch]);
+  }, [open, user, scope.branchId, scope.branch, workspace]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -193,6 +205,11 @@ export function UserFormDialog({
       toast.error("Pick a branch.");
       return;
     }
+    if (needsWorkspaces && form.workspaces.length === 0) {
+      toast.error("Pick a workspace.");
+      return;
+    }
+    const workspaces = needsWorkspaces ? { workspaces: form.workspaces.map(Number) } : {};
     if (isEdit) {
       // Only staff manage groups/active status. For a non-staff self-edit the role
       // select is hidden, so sending groups here would wipe existing membership.
@@ -201,6 +218,7 @@ export function UserFormDialog({
             groups: form.groups.map(Number),
             is_active: form.is_active,
             branch: form.branch ? Number(form.branch) : null,
+            ...workspaces,
             ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
           }
         : {};
@@ -222,7 +240,7 @@ export function UserFormDialog({
         email: form.email,
         ...buildCommon(),
         ...(isStaff
-          ? { branch: form.branch ? Number(form.branch) : null, groups: form.groups.map(Number) }
+          ? { branch: form.branch ? Number(form.branch) : null, groups: form.groups.map(Number), ...workspaces }
           : {}),
         ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
       };
@@ -302,6 +320,20 @@ export function UserFormDialog({
                   onSearchChange={setBranchSearch}
                   loading={branchesQ.isFetching}
                   selectedLabel={branchLabel}
+                />
+              </div>
+            )}
+            {needsWorkspaces && (
+              <div className="space-y-2">
+                <Label required>Workspaces</Label>
+                <MultiCombobox
+                  values={form.workspaces}
+                  onChange={(v) => set("workspaces", v)}
+                  options={workspaceOptions}
+                  loading={workspacesQ.isLoading}
+                  placeholder="Select workspaces"
+                  searchPlaceholder="Search workspaces…"
+                  emptyText="No workspaces found."
                 />
               </div>
             )}

@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -26,6 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useRole } from "@/context/role";
 import { useAuth } from "@/context/auth";
+import { useWorkspace } from "@/context/workspace";
 import {
   campaignHooks,
   institutionHooks,
@@ -430,12 +432,20 @@ export default function SettingsPage() {
     section === "organisation";
   const { user } = useAuth();
   const canManageIntegrations = !!user?.is_staff;
+  // Cloud storage and Organisation are shared; every other section is the open workspace's own.
+  const { workspace, workspaces } = useWorkspace();
+  const shared = section === "storage" || section === "organisation";
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Settings</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Settings</h1>
+            {workspaces.length > 1 && (
+              <Badge variant={shared ? "outline" : "brand"}>{shared ? "All workspaces" : workspace?.name}</Badge>
+            )}
+          </div>
           <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             Configure the CRM vocabulary — sources, campaigns, statuses, priorities, tags,
             learning modes, and institutions.

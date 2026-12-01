@@ -5,6 +5,14 @@ export interface Paginated<T> {
   results: T[];
 }
 
+/** A separate set of leads, settings and call minutes (B2C, Master class). */
+export interface Workspace {
+  id: number;
+  slug: string;
+  name: string;
+  is_default: boolean;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -39,8 +47,12 @@ export interface User {
   branch: number | null;
   /** Denormalized branch label (read-only). */
   branch_name?: string | null;
-  /** Call minutes left, in seconds (read-only; admins add minutes, calls use them). */
+  /** Call minutes left in the open workspace, in seconds (read-only; admins add minutes, calls use them). */
   call_seconds_balance?: number;
+  /** Ids of the workspaces this user may open (staff open every one). */
+  workspaces?: number[];
+  /** The workspaces the signed-in user may open (from /users/me/ and login). */
+  open_workspaces?: Workspace[];
 }
 
 /** A new user gets an email invite and sets their own password. */
@@ -65,6 +77,7 @@ export interface RegisterPayload {
   exclude_from_enrollment?: boolean;
   branch?: number | null;
   groups?: number[];
+  workspaces?: number[];
   /** Administrator: only an administrator may change it, never their own. */
   is_admin?: boolean;
 }
@@ -129,6 +142,8 @@ export interface UserListParams {
   group__in?: string;
   /** Users in this branch. */
   branch_id?: number;
+  /** Only people who can open the current workspace (pickers). */
+  in_workspace?: boolean;
   ordering?: string;
 }
 
