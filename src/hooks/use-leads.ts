@@ -73,6 +73,7 @@ export function buildApiParams(
   if (f.dateFrom) p.from_date = f.dateFrom;
   if (f.dateTo) p.to_date = f.dateTo;
   if (f.enrollment !== "all") p.enrollment_status = f.enrollment;
+  if (f.phone !== "all") p.valid_phone = f.phone === "valid";
   return p;
 }
 
@@ -86,7 +87,7 @@ export interface LeadsListResult {
 }
 
 /** Counts for the lead list cards, over every lead the user can see. */
-export function useLeadSummary(params: { branch_id?: number } = {}, enabled = true) {
+export function useLeadSummary(params: { branch_id?: number; valid_phone?: boolean } = {}, enabled = true) {
   return useQuery({
     queryKey: ["leads", "summary", params],
     queryFn: () => leadsService.summary(params),

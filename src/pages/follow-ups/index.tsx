@@ -16,6 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type FollowUpRow, useCompleteFollowup, useFollowUps } from "@/hooks/use-followups";
 import { useRole } from "@/context/role";
+import { useCourses } from "@/hooks/use-courses";
+import { FilterDate, FilterSelect } from "@/pages/leads/components/lead-filters";
 import { formatDateTime, formatPhone, initialsOf, relativeToToday } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
@@ -25,6 +27,8 @@ const BUCKETS = [
   { key: "today", label: "Due today", tone: "text-amber-600 dark:text-amber-400" },
   { key: "upcoming", label: "Upcoming", tone: "text-brand" },
 ] as const;
+
+type View = "all" | "overdue" | "today" | "tomorrow" | "upcoming";
 
 function FollowUpItem({ row, canComplete }: { row: FollowUpRow; canComplete: boolean }) {
   const overdue = row.bucket === "overdue";
@@ -42,8 +46,9 @@ function FollowUpItem({ row, canComplete }: { row: FollowUpRow; canComplete: boo
             {row.payment && <Badge variant="warning">Payment</Badge>}
           </p>
           <p className="text-muted-foreground truncate text-xs">
-            {row.purpose ?? "Follow-up"}
-            {row.phone && <> · {formatPhone(row.phone)}</>}
+            {[row.purpose ?? "Follow-up", row.courseName, row.phone ? formatPhone(row.phone) : null]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
       </Link>
@@ -78,8 +83,12 @@ export default function FollowUpsPage() {
   const { can } = useRole();
   const canComplete = can("followups.complete");
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<"all" | "overdue" | "today" | "upcoming">("all");
+  const [view, setView] = useState<View>("all");
   const [kind, setKind] = useState<"all" | "payment" | "other">("all");
+  const [date, setDate] = useState("");
+  const [course, setCourse] = useState("all");
+  const coursesQ = useCourses(1, 100, "");
+  const courseOptions = (coursesQ.data?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -89,6 +98,8 @@ export default function FollowUpsPage() {
     search,
     due: view === "all" ? undefined : view,
     kind: kind === "all" ? undefined : kind,
+    date,
+    course: course === "all" ? undefined : course,
   });
 
   // This page's rows, grouped; the section counts are for every page.
@@ -97,7 +108,11 @@ export default function FollowUpsPage() {
     today: rows.filter((r) => r.bucket === "today"),
     upcoming: rows.filter((r) => r.bucket === "upcoming"),
   };
-  const sections = BUCKETS.filter((b) => view === "all" || b.key === view);
+  // Tomorrow is part of upcoming.
+  const sections =
+    view === "tomorrow"
+      ? [{ key: "upcoming" as const, label: "Tomorrow", tone: "text-brand", count: counts.tomorrow ?? 0 }]
+      : BUCKETS.filter((b) => view === "all" || b.key === view).map((b) => ({ ...b, count: counts[b.key] }));
 
   return (
     <div className="space-y-6">
@@ -113,7 +128,8 @@ export default function FollowUpsPage() {
           <Tabs
             value={view}
             onValueChange={(v) => {
-              setView(v as typeof view);
+              setView(v as View);
+              if (v !== "all") setDate("");
               setPage(1);
             }}
           >
@@ -121,9 +137,29 @@ export default function FollowUpsPage() {
               <TabsTrigger value="all">All ({counts.total})</TabsTrigger>
               <TabsTrigger value="overdue">Overdue ({counts.overdue})</TabsTrigger>
               <TabsTrigger value="today">Today ({counts.today})</TabsTrigger>
+              <TabsTrigger value="tomorrow">Tomorrow ({counts.tomorrow ?? 0})</TabsTrigger>
               <TabsTrigger value="upcoming">Upcoming ({counts.upcoming})</TabsTrigger>
             </TabsList>
           </Tabs>
+          <FilterDate
+            label="Date"
+            value={date}
+            onChange={(v) => {
+              setDate(v);
+              if (v) setView("all");
+              setPage(1);
+            }}
+          />
+          <FilterSelect
+            label="Course"
+            value={course}
+            onChange={(v) => {
+              setCourse(v);
+              setPage(1);
+            }}
+            allLabel="All courses"
+            options={courseOptions}
+          />
           <Select
               value={kind}
               onValueChange={(v) => {
@@ -131,7 +167,7 @@ export default function FollowUpsPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-9 w-36">
+              <SelectTrigger className="h-9 w-36 rounded-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -170,12 +206,12 @@ export default function FollowUpsPage() {
         <div className="text-muted-foreground rounded-xl border border-dashed py-16 text-center">
           <CalendarClock className="mx-auto size-8 opacity-40" />
           <p className="mt-2 text-sm">
-            {view === "all" ? "No follow-ups scheduled." : `No ${view} follow-ups.`}
+            {view === "all" && !date && course === "all" ? "No follow-ups scheduled." : "No follow-ups found."}
           </p>
         </div>
       ) : (
         <div className="space-y-5">
-          {sections.map(({ key, label, tone }) => {
+          {sections.map(({ key, label, tone, count: sectionCount }) => {
             const items = grouped[key];
             if (items.length === 0) return null;
             return (
@@ -185,7 +221,7 @@ export default function FollowUpsPage() {
               >
                 <div className="flex items-center justify-between border-b px-4 py-2.5">
                   <h2 className={cn("text-sm font-semibold", tone)}>{label}</h2>
-                  <span className="text-muted-foreground text-xs font-medium">{counts[key]}</span>
+                  <span className="text-muted-foreground text-xs font-medium">{sectionCount}</span>
                 </div>
                 <div className="divide-border divide-y">
                   {items.map((row) => (

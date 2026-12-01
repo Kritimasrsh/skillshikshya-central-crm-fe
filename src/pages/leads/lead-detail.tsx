@@ -57,6 +57,7 @@ import {
   isOverdue,
   relativeToToday,
 } from "@/lib/leads-format";
+import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { Activity, LeadCustomData } from "@/types/leads";
 import { LeadTimeline } from "./components/lead-timeline";
@@ -146,20 +147,6 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 function copy(text: string, label: string) {
   void navigator.clipboard?.writeText(text);
   toast.success(`${label} copied`);
-}
-
-/** `tel:` link for the device dialer — keep digits and a leading +. */
-function telHref(phone: string | null | undefined): string {
-  if (!phone) return "#";
-  return `tel:${phone.replace(/[^0-9+]/g, "")}`;
-}
-
-/** wa.me link — bare 10-digit Nepal mobiles get the 977 country code. */
-function whatsappHref(phone: string | null | undefined): string {
-  if (!phone) return "#";
-  let d = phone.replace(/[^0-9]/g, "");
-  if (!d.startsWith("977") && d.length === 10) d = `977${d}`;
-  return `https://wa.me/${d}`;
 }
 
 function CallHistory({
@@ -318,9 +305,6 @@ export default function LeadDetailPage() {
               {initialsOf(lead.fullName)}
             </span>
             <div className="space-y-2">
-              <p className="font-general-sans text-sm text-neutral-500">
-                Lead {lead.referenceNumber}
-              </p>
               <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{lead.fullName}</h1>
               <p className="text-muted-foreground text-sm">
                 {[

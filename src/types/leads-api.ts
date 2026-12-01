@@ -637,6 +637,8 @@ export interface ApiFollowupListRow {
   status: ApiFollowupStatus;
   enrollment?: number | null;
   enrollment_course_name?: string | null;
+  /** The lead's primary course. */
+  lead_course_name?: string | null;
   branch?: number | null;
   branch_name?: string;
 }
@@ -646,6 +648,8 @@ export type ApiFollowupDue = "overdue" | "today" | "upcoming";
 export interface ApiFollowupSummary {
   overdue: number;
   today: number;
+  /** Part of upcoming. */
+  tomorrow?: number;
   upcoming: number;
   total: number;
 }
