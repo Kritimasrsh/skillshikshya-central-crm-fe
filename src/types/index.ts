@@ -39,8 +39,8 @@ export interface User {
   branch: number | null;
   /** Denormalized branch label (read-only). */
   branch_name?: string | null;
-  /** Remaining call minutes (read-only; consumed by lead calls, topped up by admins). */
-  call_minutes_balance?: number | null;
+  /** Call minutes left, in seconds (read-only; admins add minutes, calls use them). */
+  call_seconds_balance?: number;
 }
 
 /** A new user gets an email invite and sets their own password. */

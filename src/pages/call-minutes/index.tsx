@@ -1,162 +1,326 @@
-import { Coins } from "lucide-react";
-import { useState } from "react";
+import { Coins, Plus, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ListPager } from "@/components/list-pager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { useMyCallMinutes } from "@/hooks/use-call-minutes";
-import { useRole } from "@/context/role";
-import type { CallMinutesTransaction } from "@/types/call-minutes";
-import { CallMinutesDialog } from "@/pages/users/call-minutes-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAuth } from "@/context/auth";
+import { useCallBalances, useCallMinutesHistory, useMyCallMinutes } from "@/hooks/use-call-minutes";
+import { useUsers } from "@/hooks/use-users";
+import { minutesText, signedMinutesText } from "@/lib/call-minutes";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { AddMinutesDialog, type MinutesTarget } from "@/pages/users/call-minutes-dialog";
+import type { CallMinutesTransaction, CallMinutesTransactionType } from "@/types/call-minutes";
 
-const TYPE_LABELS: Record<CallMinutesTransaction["type"], string> = {
-  topup: "Top-up",
-  deduction: "Deduction",
+const TYPE_LABELS: Record<CallMinutesTransactionType, string> = {
+  topup: "Added",
+  deduction: "Call",
   adjustment: "Adjustment",
 };
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+function when(iso: string) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function formatSignedMinutes(minutes: number): string {
-  const totalSeconds = Math.round(Math.abs(minutes * 60));
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  const sign = minutes >= 0 ? '+' : '-';
-  return `${sign} ${mins} min : ${secs.toString().padStart(2, '0')} sec`;
-}
-
-function formatHoursMinutesSeconds(minutes: number): string {
-  const totalSeconds = Math.round(Math.abs(minutes * 60));
-  const hrs = Math.floor(totalSeconds / 3600);
-  const mins = Math.floor((totalSeconds % 3600) / 60);
-  const secs = totalSeconds % 60;
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-}
-
-/** Signed-in user's call-minutes balance + last 10 ledger rows. */
 export default function CallMinutesPage() {
-  const { data, isLoading } = useMyCallMinutes();
-  const { can } = useRole();
-  const [topUpOpen, setTopUpOpen] = useState(false);
+  const { user } = useAuth();
+  const isStaff = !!user?.is_staff;
+  const [adding, setAdding] = useState<MinutesTarget | null | undefined>(undefined);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Call minutes</h1>
-          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
-            Every logged call deducts minutes from your balance. Admins top balances up.
-          </p>
-        </div>
-        {can("minutes.top_up") && (
-          <Button variant="brand" onClick={() => setTopUpOpen(true)}>
-            <Coins /> Top up minutes
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Call minutes</h1>
+        {isStaff && (
+          <Button variant="brand" onClick={() => setAdding(null)}>
+            <Coins /> Add minutes
           </Button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_2fr]">
-        <Card className="gap-2 py-5">
-          <CardHeader>
-            <CardDescription className="text-sm text-neutral-500">
-              Current balance
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-10 w-24" />
-            ) : (
-              <>
-                <p className="text-4xl font-semibold tabular-nums">{data?.balance_minutes ?? 0}</p>
-                <p className="text-muted-foreground mt-1 text-xs">minutes available</p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+      {isStaff ? <Balances onAdd={setAdding} /> : <MyBalance />}
+      <History isStaff={isStaff} />
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Recent transactions</CardTitle>
-            <CardDescription>Your last {data?.recent_transactions.length ?? 10} ledger entries</CardDescription>
-          </CardHeader>
-          <CardContent className="px-0 pb-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-6">Type</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Balance after</TableHead>
-                  <TableHead>Note</TableHead>
-                  <TableHead className="pr-6">Date</TableHead>
+      <AddMinutesDialog
+        user={adding ?? null}
+        open={adding !== undefined}
+        onOpenChange={(o) => !o && setAdding(undefined)}
+      />
+    </div>
+  );
+}
+
+function MyBalance() {
+  const { data, isLoading } = useMyCallMinutes();
+  return (
+    <Card className="max-w-sm gap-2 py-5">
+      <CardHeader>
+        <CardDescription className="text-sm text-neutral-500">Balance</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <Skeleton className="h-9 w-32" />
+        ) : (
+          <p className="text-3xl font-semibold tabular-nums">{minutesText(data?.balance_seconds)}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Admin: every active user's balance, with an Add button per person. */
+function Balances({ onAdd }: { onAdd: (target: MinutesTarget) => void }) {
+  const [search, setSearch] = useState("");
+  const debounced = useDebouncedValue(search.trim(), 300);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  useEffect(() => setPage(1), [debounced]);
+  const { data, isLoading } = useCallBalances(page, pageSize, debounced);
+  const rows = data?.results ?? [];
+
+  return (
+    <div className="bg-card overflow-hidden rounded-lg border">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+        <h2 className="font-semibold">Balances</h2>
+        <div className="relative w-full max-w-xs">
+          <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
+          <Input placeholder="Search users…" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="pl-6">User</TableHead>
+              <TableHead>Balance</TableHead>
+              <TableHead>Last added</TableHead>
+              <TableHead className="pr-6 text-right" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading &&
+              Array.from({ length: 3 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={4} className="pl-6">
+                    <Skeleton className="h-5 w-full" />
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading &&
-                  Array.from({ length: 3 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={5} className="pl-6">
-                        <Skeleton className="h-5 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                {!isLoading && (data?.recent_transactions.length ?? 0) === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-muted-foreground py-8 pl-6 text-center">
-                      No transactions yet — log a call to see activity here.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {data?.recent_transactions.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="pl-6">
-                      <Badge
-                        variant={t.amount >= 0 ? "brand" : "secondary"}
-                        className="text-[11px] font-bold uppercase"
-                      >
-                        {TYPE_LABELS[t.type]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell
-                      className={
-                        t.amount_minutes >= 0
-                          ? "font-semibold text-emerald-600 dark:text-emerald-400"
-                          : "font-semibold text-destructive"
+              ))}
+            {!isLoading && rows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={4} className="text-muted-foreground py-10 text-center">
+                  No users.
+                </TableCell>
+              </TableRow>
+            )}
+            {rows.map((u) => {
+              const last = u.recent_topups[0];
+              return (
+                <TableRow key={u.id}>
+                  <TableCell className="pl-6">
+                    <p className="font-semibold">{u.name}</p>
+                    <p className="text-muted-foreground text-xs">{u.email}</p>
+                  </TableCell>
+                  <TableCell className="font-semibold tabular-nums">{minutesText(u.call_seconds_balance)}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {last ? (
+                      <>
+                        <span className="tabular-nums">{minutesText(last.amount)}</span>
+                        <span className="text-xs"> · {when(last.created_at)}</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell className="pr-6 text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        onAdd({ id: u.id, name: u.name, email: u.email, balanceSeconds: u.call_seconds_balance })
                       }
                     >
-                      {/* {t.amount_minutes >= 0 ? `+${t.amount_minutes}` : t.amount_minutes} */}
-                      {formatSignedMinutes(t.amount_minutes)}
-                    </TableCell>
-                    {/* <TableCell>{t.balance_after_minutes}</TableCell> */}
-                    <TableCell>{formatHoursMinutesSeconds(t.balance_after_minutes)}</TableCell>
-                    <TableCell className="text-muted-foreground max-w-48 truncate">
-                      {t.note || "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground pr-6 whitespace-nowrap">
-                      {formatDateTime(t.created_at)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-          </Table>
-        </CardContent>
-        </Card>
+                      <Plus /> Add
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
-
-      <CallMinutesDialog user={null} allowUserPick open={topUpOpen} onOpenChange={setTopUpOpen} />
+      <ListPager
+        page={page}
+        pageSize={pageSize}
+        count={data?.count ?? 0}
+        noun="users"
+        onPage={setPage}
+        onPageSize={(n) => {
+          setPageSize(n);
+          setPage(1);
+        }}
+      />
     </div>
+  );
+}
+
+/** Minutes added and used. Admins see everyone's and can pick one person (?user=). */
+function History({ isStaff }: { isStaff: boolean }) {
+  const [params, setParams] = useSearchParams();
+  const userFilter = isStaff ? params.get("user") ?? "all" : "all";
+  const [type, setType] = useState<"all" | CallMinutesTransactionType>("all");
+  const [search, setSearch] = useState("");
+  const debounced = useDebouncedValue(search.trim(), 300);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  useEffect(() => setPage(1), [debounced, type, userFilter]);
+
+  const users = useUsers(1, 100, "");
+  const { data, isLoading } = useCallMinutesHistory({
+    page,
+    page_size: pageSize,
+    type: type === "all" ? undefined : type,
+    user: userFilter === "all" ? undefined : Number(userFilter),
+    search: debounced || undefined,
+  });
+  const rows = data?.results ?? [];
+  const cols = isStaff ? 6 : 5;
+
+  function pickUser(v: string) {
+    const next = new URLSearchParams(params);
+    if (v === "all") next.delete("user");
+    else next.set("user", v);
+    setParams(next, { replace: true });
+  }
+
+  return (
+    <div className="bg-card overflow-hidden rounded-lg border">
+      <div className="flex flex-wrap items-center gap-2 border-b p-4">
+        <h2 className="mr-auto font-semibold">History</h2>
+        {isStaff && (
+          <>
+            <div className="relative w-full sm:w-52">
+              <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
+              <Input placeholder="Search…" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <Select value={userFilter} onValueChange={pickUser}>
+              <SelectTrigger className="w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Everyone</SelectItem>
+                {users.data?.results.map((u) => (
+                  <SelectItem key={u.id} value={String(u.id)}>
+                    {u.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        )}
+        <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
+          <SelectTrigger className="w-28">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="topup">Added</SelectItem>
+            <SelectItem value="deduction">Calls</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="pl-6">When</TableHead>
+              {isStaff && <TableHead>User</TableHead>}
+              <TableHead>Type</TableHead>
+              <TableHead>Minutes</TableHead>
+              <TableHead>Balance after</TableHead>
+              <TableHead className="pr-6">Details</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading &&
+              Array.from({ length: 3 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={cols} className="pl-6">
+                    <Skeleton className="h-5 w-full" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            {!isLoading && rows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={cols} className="text-muted-foreground py-10 text-center">
+                  No history.
+                </TableCell>
+              </TableRow>
+            )}
+            {rows.map((t) => (
+              <HistoryRow key={t.id} row={t} isStaff={isStaff} />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ListPager
+        page={page}
+        pageSize={pageSize}
+        count={data?.count ?? 0}
+        noun="history"
+        onPage={setPage}
+        onPageSize={(n) => {
+          setPageSize(n);
+          setPage(1);
+        }}
+      />
+    </div>
+  );
+}
+
+function HistoryRow({ row: t, isStaff }: { row: CallMinutesTransaction; isStaff: boolean }) {
+  return (
+    <TableRow>
+      <TableCell className="text-muted-foreground pl-6 whitespace-nowrap">{when(t.created_at)}</TableCell>
+      {isStaff && (
+        <TableCell>
+          <p className="font-medium">{t.user_name}</p>
+          <p className="text-muted-foreground text-xs">{t.user_email}</p>
+        </TableCell>
+      )}
+      <TableCell>
+        <Badge variant={t.amount >= 0 ? "brand" : "secondary"}>{TYPE_LABELS[t.type]}</Badge>
+      </TableCell>
+      <TableCell
+        className={
+          t.amount >= 0
+            ? "font-semibold whitespace-nowrap text-emerald-600 tabular-nums"
+            : "text-destructive font-semibold whitespace-nowrap tabular-nums"
+        }
+      >
+        {signedMinutesText(t.amount)}
+      </TableCell>
+      <TableCell className="whitespace-nowrap tabular-nums">{minutesText(t.balance_after)}</TableCell>
+      <TableCell className="text-muted-foreground max-w-72 pr-6">
+        {t.type === "deduction" ? (
+          t.lead_id ? (
+            <Link to={`/leads/${t.lead_id}`} className="text-foreground hover:text-brand font-medium">
+              {t.lead_name || `Lead #${t.lead_id}`}
+            </Link>
+          ) : (
+            "—"
+          )
+        ) : (
+          <span className="line-clamp-2">
+            {[t.note, t.created_by_name && `by ${t.created_by_name}`].filter(Boolean).join(" · ") || "—"}
+          </span>
+        )}
+      </TableCell>
+    </TableRow>
   );
 }
