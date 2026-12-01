@@ -55,7 +55,7 @@ export default function App() {
 
           {/* Institute modules (live backend) */}
           <Route path="/students" element={<RequireCaps caps="students.view"><StudentsPage /></RequireCaps>} />
-          <Route path="/branches" element={<BranchesPage />} />
+          <Route path="/branches" element={<RequireCaps caps="branches.view"><BranchesPage /></RequireCaps>} />
 
           {/* Planned lead-ops modules — navigation ready, pages pending */}
           <Route path="/follow-ups" element={<RequireCaps caps="followups.view"><FollowUpsPage /></RequireCaps>} />
@@ -65,16 +65,16 @@ export default function App() {
           <Route path="/invoices" element={<RequireCaps caps="invoices.view"><InvoicesPage /></RequireCaps>} />
           <Route path="/dues" element={<RequireCaps caps="reports.view"><DuesPage /></RequireCaps>} />
           <Route path="/batch-profit" element={<RequireCaps caps="reports.view"><BatchProfitPage /></RequireCaps>} />
-          <Route path="/counselor-report" element={<RequireCaps caps="enrollment.view"><AgentsPage /></RequireCaps>} />
+          <Route path="/counselor-report" element={<RequireCaps caps={["enrollment.view", "enrollment.manage"]}><AgentsPage /></RequireCaps>} />
           <Route path="/counselorreport" element={<Navigate to="/counselor-report" replace />} />
           <Route path="/agents" element={<Navigate to="/counselor-report" replace />} />
-          <Route path="/enquiries" element={<RequireCaps caps="leads.view"><EnquiriesReportPage /></RequireCaps>} />
+          <Route path="/enquiries" element={<RequireCaps caps={["reports.view", "leads.view"]}><EnquiriesReportPage /></RequireCaps>} />
           <Route path="/teams" element={<RequireCaps caps="teams.view"><TeamsPage /></RequireCaps>} />
           <Route path="/reports" element={<RequireCaps caps={["reports.view", "leads.view"]}><ReportsPage /></RequireCaps>} />
           <Route path="/settings" element={<SettingsPage />} />
 
           {/* Existing API-wired modules */}
-          <Route path="/courses" element={<CoursesPage />} />
+          <Route path="/courses" element={<RequireCaps caps="courses.view"><CoursesPage /></RequireCaps>} />
           <Route path="/batches" element={<BatchesPage defaultTab="course-batches" />} />
           <Route path="/batches/shifts" element={<BatchesPage defaultTab="slots" />} />
           <Route path="/batches/slots" element={<Navigate to="/batches/shifts" replace />} />
@@ -85,7 +85,7 @@ export default function App() {
           <Route path="/roles" element={<RequireCaps caps="roles.view"><RolesPage /></RequireCaps>} />
           <Route path="/calls" element={<RequireCaps caps="calls.view"><CallsPage /></RequireCaps>} />
           <Route path="/online-counseling" element={<RequireCaps caps="leads.view"><OnlineCounselingPage /></RequireCaps>} />
-          <Route path="/call-minutes" element={<CallMinutesPage />} />
+          <Route path="/call-minutes" element={<RequireCaps caps="minutes.view"><CallMinutesPage /></RequireCaps>} />
           <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

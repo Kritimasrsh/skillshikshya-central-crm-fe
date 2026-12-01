@@ -75,7 +75,7 @@ const navGroups: NavGroup[] = [
   {
     label: "Students",
     items: [
-      { to: "/enrollments", label: "Enrollments", icon: GraduationCap, cap: ["enrollment.manage", "enrollment.view"] },
+      { to: "/enrollments", label: "Enrollments", icon: GraduationCap, cap: "enrollment.view" },
       { to: "/students", label: "Students", icon: GraduationCap, cap: "students.view" },
       { to: "/batches", label: "Batches", icon: Layers },
       { to: "/teams", label: "Teams licences", icon: Laptop, cap: "teams.view" },
@@ -94,16 +94,16 @@ const navGroups: NavGroup[] = [
     label: "Reports",
     items: [
       { to: "/reports", label: "Reports", icon: TrendingUp, cap: ["reports.view", "leads.view"] },
-      { to: "/counselor-report", label: "Counselor report", icon: Handshake, cap: "enrollment.view" },
+      { to: "/counselor-report", label: "Counselor report", icon: Handshake, cap: ["enrollment.view", "enrollment.manage"] },
       { to: "/enquiries", label: "Enquiries", icon: Funnel, cap: ["reports.view", "leads.view"] },
-      { to: "/call-minutes", label: "Call minutes", icon: Timer },
+      { to: "/call-minutes", label: "Call minutes", icon: Timer, cap: "minutes.view" },
     ],
   },
   {
     label: "Setup",
     items: [
-      { to: "/courses", label: "Courses", icon: BookOpen },
-      { to: "/branches", label: "Branches", icon: Building2 },
+      { to: "/courses", label: "Courses", icon: BookOpen, cap: "courses.view" },
+      { to: "/branches", label: "Branches", icon: Building2, cap: "branches.view" },
       { to: "/users", label: "Users", icon: Users, cap: "users.manage" },
       { to: "/roles", label: "Roles & permissions", icon: ShieldCheck, cap: "users.manage", staffOnly: true },
       { to: "/settings", label: "Settings", icon: Settings, cap: "settings.view", staffOnly: true },
