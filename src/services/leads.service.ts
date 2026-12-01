@@ -56,6 +56,8 @@ export interface LeadListParams {
   primary_course?: number;
   /** true: only valid Nepal mobile numbers; false: only the others. */
   valid_phone?: boolean;
+  /** false: the New tab (nobody has answered yet); true: the Responded tab. */
+  responded?: boolean;
   is_converted?: boolean;
   is_archived?: boolean;
   include_archived?: boolean;

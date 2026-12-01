@@ -294,6 +294,10 @@ export interface LeadListItem {
   nextFollowUpAt?: string;
   createdAt: string;
   isArchived: boolean;
+  respondedAt?: string;
+  lastCallAt?: string;
+  lastCallOutcome?: string;
+  callsCount?: number;
 
   /** Numeric backend id when from the API. */
   apiId?: number;
