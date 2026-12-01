@@ -1,336 +1,182 @@
-import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Coins } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import { Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { useAddCallMinutes, useCallMinutesTransactions, formatMinutesLabel } from "@/hooks/use-call-minutes";
+import { useAddCallMinutes } from "@/hooks/use-call-minutes";
 import { useUsers } from "@/hooks/use-users";
+import { minutesText } from "@/lib/call-minutes";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import type { CallMinutesTransactionType } from "@/types/call-minutes";
-import type { User } from "@/types";
+import { cn } from "@/lib/utils";
 
-const PAGE_SIZE = 10;
+const QUICK_MINUTES = [30, 60, 100, 300, 500];
 
-const TYPE_LABELS: Record<CallMinutesTransactionType, string> = {
-  topup: "Top-up",
-  deduction: "Deduction",
-  adjustment: "Adjustment",
-};
-
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+/** Who gets the minutes, with the balance they have now (seconds). */
+export interface MinutesTarget {
+  id: number;
+  name: string;
+  email: string;
+  balanceSeconds: number;
 }
 
 /**
- * Admin dialog: view a user's call-minutes balance + ledger and top it up.
- * Backend: /api/users/{id}/call-minutes/* (admin only).
- *
- * With `allowUserPick` and no preset `user`, a user search combobox is shown
- * first so admins can top up anyone (e.g. from the global call-minutes page).
+ * Admin: add call minutes to one user. With no `user`, the dialog starts with
+ * a user search.
  */
-export function CallMinutesDialog({
+export function AddMinutesDialog({
   user,
   open,
   onOpenChange,
-  allowUserPick = false,
 }: {
-  user: User | null;
+  user: MinutesTarget | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Show a user picker when no preset `user` is passed (admin global flow). */
-  allowUserPick?: boolean;
 }) {
-  const [page, setPage] = useState(1);
-  const [typeFilter, setTypeFilter] = useState<CallMinutesTransactionType | "all">("all");
+  const [picked, setPicked] = useState<MinutesTarget | null>(null);
+  const [search, setSearch] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [userSearch, setUserSearch] = useState("");
-  const [pickedUserId, setPickedUserId] = useState("");
+  const add = useAddCallMinutes();
 
-  const needsPick = allowUserPick && user == null;
-  const debouncedUserSearch = useDebouncedValue(userSearch, 300);
-  const usersQ = useUsers(1, 20, needsPick ? debouncedUserSearch : "");
+  const needsPick = user == null;
+  const debounced = useDebouncedValue(search, 300);
+  const usersQ = useUsers(1, 20, needsPick && open ? debounced : "");
+  const people = usersQ.data?.results ?? [];
 
-  // Effective target: the preset user, or the one chosen via the picker.
-  const target = useMemo(() => {
-    if (user) return user;
-    if (!needsPick) return null;
-    return usersQ.data?.results.find((u) => String(u.id) === pickedUserId) ?? null;
-  }, [user, needsPick, usersQ.data, pickedUserId]);
+  const target = user ?? picked;
+  const minutes = Number.parseInt(amount, 10);
+  const valid = target != null && Number.isFinite(minutes) && minutes > 0 && String(minutes) === amount.trim();
 
-  const ledger = useCallMinutesTransactions(
-    open && target ? target.id : null,
-    page,
-    typeFilter === "all" ? undefined : typeFilter,
-  );
-  const addMinutes = useAddCallMinutes();
-  const qc = useQueryClient();
-
-  function resetForm() {
-    setAmount("");
-    setNote("");
+  function close(next: boolean) {
+    if (!next) {
+      setPicked(null);
+      setSearch("");
+      setAmount("");
+      setNote("");
+    }
+    onOpenChange(next);
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!target) return;
-    const parsed = Number.parseInt(amount, 10);
-    if (!Number.isFinite(parsed) || parsed <= 0) return;
-    addMinutes.mutate(
-      { userId: target.id, payload: { amount: parsed, note: note.trim() || undefined } },
-      {
-        onSuccess: (data) => {
-          const label = data.detail || `Added ${formatMinutesLabel(data.transaction.amount_minutes)}`;
-          toast.success(label, {
-            description: `Balance: ${formatMinutesLabel(data.transaction.balance_after_minutes)}`,
-          });
-          void qc.invalidateQueries({ queryKey: ["users"] });
-          void qc.invalidateQueries({ queryKey: ["call-minutes"] });
-          resetForm();
-        },
-      },
+    if (!valid || !target) return;
+    add.mutate(
+      { userId: target.id, name: target.name, payload: { amount: minutes, note: note.trim() || undefined } },
+      { onSuccess: () => close(false) },
     );
   }
 
-  const rows = ledger.data?.results ?? [];
-  const totalPages = ledger.data ? Math.max(1, Math.ceil(ledger.data.count / PAGE_SIZE)) : 1;
-
-  // Balance shown from the user serializer; stays fresh because top-ups
-  // invalidate the ["users"] query (the parent re-renders with new data).
-  const balance = target?.call_minutes_balance;
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) {
-          setPage(1);
-          setTypeFilter("all");
-          resetForm();
-          setUserSearch("");
-          setPickedUserId("");
-        }
-        onOpenChange(o);
-      }}
-    >
-      <DialogContent className="max-w-2xl">
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Coins className="text-brand size-5" /> Call minutes{target ? ` — ${target.name}` : ""}
+            <Coins className="text-brand size-5" /> Add call minutes
           </DialogTitle>
-          <DialogDescription>
-            {target
-              ? `Top up minutes for ${target.email}. Minutes are deducted automatically as counselors log calls.`
-              : "Pick a user to view their balance and top it up."}
-          </DialogDescription>
         </DialogHeader>
 
-        {needsPick && (
-          <div className="grid gap-2">
-            <Label required>User</Label>
-            <Combobox
-              value={pickedUserId}
-              onChange={setPickedUserId}
-              onSearchChange={setUserSearch}
-              options={(usersQ.data?.results ?? []).map((u) => ({
-                value: String(u.id),
-                label: [u.name, u.email].filter(Boolean).join(" · "),
-              }))}
-              loading={usersQ.isFetching && !!userSearch}
-              placeholder="Search users by name or email…"
-              searchPlaceholder="Type to search…"
-              emptyText="No users match."
-            />
-          </div>
-        )}
+        <form onSubmit={submit} className="space-y-4">
+          {needsPick ? (
+            <div className="space-y-1.5">
+              <Label required>User</Label>
+              <Combobox
+                value={picked ? String(picked.id) : ""}
+                onChange={(id) => {
+                  const u = people.find((p) => String(p.id) === id);
+                  setPicked(
+                    u ? { id: u.id, name: u.name, email: u.email, balanceSeconds: u.call_seconds_balance ?? 0 } : null,
+                  );
+                }}
+                onSearchChange={setSearch}
+                options={people.map((u) => ({ value: String(u.id), label: `${u.name} · ${u.email}` }))}
+                selectedLabel={picked ? `${picked.name} · ${picked.email}` : undefined}
+                loading={usersQ.isFetching}
+                placeholder="Select user"
+                searchPlaceholder="Search name or email…"
+                emptyText="No users found."
+              />
+            </div>
+          ) : (
+            <div className="leading-tight">
+              <p className="font-semibold">{user.name}</p>
+              <p className="text-muted-foreground text-sm">{user.email}</p>
+            </div>
+          )}
 
-        <div className="flex items-center justify-between rounded-xl border px-4 py-3">
-          <div>
-            <p className="text-xs font-medium text-neutral-500">
-              Current balance
-            </p>
-            {ledger.isFetching && balance == null ? (
-              <Skeleton className="mt-1 h-7 w-14" />
-            ) : (
-              <p className="text-2xl font-semibold tabular-nums">{balance ?? "—"} min</p>
-            )}
+          <div className="flex items-center justify-between rounded-xl border px-4 py-3">
+            <span className="text-muted-foreground text-sm">Current balance</span>
+            <span className="font-semibold tabular-nums">{target ? minutesText(target.balanceSeconds) : "—"}</span>
           </div>
-        </div>
 
-        <form onSubmit={handleSubmit} className="flex items-end gap-3">
-          <div className="w-32 space-y-1.5">
-            <Label htmlFor="cm-amount" required>Amount</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="add-minutes" required>
+              Minutes
+            </Label>
             <Input
-              id="cm-amount"
+              id="add-minutes"
               type="number"
+              inputMode="numeric"
               min={1}
               step={1}
               placeholder="100"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              required
+              autoFocus={!needsPick}
             />
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {QUICK_MINUTES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setAmount(String(m))}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium tabular-nums transition-colors",
+                    amount === String(m)
+                      ? "border-brand bg-brand/10 text-brand"
+                      : "hover:bg-muted text-neutral-600",
+                  )}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex-1 space-y-1.5">
-            <Label htmlFor="cm-note">Note</Label>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="add-minutes-note">Note</Label>
             <Input
-              id="cm-note"
-              placeholder="August quota"
+              id="add-minutes-note"
+              placeholder="December quota"
+              maxLength={255}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
-          <Button loading={addMinutes.isPending} type="submit" variant="brand" disabled={!target || addMinutes.isPending}>
-            Add minutes
-          </Button>
-        </form>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-neutral-500">
-              Transaction history
-            </p>
-            <Select
-              value={typeFilter}
-              onValueChange={(v) => {
-                setTypeFilter(v as CallMinutesTransactionType | "all");
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-8 w-36 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All types</SelectItem>
-                <SelectItem value="topup">Top-ups</SelectItem>
-                <SelectItem value="deduction">Deductions</SelectItem>
-                <SelectItem value="adjustment">Adjustments</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="bg-background overflow-hidden rounded-xl border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Balance after</TableHead>
-                  <TableHead>Note</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {ledger.isLoading &&
-                  Array.from({ length: 3 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={5}>
-                        <Skeleton className="h-5 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                {!ledger.isLoading && rows.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-muted-foreground py-6 text-center">
-                      No transactions yet.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {rows.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell>
-                      <Badge
-                        variant={t.amount >= 0 ? "brand" : "secondary"}
-                        className="text-[11px] font-bold uppercase"
-                      >
-                        {TYPE_LABELS[t.type]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell
-                      className={
-                        t.amount >= 0
-                          ? "font-semibold text-emerald-600 dark:text-emerald-400"
-                          : "font-semibold text-destructive"
-                      }
-                    >
-                      {t.amount >= 0 ? `+${t.amount}` : t.amount}
-                    </TableCell>
-                    <TableCell>{t.balance_after}</TableCell>
-                    <TableCell className="text-muted-foreground max-w-40 truncate">
-                      {t.note || t.created_by_name || "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground whitespace-nowrap">
-                      {formatDateTime(t.created_at)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-end gap-2">
-              <span className="text-muted-foreground text-xs">
-                Page {page} of {totalPages}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <ChevronLeft />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                <ChevronRight />
-              </Button>
+          {valid && target && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">New balance</span>
+              <span className="font-semibold tabular-nums">{minutesText(target.balanceSeconds + minutes * 60)}</span>
             </div>
           )}
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => close(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="brand" loading={add.isPending} disabled={!valid || add.isPending}>
+              Add minutes
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

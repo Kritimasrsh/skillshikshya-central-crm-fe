@@ -13,16 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useBranches } from "@/hooks/use-branches";
 import { useGroups } from "@/hooks/use-groups";
+import { MultiCombobox } from "@/components/ui/multi-combobox";
 import { useRegisterUser, useUpdateUser } from "@/hooks/use-users";
 import { useAuth } from "@/context/auth";
 import { useBranchScope } from "@/context/branch-scope";
@@ -46,7 +40,7 @@ interface FormState {
   email: string;
   phone: string;
   designation: string;
-  group: string; // single group id as string, "" = none (sent as groups: [])
+  groups: string[]; // role (group) ids; a user can have several
   branch: string; // single branch id as string, "" = unassigned
   daily_call_target_min: string;
   monthly_enrollment_target: string;
@@ -71,7 +65,7 @@ const emptyForm: FormState = {
   email: "",
   phone: "",
   designation: "",
-  group: "",
+  groups: [],
   branch: "",
   daily_call_target_min: "",
   monthly_enrollment_target: "",
@@ -97,7 +91,7 @@ function toForm(user: User): FormState {
     email: user.email,
     phone: user.phone ?? "",
     designation: user.designation ?? "",
-    group: user.groups?.[0] != null ? String(user.groups[0]) : "",
+    groups: (user.groups ?? []).map(String),
     branch: user.branch != null ? String(user.branch) : "",
     daily_call_target_min:
       user.daily_call_target_min != null ? String(user.daily_call_target_min) : "",
@@ -204,8 +198,7 @@ export function UserFormDialog({
       // select is hidden, so sending groups here would wipe existing membership.
       const staffOnly = currentUser?.is_staff
         ? {
-            // groups is M2M; a single-select maps to one-element (or empty) array.
-            groups: form.group ? [Number(form.group)] : [],
+            groups: form.groups.map(Number),
             is_active: form.is_active,
             branch: form.branch ? Number(form.branch) : null,
             ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
@@ -229,7 +222,7 @@ export function UserFormDialog({
         email: form.email,
         ...buildCommon(),
         ...(isStaff
-          ? { branch: form.branch ? Number(form.branch) : null, groups: form.group ? [Number(form.group)] : [] }
+          ? { branch: form.branch ? Number(form.branch) : null, groups: form.groups.map(Number) }
           : {}),
         ...(canSetAdmin ? { is_admin: form.is_admin } : {}),
       };
@@ -284,23 +277,16 @@ export function UserFormDialog({
             </div>
             {currentUser?.is_staff && (
               <div className="space-y-2">
-                <Label>Role</Label>
-                <Select
-                  value={form.group || "none"}
-                  onValueChange={(v) => set("group", v === "none" ? "" : v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="No role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No role</SelectItem>
-                    {groups.data?.results.map((g) => (
-                      <SelectItem key={g.id} value={String(g.id)}>
-                        {g.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>Roles</Label>
+                <MultiCombobox
+                  values={form.groups}
+                  onChange={(v) => set("groups", v)}
+                  options={(groups.data?.results ?? []).map((g) => ({ value: String(g.id), label: g.name }))}
+                  loading={groups.isLoading}
+                  placeholder="No role"
+                  searchPlaceholder="Search roles…"
+                  emptyText="No roles found."
+                />
               </div>
             )}
             {isStaff && (

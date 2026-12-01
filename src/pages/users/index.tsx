@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Download, MoreHorizontal, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,9 +34,10 @@ import { useAuth } from "@/context/auth";
 import { useGroups } from "@/hooks/use-groups";
 import { useDeleteUser, useUsers } from "@/hooks/use-users";
 import { apiErrorMessage } from "@/lib/api";
+import { minutesText } from "@/lib/call-minutes";
 import { usersService } from "@/services/users.service";
 import type { User } from "@/types";
-import { CallMinutesDialog } from "./call-minutes-dialog";
+import { AddMinutesDialog } from "./call-minutes-dialog";
 import { UserFormDialog } from "./user-form-dialog";
 
 const PAGE_SIZE = 20;
@@ -60,6 +62,7 @@ export default function UsersPage() {
   const [editing, setEditing] = useState<User | null>(null);
   const [deleting, setDeleting] = useState<User | null>(null);
   const [minutesUser, setMinutesUser] = useState<User | null>(null);
+  const navigate = useNavigate();
 
   // Debounce the search box, then let the backend do the filtering (?search=).
   useEffect(() => {
@@ -186,14 +189,14 @@ export default function UsersPage() {
                 </TableCell>
                 <TableCell className="text-muted-foreground">{u.designation || "—"}</TableCell>
                 <TableCell>
-                  {u.is_staff || u.is_superuser || u.groups?.[0] != null ? (
+                  {u.is_staff || u.is_superuser || (u.groups?.length ?? 0) > 0 ? (
                     <div className="flex flex-wrap gap-1">
                       {(u.is_staff || u.is_superuser) && <Badge variant="brand">Admin</Badge>}
-                      {u.groups?.[0] != null && (
-                        <Badge variant="secondary">
-                          {groupName.get(u.groups[0]) ?? `Role #${u.groups[0]}`}
+                      {u.groups?.map((g) => (
+                        <Badge key={g} variant="secondary">
+                          {groupName.get(g) ?? `Role #${g}`}
                         </Badge>
-                      )}
+                      ))}
                     </div>
                   ) : (
                     "—"
@@ -213,13 +216,15 @@ export default function UsersPage() {
                   {isStaff ? (
                     <button
                       type="button"
-                      className="hover:text-brand font-semibold"
+                      className="hover:text-brand font-semibold whitespace-nowrap tabular-nums"
                       onClick={() => setMinutesUser(u)}
                     >
-                      {u.call_minutes_balance ?? "—"}
+                      {minutesText(u.call_seconds_balance)}
                     </button>
                   ) : (
-                    <span className="text-muted-foreground">{u.call_minutes_balance ?? "—"}</span>
+                    <span className="text-muted-foreground whitespace-nowrap tabular-nums">
+                      {minutesText(u.call_seconds_balance)}
+                    </span>
                   )}
                 </TableCell>
                 <TableCell>
@@ -258,8 +263,11 @@ export default function UsersPage() {
                           <DropdownMenuItem onSelect={() => void resendInvite(u)}>Resend invite</DropdownMenuItem>
                         )}
                         {isStaff && (
-                          <DropdownMenuItem onSelect={() => setMinutesUser(u)}>
-                            Call minutes
+                          <DropdownMenuItem onSelect={() => setMinutesUser(u)}>Add call minutes</DropdownMenuItem>
+                        )}
+                        {isStaff && (
+                          <DropdownMenuItem onSelect={() => navigate(`/call-minutes?user=${u.id}`)}>
+                            Call minutes history
                           </DropdownMenuItem>
                         )}
                         {isStaff && u.id !== currentUser?.id && (
@@ -305,7 +313,18 @@ export default function UsersPage() {
 
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editing} />
 
-      <CallMinutesDialog user={minutesUser} open={minutesUser != null} onOpenChange={(o) => !o && setMinutesUser(null)} />
+      <AddMinutesDialog
+        user={
+          minutesUser && {
+            id: minutesUser.id,
+            name: minutesUser.name,
+            email: minutesUser.email,
+            balanceSeconds: minutesUser.call_seconds_balance ?? 0,
+          }
+        }
+        open={minutesUser != null}
+        onOpenChange={(o) => !o && setMinutesUser(null)}
+      />
 
       <AlertDialog open={deleting != null} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>

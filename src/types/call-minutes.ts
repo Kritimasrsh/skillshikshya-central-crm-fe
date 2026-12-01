@@ -1,28 +1,33 @@
-/**
- * Call minutes ledger — see src/docs/be-mds/account_app_apis_guide.md §Call Minutes
- * and lead_app_calls_api_guide.md §Call Minutes Deduction.
- */
+/** Call minutes: balances are kept in seconds; admins add minutes, each logged call takes its length. */
 
 export type CallMinutesTransactionType = "topup" | "deduction" | "adjustment";
 
-/** One immutable row in a user's call-minutes ledger. */
+/** One row of call minutes history. */
 export interface CallMinutesTransaction {
   id: number;
-  /** Positive for top-ups/adjustments, negative for deductions. */
+  user: number;
+  user_name: string;
+  user_email: string;
+  /** Seconds: positive when added, negative for a call. */
   amount: number;
   amount_minutes: number;
   type: CallMinutesTransactionType;
+  /** Seconds left after this row. */
   balance_after: number;
   balance_after_minutes: number;
-  /** Related LeadCall id (deductions only). */
+  /** The logged call (calls only) and the lead it was with. */
   call: number | null;
+  lead_id: number | null;
+  lead_name: string | null;
   note: string;
-  /** Present on top-ups — the admin who performed the top-up. */
+  /** Who added the minutes (top-ups only). */
+  created_by: number | null;
   created_by_name?: string;
   created_at: string;
 }
 
 export interface AddCallMinutesPayload {
+  /** Whole minutes. */
   amount: number;
   note?: string;
 }
@@ -30,21 +35,32 @@ export interface AddCallMinutesPayload {
 export interface AddCallMinutesResponse {
   detail: string;
   user: { id: number; email: string };
-  balance: number;
+  balance_minutes: number;
+  balance_seconds: number;
   transaction: CallMinutesTransaction;
 }
 
-export interface CallMinutesTransactionsParams {
+export interface CallMinutesHistoryParams {
   page?: number;
   page_size?: number;
   type?: CallMinutesTransactionType;
-  created_at__gte?: string;
-  created_at__lte?: string;
+  /** Staff only: one person's history. */
+  user?: number;
+  search?: string;
 }
 
-/** GET /users/me/call-minutes/ — own balance + last 10 transactions. */
+/** GET /users/me/call-minutes/ — own balance + last 10 rows. */
 export interface MyCallMinutes {
-  balance: number;
+  balance_seconds: number;
   balance_minutes: number;
   recent_transactions: CallMinutesTransaction[];
+}
+
+/** GET /call-balance/ (staff) — every active user's balance. */
+export interface UserCallBalance {
+  id: number;
+  name: string;
+  email: string;
+  call_seconds_balance: number;
+  recent_topups: CallMinutesTransaction[];
 }
