@@ -114,12 +114,41 @@ const EMPTY: FormState = {
   cd_institution: "",
 };
 
-function Field({ label, required, helper, children }: { label: string; required?: boolean; helper?: string; children: React.ReactNode }) {
+/**
+ * One labelled form field.
+ *
+ * Almost everything on a lead may be left empty, so the label says "Optional"
+ * unless the field is `required` or carries its own `tag` (the name / username
+ * / phone trio, where one of the three is needed).
+ */
+function Field({
+  label,
+  required,
+  tag,
+  optional = true,
+  helper,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  /** Replaces the "Optional" tag — e.g. "One of these three". */
+  tag?: string;
+  /** false hides the tag for a field that is neither required nor plainly optional. */
+  optional?: boolean;
+  helper?: string;
+  children: React.ReactNode;
+}) {
+  const note = required ? null : (tag ?? (optional ? "Optional" : null));
   return (
     <div className="grid gap-1.5">
-      <Label>
+      <Label className="gap-1.5">
         {label}
         {required && <span className="text-destructive ml-0.5">*</span>}
+        {note && (
+          <span className="text-muted-foreground text-[11px] font-normal tracking-normal">
+            {note}
+          </span>
+        )}
       </Label>
       {children}
       {helper && <p className="text-muted-foreground text-xs">{helper}</p>}
@@ -676,7 +705,11 @@ export default function LeadFormPage() {
             onCheckedChange={(on) => set("visited_office", on)}
           />
         </div>
-        <Field label="Full name">
+        <p className="text-muted-foreground -mb-1 text-xs sm:col-span-2">
+          Give at least one of full name, username or phone. Everything marked{" "}
+          <span className="font-medium">Optional</span> can be left empty.
+        </p>
+        <Field label="Full name" tag="One of these three">
           <Input
             value={form.full_name}
             aria-invalid={showMissing}
@@ -684,7 +717,7 @@ export default function LeadFormPage() {
             placeholder="Full name"
           />
         </Field>
-        <Field label="Username">
+        <Field label="Username" tag="One of these three">
           <Input
             value={form.username}
             aria-invalid={showMissing}
@@ -694,7 +727,7 @@ export default function LeadFormPage() {
             spellCheck={false}
           />
         </Field>
-        <Field label="Primary phone">
+        <Field label="Primary phone" tag="One of these three">
           <Input
             value={form.phone}
             aria-invalid={showMissing || phoneInvalid}
@@ -753,7 +786,7 @@ export default function LeadFormPage() {
         <div className="sm:col-span-2">
           <Field
             label="Other courses of interest"
-            helper="Optional — additional courses the lead is considering."
+            helper="Other courses the lead is considering."
           >
             <MultiCombobox
               values={form.additional_courses}
@@ -975,7 +1008,9 @@ export default function LeadFormPage() {
         </div>
       </Section>
       <Section title="General notes" summary={form.notes.trim()} single {...section("notes")}>
-        <Textarea rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Short summary note" />
+        <Field label="Notes">
+          <Textarea rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Short summary note" />
+        </Field>
       </Section>
 
 

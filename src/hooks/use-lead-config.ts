@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
+import type { ReassignPayload } from "@/services/lead-config.service";
 import {
   campaignsService,
   institutionsService,
@@ -145,6 +146,20 @@ export const sourceHooks = makeCrudHooks<ApiLeadSource, Omit<ApiLeadSource, "id"
   "lead-sources",
   "Source",
 );
+/** Move a source's leads onto other sources, so the source can be deleted. */
+export function useReassignSource() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: ReassignPayload }) =>
+      leadSourcesService.reassign(id, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["lead-sources"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not move those leads")),
+  });
+}
+
 export const campaignHooks = makeCrudHooks<ApiCampaign, Omit<ApiCampaign, "id" | "source_name">>(
   campaignsService,
   "campaigns",

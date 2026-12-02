@@ -45,8 +45,10 @@ import {
   useLearningModes,
 } from "@/hooks/use-lead-config";
 import { cn } from "@/lib/utils";
+import type { ApiLeadSource } from "@/types/leads-api";
 import { EmailSettingsPanel } from "./email-settings";
 import { OrbitChatSettingsPanel } from "./orbitchat-settings";
+import { SourceDeleteDialog } from "./source-delete-dialog";
 import { OrganisationSettingsPanel } from "./organisation-settings";
 import { StorageSettingsPanel } from "./storage-settings";
 import { TidyCalSettingsPanel } from "./tidycal-settings";
@@ -252,7 +254,13 @@ function EditorDialog({
         <div className="grid gap-4 py-2">
           {cfg.fields.map((f) => (
             <div key={f.key} className="grid gap-2">
-              <Label required={f.required}>{f.label}</Label>
+              <Label required={f.required}>
+                {f.label}
+                {/* Only a couple of these fields must be filled, so say which may be skipped. */}
+                {!f.required && f.type !== "bool" && (
+                  <span className="text-muted-foreground text-[11px] font-normal">Optional</span>
+                )}
+              </Label>
               {f.type === "bool" ? (
                 <Switch
                   checked={Boolean(values[f.key])}
@@ -550,7 +558,17 @@ export default function SettingsPage() {
         />
       )}
 
-      <AlertDialog open={deleting != null} onOpenChange={(o) => !o && setDeleting(null)}>
+      {/* Lead sources can be held by leads, so deleting one offers to move them first. */}
+      <SourceDeleteDialog
+        source={section === "sources" && deleting ? (deleting as unknown as ApiLeadSource) : null}
+        sources={(sourcesQ.data?.results ?? []) as ApiLeadSource[]}
+        onClose={() => setDeleting(null)}
+      />
+
+      <AlertDialog
+        open={deleting != null && section !== "sources"}
+        onOpenChange={(o) => !o && setDeleting(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete "{deleting?.name}"?</AlertDialogTitle>
