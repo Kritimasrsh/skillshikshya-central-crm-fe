@@ -55,14 +55,11 @@ export interface LeadFilterOptions {
   priorities: FilterOption[];
 }
 
+// Students (a confirmed enrollment) are on the Students page, not in the lead
+// tabs, so only the enrollments a lead can still have are offered.
 const ENROLLMENT_STATUSES: FilterOption[] = [
   { value: "pending", label: "Pending" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "active", label: "Active" },
-  { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
-  { value: "dropped_out", label: "Dropped out" },
-  { value: "transferred", label: "Transferred" },
 ];
 
 interface Props {

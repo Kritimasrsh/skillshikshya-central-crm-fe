@@ -96,7 +96,7 @@ export function useLeadSummary(enabled = true) {
   });
 }
 
-/** responded: false for the New tab, true for Responded, undefined for every lead. */
+/** responded: false for the New tab, true for Responded (students are in neither), undefined for every lead. */
 export function useLeadsList(
   filters: LeadFilterState,
   page: number,
