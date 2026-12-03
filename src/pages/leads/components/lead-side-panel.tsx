@@ -8,6 +8,7 @@ import {
   Phone,
   PhoneCall,
   UserPlus,
+  Wallet,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -23,10 +24,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRole } from "@/context/role";
 import { useCompleteFollowup } from "@/hooks/use-followups";
-import { useLead } from "@/hooks/use-leads";
+import { useLead, useLeadEnrollments } from "@/hooks/use-leads";
 import {
   formatDate,
   formatDue,
+  formatNPR,
   formatPhone,
   initialsOf,
   isOverdue,
@@ -49,6 +51,38 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function Heading({ children }: { children: React.ReactNode }) {
   return <h3 className="font-headline mb-2 text-sm font-semibold">{children}</h3>;
+}
+
+/** A student's money across their open enrollments: what to receive, paid and left. */
+function MoneyStrip({ leadId }: { leadId: number }) {
+  const { enrollments, isLoading } = useLeadEnrollments(leadId);
+  if (isLoading) return <Skeleton className="h-16 w-full rounded-lg" />;
+  const open = enrollments.filter((e) => e.status !== "cancelled" && e.status !== "pending");
+  if (open.length === 0) return null;
+  const n = (v?: string | null) => Number(v ?? 0);
+  const total = open.reduce(
+    (t, e) => t + n(e.agreed_amount) + n(e.extra_charges_total) - n(e.discounts_total) - n(e.write_offs_total),
+    0,
+  );
+  const paid = open.reduce((t, e) => t + n(e.total_paid) - n(e.refunds_total), 0);
+  const balance = open.reduce((t, e) => t + n(e.remaining_amount), 0);
+  const tiles = [
+    { label: "Total", value: total },
+    { label: "Paid", value: paid },
+    { label: "Balance", value: balance, tone: balance > 0 ? "text-destructive" : undefined },
+  ];
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {tiles.map((t) => (
+        <div key={t.label} className="bg-surface-container-low rounded-lg border px-3 py-2">
+          <p className="text-muted-foreground text-xs">{t.label}</p>
+          <p className={cn("text-sm font-semibold tabular-nums", t.tone)}>
+            {formatNPR(Math.round(t.value * 100) / 100)}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -171,7 +205,20 @@ export function LeadSidePanel({
                     </Button>
                   </>
                 )}
+                {lead.isConverted
+                  ? can("payment.record") && (
+                      <Button variant="brand" className="col-span-2" onClick={() => onAction("payment", lead.id)}>
+                        <Wallet /> Record payment
+                      </Button>
+                    )
+                  : (can("enrollment.create") || can("enrollment.manage")) && (
+                      <Button variant="brand" className="col-span-2" onClick={() => onAction("convert", lead.id)}>
+                        <GraduationCap /> Convert to student
+                      </Button>
+                    )}
               </div>
+
+              {lead.isConverted && lead.apiId != null && can("payment.view") && <MoneyStrip leadId={lead.apiId} />}
 
               {can("followups.view") && (
                 <section>

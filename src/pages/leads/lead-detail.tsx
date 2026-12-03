@@ -11,6 +11,7 @@ import {
   Phone,
   PhoneCall,
   UserPlus,
+  Wallet,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -382,6 +383,17 @@ export default function LeadDetailPage() {
                 <GraduationCap className="size-3.5" /> Already a student
               </Badge>
             )}
+            {lead.isConverted
+              ? can("payment.record") && (
+                  <Button variant="outline" onClick={() => setAction("payment")}>
+                    <Wallet /> Record payment
+                  </Button>
+                )
+              : (can("enrollment.create") || can("enrollment.manage")) && (
+                  <Button variant="outline" onClick={() => setAction("convert")}>
+                    <GraduationCap /> Convert to student
+                  </Button>
+                )}
             {can("leads.edit") && (
               <Button variant="brand" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
                 <PencilLine /> Edit

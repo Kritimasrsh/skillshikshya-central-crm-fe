@@ -372,6 +372,8 @@ export default function LeadsPage() {
               edit: can("leads.edit"),
               assign: can("leads.assign"),
               logActivity: can("leads.log_activity"),
+              convert: can("enrollment.create") || can("enrollment.manage"),
+              pay: can("payment.record"),
             }}
           />
         )}
