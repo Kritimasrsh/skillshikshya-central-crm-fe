@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useWorkspace } from "@/context/workspace";
 
 export function AppLayout() {
   const { status, logout } = useAuth();
+  const location = useLocation();
   const { branchId } = useBranchScope();
   const { workspace } = useWorkspace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -24,7 +25,9 @@ export function AppLayout() {
   }
 
   if (status === "unauthenticated") {
-    return <Navigate to="/login" replace />;
+    // After signing in, the user lands on the page they asked for (e.g. a lead opened from an email).
+    const from = `${location.pathname}${location.search}${location.hash}`;
+    return <Navigate to="/login" replace state={{ from }} />;
   }
 
   // Signed in, but no workspace was given to this user yet.
