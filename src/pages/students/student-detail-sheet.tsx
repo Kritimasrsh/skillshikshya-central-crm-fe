@@ -429,8 +429,8 @@ export function StudentDetailSheet({
               <div className="flex flex-wrap gap-2">
                 {student.lead != null && can("leads.view") && (
                   <Button size="sm" variant="outline" className="w-fit" asChild>
-                    <Link to={`/leads/${student.lead}?tab=history`}>
-                      <History /> Full history
+                    <Link to={`/leads/${student.lead}?tab=activity`}>
+                      <History /> Activity
                     </Link>
                   </Button>
                 )}

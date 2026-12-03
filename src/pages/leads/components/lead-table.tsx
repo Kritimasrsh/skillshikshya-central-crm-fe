@@ -12,17 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
-import {
-  formatDate,
-  formatDateTime,
-  formatPhone,
-  formatTime,
-  initialsOf,
-  isDueToday,
-  isOverdue,
-  relativeToToday,
-  timeAgo,
-} from "@/lib/leads-format";
+import { formatDate, formatDateTime, formatDue, formatPhone, formatTime, initialsOf, isDueToday, isOverdue, relativeToToday, timeAgo } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { LeadListItem } from "@/types/leads";
@@ -93,7 +83,7 @@ function NextFollowUp({ at, done }: { at?: string; done: boolean }) {
   const overdue = isOverdue(at) && !isDueToday(at);
   return (
     <span
-      title={formatDateTime(at)}
+      title={formatDue(at)}
       className={cn(
         "text-sm",
         overdue ? "text-destructive font-medium" : isDueToday(at) ? "font-medium text-amber-600" : "text-foreground",

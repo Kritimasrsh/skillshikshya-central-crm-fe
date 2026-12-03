@@ -48,19 +48,13 @@ import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useDeleteLead, useLead } from "@/hooks/use-leads";
 import { EnquiriesPanel } from "@/pages/leads/components/enquiries-panel";
 import { EnrollmentsPanel, LeadPaymentsPanel } from "@/pages/leads/components/enrollments-panel";
-import {
-  formatDate,
-  formatDateTime,
-  formatDuration,
-  formatPhone,
-  initialsOf,
-  isOverdue,
-  relativeToToday,
-} from "@/lib/leads-format";
+import { formatDate, formatDateTime, formatDue, formatDuration, formatPhone, initialsOf, isOverdue, relativeToToday } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { Activity, LeadCustomData } from "@/types/leads";
+import { ActivityComposer } from "./components/lead-activity";
 import { LeadTimeline } from "./components/lead-timeline";
+import { CallRecordingPlayer } from "./components/voice-notes";
 import { EditCallDialog } from "./components/edit-call-dialog";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
 import { PriorityBadge, ScoreBar, StatusBadge } from "./components/lead-badges";
@@ -150,9 +144,11 @@ function copy(text: string, label: string) {
 }
 
 function CallHistory({
+  leadId,
   calls,
   onEdit,
 }: {
+  leadId: number;
   calls: Activity[];
   onEdit?: (c: Activity) => void;
 }) {
@@ -168,6 +164,7 @@ function CallHistory({
             <th className="py-2 pr-3 font-semibold">Direction</th>
             <th className="py-2 pr-3 font-semibold">Caller</th>
             <th className="py-2 pr-3 font-semibold">Duration</th>
+            <th className="py-2 pr-3 font-semibold">Recording</th>
             <th className="py-2 pr-3 font-semibold">Outcome</th>
             <th className="py-2 pr-3 font-semibold">Notes</th>
             <th className="py-2 pr-3 font-semibold">Next action</th>
@@ -181,6 +178,17 @@ function CallHistory({
               <td className="py-2.5 pr-3 capitalize">{c.direction ?? "—"}</td>
               <td className="py-2.5 pr-3 whitespace-nowrap">{c.performedBy}</td>
               <td className="py-2.5 pr-3 whitespace-nowrap">{formatDuration(c.durationSeconds)}</td>
+              <td className="py-2.5 pr-3">
+                {c.recording && c.apiCallId != null ? (
+                  <CallRecordingPlayer leadId={leadId} callId={c.apiCallId} seconds={c.recording.durationSeconds} />
+                ) : c.recordingUrl ? (
+                  <a href={c.recordingUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+                    Link
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </td>
               <td className="py-2.5 pr-3">
                 {c.outcome ? (
                   <span
@@ -281,14 +289,17 @@ export default function LeadDetailPage() {
   // Tabs follow the user's view rights.
   const tabs = {
     overview: true,
-    enquiries: lead.apiId != null && can("enquiries.view"),
-    history: true,
-    calls: can("calls.view"),
+    // Enquiries and the calls made about them, on one tab.
+    enquiries: lead.apiId != null && (can("enquiries.view") || can("calls.view")),
+    activity: true,
     followups: can("followups.view"),
     enrollment: can("enrollment.view"),
     payments: can("payment.view"),
   };
-  const askedTab = searchParams.get("tab") as keyof typeof tabs | null;
+  // Old links: ?tab=history is now Activity, ?tab=calls is on Enquiries.
+  const OLD_TABS: Record<string, keyof typeof tabs> = { history: "activity", calls: "enquiries" };
+  const asked = searchParams.get("tab");
+  const askedTab = asked ? (OLD_TABS[asked] ?? (asked as keyof typeof tabs)) : null;
   const firstTab = askedTab && tabs[askedTab] ? askedTab : "overview";
 
   return (
@@ -417,8 +428,7 @@ export default function LeadDetailPage() {
             {tabs.enquiries && (
               <TabsTrigger value="enquiries" className={TAB_ACTIVE}>Enquiries</TabsTrigger>
             )}
-            <TabsTrigger value="history" className={TAB_ACTIVE}>History</TabsTrigger>
-            {tabs.calls && <TabsTrigger value="calls" className={TAB_ACTIVE}>Calls</TabsTrigger>}
+            <TabsTrigger value="activity" className={TAB_ACTIVE}>Activity</TabsTrigger>
             {tabs.followups && (
               <TabsTrigger value="followups" className={TAB_ACTIVE}>Follow-ups</TabsTrigger>
             )}
@@ -539,7 +549,7 @@ export default function LeadDetailPage() {
                       >
                         {relativeToToday(nextFollowUp.dueAt)}
                       </p>
-                      <p className="text-muted-foreground text-xs">{formatDateTime(nextFollowUp.dueAt)}</p>
+                      <p className="text-muted-foreground text-xs">{formatDue(nextFollowUp.dueAt)}</p>
                       <p className="mt-1 text-sm">{nextFollowUp.purpose}</p>
                       {can("leads.log_activity") && (
                         <div className="mt-3 flex gap-1.5">
@@ -578,33 +588,17 @@ export default function LeadDetailPage() {
               </div>
             </TabsContent>
 
-            {/* History: everything about the person, newest first */}
-            <TabsContent value="history">
-              {lead.apiId != null && <LeadTimeline leadId={lead.apiId} />}
+            {/* Activity: everything about the person, newest first */}
+            <TabsContent value="activity" className="space-y-6">
+              {lead.apiId != null && (
+                <>
+                  <div className="max-w-2xl">
+                    <ActivityComposer lead={lead} />
+                  </div>
+                  <LeadTimeline leadId={lead.apiId} />
+                </>
+              )}
             </TabsContent>
-
-            {/* Calls */}
-            {tabs.calls && (
-            <TabsContent value="calls">
-              <Section
-                title="Call history"
-                action={
-                  can("leads.log_activity") && (
-                    <Button variant="outline" size="sm" onClick={() => setAction("log_call")}>
-                      <PhoneCall /> Log call
-                    </Button>
-                  )
-                }
-              >
-                <CallHistory
-                  calls={calls}
-                  onEdit={
-                    can("leads.log_activity") ? setEditingCall : undefined
-                  }
-                />
-              </Section>
-            </TabsContent>
-            )}
 
             {/* Follow-ups */}
             {tabs.followups && (
@@ -626,7 +620,7 @@ export default function LeadDetailPage() {
                       <div>
                         <p className="text-sm font-medium">{f.purpose}</p>
                         <p className="text-muted-foreground text-xs">
-                          {formatDateTime(f.dueAt)} · {f.assignedTo}
+                          {formatDue(f.dueAt)} · {f.assignedTo}
                         </p>
                       </div>
                       <span
@@ -650,8 +644,26 @@ export default function LeadDetailPage() {
 
             {/* Enquiries */}
             {tabs.enquiries && lead.apiId != null && (
-              <TabsContent value="enquiries">
-                <EnquiriesPanel leadId={lead.apiId} />
+              <TabsContent value="enquiries" className="space-y-8">
+                {can("enquiries.view") && <EnquiriesPanel leadId={lead.apiId} />}
+                {can("calls.view") && (
+                  <Section
+                    title="Calls"
+                    action={
+                      can("leads.log_activity") && (
+                        <Button variant="outline" size="sm" onClick={() => setAction("log_call")}>
+                          <PhoneCall /> Log call
+                        </Button>
+                      )
+                    }
+                  >
+                    <CallHistory
+                      leadId={lead.apiId}
+                      calls={calls}
+                      onEdit={can("leads.log_activity") ? setEditingCall : undefined}
+                    />
+                  </Section>
+                )}
               </TabsContent>
             )}
 

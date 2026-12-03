@@ -32,7 +32,8 @@ import { useBranchScope } from "@/context/branch-scope";
 import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
 import { useCalls, useCallsSummary } from "@/hooks/use-calls";
 import { useUsers } from "@/hooks/use-users";
-import { formatDateTime, formatDuration, formatPhone } from "@/lib/leads-format";
+import { CallRecordingPlayer } from "@/pages/leads/components/voice-notes";
+import { formatDateTime, formatDue, formatDuration, formatPhone } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { ApiCall, CallsFilters } from "@/types/calls-api";
 
@@ -114,6 +115,9 @@ function CallRow({ call }: { call: ApiCall }) {
       <TableCell className="whitespace-nowrap tabular-nums">
         <span className="inline-flex items-center gap-1.5">
           {formatDuration(call.duration_seconds)}
+          {call.recording && (
+            <CallRecordingPlayer leadId={call.lead} callId={call.id} seconds={call.recording.duration_seconds} />
+          )}
           {call.recording_url && (
             <a
               href={call.recording_url}
@@ -156,7 +160,7 @@ function CallRow({ call }: { call: ApiCall }) {
         {call.next_followup_at || call.next_action ? (
           <>
             {call.next_followup_at && (
-              <p className="text-foreground whitespace-nowrap">{formatDateTime(call.next_followup_at)}</p>
+              <p className="text-foreground whitespace-nowrap">{formatDue(call.next_followup_at)}</p>
             )}
             {call.next_action && (
               <p className="line-clamp-2 text-xs" title={call.next_action}>

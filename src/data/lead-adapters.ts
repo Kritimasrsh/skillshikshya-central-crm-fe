@@ -276,6 +276,13 @@ export function adaptApiCall(c: ApiLeadCall): Activity {
     outcome: (c.outcome as Activity["outcome"]) ?? undefined,
     durationSeconds: c.duration_seconds ?? undefined,
     recordingUrl: c.recording_url ?? undefined,
+    recording: c.recording
+      ? {
+          id: c.recording.id,
+          durationSeconds: c.recording.duration_seconds,
+          createdBy: c.recording.created_by,
+        }
+      : undefined,
     notes: c.notes ?? undefined,
     nextAction: c.next_action ?? undefined,
     followUpAt: c.next_followup_at ?? undefined,
@@ -287,7 +294,7 @@ export function adaptApiActivity(a: ApiLeadActivity): Activity {
     id: `act-${a.id}`,
     type: ACTIVITY_TYPE_MAP[a.activity_type] ?? "note",
     at: a.activity_at,
-    performedBy: a.created_by_name ?? "—",
+    performedBy: a.performed_by_name ?? a.created_by_name ?? "—",
     title: a.title,
     notes: a.description ?? undefined,
   };

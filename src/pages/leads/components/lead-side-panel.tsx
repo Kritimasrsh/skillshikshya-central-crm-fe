@@ -22,12 +22,11 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRole } from "@/context/role";
-import { CALL_OUTCOME_TONE } from "@/data/lead-lookups";
 import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useLead } from "@/hooks/use-leads";
 import {
   formatDate,
-  formatDateTime,
+  formatDue,
   formatPhone,
   initialsOf,
   isOverdue,
@@ -35,6 +34,7 @@ import {
 } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
+import { ActivityComposer, RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge } from "./lead-badges";
 
@@ -74,7 +74,6 @@ export function LeadSidePanel({
   const nextFollowUp = lead?.followUps
     .filter((f) => f.status === "pending" || f.status === "overdue")
     .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())[0];
-  const calls = (lead?.activities ?? []).filter((a) => a.type === "call").slice(0, 3);
   const course =
     lead?.courseInterests.find((c) => c.isPrimary)?.courseName ?? lead?.courseInterests[0]?.courseName;
   const canLog = can("leads.log_activity");
@@ -184,7 +183,7 @@ export function LeadSidePanel({
                           <p className={cn("font-semibold", isOverdue(nextFollowUp.dueAt) && "text-destructive")}>
                             {relativeToToday(nextFollowUp.dueAt)}
                           </p>
-                          <p className="text-muted-foreground text-xs">{formatDateTime(nextFollowUp.dueAt)}</p>
+                          <p className="text-muted-foreground text-xs">{formatDue(nextFollowUp.dueAt)}</p>
                           {nextFollowUp.purpose && <p className="mt-1 text-sm">{nextFollowUp.purpose}</p>}
                         </div>
                         {canLog && can("followups.complete") && lead.apiId != null && (
@@ -207,6 +206,24 @@ export function LeadSidePanel({
                   ) : (
                     <p className="text-muted-foreground text-sm">None scheduled</p>
                   )}
+                </section>
+              )}
+
+              {lead.apiId != null && (
+                <section>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <Heading>Activity</Heading>
+                    <Link
+                      to={`/leads/${lead.id}?tab=activity`}
+                      className="text-brand -mt-2 text-xs font-medium hover:underline"
+                    >
+                      View all
+                    </Link>
+                  </div>
+                  <div className="space-y-4">
+                    <ActivityComposer lead={lead} />
+                    <RecentActivity leadId={lead.apiId} />
+                  </div>
                 </section>
               )}
 
@@ -237,38 +254,6 @@ export function LeadSidePanel({
                   <Row label="Created">{formatDate(lead.createdAt)}</Row>
                 </div>
               </section>
-
-              {can("calls.view") && (
-                <section>
-                  <Heading>Recent calls</Heading>
-                  {calls.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">No calls yet</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {calls.map((c) => (
-                        <li key={c.id} className="rounded-lg border p-3 text-sm">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-muted-foreground text-xs">
-                              {[formatDateTime(c.at), c.performedBy].filter(Boolean).join(" · ")}
-                            </span>
-                            {c.outcome && (
-                              <span
-                                className={cn(
-                                  "rounded-full px-2 py-0.5 text-xs font-medium capitalize",
-                                  CALL_OUTCOME_TONE[c.outcome] ?? "bg-muted text-muted-foreground",
-                                )}
-                              >
-                                {c.outcome.replace(/_/g, " ")}
-                              </span>
-                            )}
-                          </div>
-                          {c.notes && <p className="mt-1 line-clamp-2">{c.notes}</p>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              )}
 
               {lead.generalNotes && (
                 <section>

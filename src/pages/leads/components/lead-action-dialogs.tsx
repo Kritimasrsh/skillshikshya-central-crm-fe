@@ -21,9 +21,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/auth";
 import { CALL_OUTCOMES } from "@/data/lead-lookups";
-import { formatDateToNepalIso, toNepalIso } from "@/lib/leads-format";
-import { useAddCall, useAddFollowup, useAssignLead } from "@/hooks/use-leads";
+import { formatDateToNepalIso, followUpIso, morningOf } from "@/lib/leads-format";
+import { useAddFollowup, useAssignLead } from "@/hooks/use-leads";
 import { useCounselors } from "@/hooks/use-users";
+import { DurationField, FollowUpWhenFields, RecordingPicker } from "./call-form-fields";
+import { type CallDraft, EMPTY_CALL, useLogCall } from "./use-log-call";
 
 export type LeadAction = "log_call" | "follow_up" | "assign" | null;
 
@@ -43,34 +45,17 @@ interface Props {
   onClose: () => void;
 }
 
-interface CallForm {
-  direction: "outbound" | "inbound";
-  outcome: string;
-  duration: string;
-  recording: string;
-  notes: string;
-  nextFollowUp: string;
-  nextAction: string;
-}
-
-const EMPTY_CALL: CallForm = {
-  direction: "outbound",
-  outcome: "interested",
-  duration: "",
-  recording: "",
-  notes: "",
-  nextFollowUp: "",
-  nextAction: "",
-};
+type CallForm = CallDraft;
 
 interface FollowUpForm {
-  scheduledAt: string;
+  date: string;
+  time: string;
   assignedTo: string;
   purpose: string;
   reminder: "30m" | "1h" | "1d";
 }
 
-const EMPTY_FU: FollowUpForm = { scheduledAt: "", assignedTo: "", purpose: "", reminder: "1h" };
+const EMPTY_FU: FollowUpForm = { date: "", time: "", assignedTo: "", purpose: "", reminder: "1h" };
 
 const REMINDER_OFFSETS_MS: Record<FollowUpForm["reminder"], number> = {
   "30m": 30 * 60_000,
@@ -86,7 +71,7 @@ const REMINDER_OFFSETS_MS: Record<FollowUpForm["reminder"], number> = {
 export function LeadActionDialogs({ action, lead, onClose }: Props) {
   const name = lead?.fullName ?? "lead";
   const { user } = useAuth();
-  const addCall = useAddCall(lead?.apiId);
+  const logCall = useLogCall(lead);
   const addFollowup = useAddFollowup(lead?.apiId);
   const assignLead = useAssignLead();
   const counselorsQ = useCounselors("", undefined, action != null);
@@ -108,43 +93,29 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
   // Default the follow-up owner to the lead's counsellor, else the current user.
   const fuAssigned = fu.assignedTo || lead?.assignedTo || (user?.id != null ? String(user.id) : "");
 
-  function submitCall() {
-    if (lead?.apiId == null) return;
-    addCall.mutate(
-      {
-        call_timestamp: new Date().toISOString(),
-        caller: user?.id ?? null,
-        direction: call.direction,
-        outcome: call.outcome || null,
-        duration_seconds: call.duration ? Math.round(Number(call.duration) * 60) : 0,
-        recording_url: call.recording.trim() || null,
-        notes: call.notes.trim() || null,
-        next_followup_at: call.nextFollowUp ? toNepalIso(call.nextFollowUp) : null,
-        next_action: call.nextAction.trim() || null,
-        phone_number: lead?.primaryPhone ?? null,
-      },
-      {
-        onSuccess: () => {
-          setCall(EMPTY_CALL);
-          onClose();
-        },
-      },
-    );
+  const savingCall = logCall.saving;
+
+  async function submitCall() {
+    if (!(await logCall.log(call))) return;
+    setCall(EMPTY_CALL);
+    onClose();
   }
 
   function submitFollowUp() {
     if (lead?.apiId == null) return;
-    if (!fu.scheduledAt) {
-      toast.error("Pick a date & time for the follow-up.");
+    if (!fu.date) {
+      toast.error("Pick a date for the follow-up.");
       return;
     }
-    const scheduledDate = new Date(fu.scheduledAt);
+    const scheduledAt = followUpIso(fu.date, fu.time);
     addFollowup.mutate(
       {
-        scheduled_at: toNepalIso(fu.scheduledAt),
+        scheduled_at: scheduledAt,
         assigned_to: fuAssigned ? Number(fuAssigned) : null,
         purpose: fu.purpose.trim() || null,
-        reminder_at: formatDateToNepalIso(new Date(scheduledDate.getTime() - REMINDER_OFFSETS_MS[fu.reminder])),
+        reminder_at: fu.time
+          ? formatDateToNepalIso(new Date(new Date(scheduledAt).getTime() - REMINDER_OFFSETS_MS[fu.reminder]))
+          : morningOf(fu.date),
         status: "pending",
       },
       {
@@ -195,25 +166,9 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label>Duration (minutes)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  placeholder="e.g. 4"
-                  value={call.duration}
-                  onChange={(e) => setC("duration", e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label>Recording link</Label>
-                <Input
-                  placeholder="Optional URL"
-                  value={call.recording}
-                  onChange={(e) => setC("recording", e.target.value)}
-                />
-              </div>
+            <div className="grid grid-cols-2 items-start gap-4">
+              <DurationField value={call.duration} onChange={(v) => setC("duration", v)} />
+              <RecordingPicker file={call.recording} onChange={(f) => setC("recording", f)} />
             </div>
             <div className="grid gap-2">
               <Label>Notes</Label>
@@ -225,29 +180,28 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label>Next follow-up</Label>
-                <Input
-                  type="datetime-local"
-                  value={call.nextFollowUp}
-                  onChange={(e) => setC("nextFollowUp", e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label>Next action</Label>
-                <Input
-                  placeholder="e.g. Send fee plan on WhatsApp"
-                  value={call.nextAction}
-                  onChange={(e) => setC("nextAction", e.target.value)}
-                />
-              </div>
+              <FollowUpWhenFields
+                dateLabel="Next follow-up"
+                date={call.nextDate}
+                time={call.nextTime}
+                onDate={(v) => setC("nextDate", v)}
+                onTime={(v) => setC("nextTime", v)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label>Next action</Label>
+              <Input
+                placeholder="e.g. Send fee plan on WhatsApp"
+                value={call.nextAction}
+                onChange={(e) => setC("nextAction", e.target.value)}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={onClose} disabled={addCall.isPending}>
+            <Button variant="outline" onClick={onClose} disabled={savingCall}>
               Cancel
             </Button>
-            <Button loading={addCall.isPending} variant="brand" onClick={submitCall} disabled={addCall.isPending}>
+            <Button loading={savingCall} variant="brand" onClick={() => void submitCall()} disabled={savingCall}>
               Log call
             </Button>
           </DialogFooter>
@@ -263,29 +217,28 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label required>Date &amp; time</Label>
-                <Input
-                  type="datetime-local"
-                  value={fu.scheduledAt}
-                  onChange={(e) => setF("scheduledAt", e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label>Assigned to</Label>
-                <Select value={fuAssigned} onValueChange={(v) => setF("assignedTo", v)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select counselor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {counselorOptions.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>
-                        {c.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <FollowUpWhenFields
+                required
+                date={fu.date}
+                time={fu.time}
+                onDate={(v) => setF("date", v)}
+                onTime={(v) => setF("time", v)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label>Assigned to</Label>
+              <Select value={fuAssigned} onValueChange={(v) => setF("assignedTo", v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select counselor" />
+                </SelectTrigger>
+                <SelectContent>
+                  {counselorOptions.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid gap-2">
               <Label>Purpose</Label>
@@ -296,6 +249,7 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
                 onChange={(e) => setF("purpose", e.target.value)}
               />
             </div>
+            {fu.time && (
             <div className="grid gap-2">
               <Label>Reminder</Label>
               <Select value={fu.reminder} onValueChange={(v) => setF("reminder", v as FollowUpForm["reminder"])}>
@@ -309,6 +263,7 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
                 </SelectContent>
               </Select>
             </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={onClose} disabled={addFollowup.isPending}>
