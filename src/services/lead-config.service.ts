@@ -8,6 +8,7 @@ import type {
   ApiLeadStatus,
   ApiLeadTag,
   ApiLearningMode,
+  ApiPaymentAccount,
 } from "@/types/leads-api";
 
 export interface ListParams {
@@ -95,6 +96,9 @@ export const leadPrioritiesService = crud<ApiLeadPriority, Omit<ApiLeadPriority,
 export const leadTagsService = crud<ApiLeadTag, Omit<ApiLeadTag, "id">>("/lead-tags/");
 export const learningModesService = crud<ApiLearningMode, Omit<ApiLearningMode, "id">>(
   "/learning-modes/",
+);
+export const paymentAccountsService = crud<ApiPaymentAccount, Omit<ApiPaymentAccount, "id">>(
+  "/payment-accounts/",
 );
 export const institutionsService = crud<ApiInstitution, Omit<ApiInstitution, "id">>(
   "/institutions/",

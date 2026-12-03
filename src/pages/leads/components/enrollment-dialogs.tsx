@@ -25,11 +25,12 @@ import { useCourses } from "@/hooks/use-courses";
 import { useCourseBatches } from "@/hooks/use-batches";
 import { useLeadOptions } from "@/hooks/use-lead-options";
 import { useAddPayment, useLeadEnrollments, useUpdateEnrollment } from "@/hooks/use-leads";
-import type { ApiEnrollment, ApiEnrollmentPayload, ApiPaymentMethod, ApiPaymentPayload } from "@/types/leads-api";
+import type { ApiEnrollment, ApiEnrollmentPayload, ApiPaymentPayload } from "@/types/leads-api";
 import { formatDateToNepalIso, formatNPR, toNepalIso } from "@/lib/leads-format";
 import { batchOption, localToday, takesNoOne } from "@/lib/seats";
 import { EnrollDialog } from "./enroll-dialog";
-import { MethodChips, PillButton } from "./payment-fields";
+import { lastAccount } from "@/lib/last-account";
+import { AccountChips, PillButton } from "./payment-fields";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -336,7 +337,7 @@ function PaymentForm({
   const [amount, setAmount] = useState("");
   // Local time with the Nepal offset, so the box shows the time on the clock.
   const [paidAt, setPaidAt] = useState(() => formatDateToNepalIso(new Date()));
-  const [method, setMethod] = useState<ApiPaymentMethod>("esewa");
+  const [account, setAccount] = useState<number | null>(lastAccount);
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const amountError = amount ? paymentAmountError(amount, left) : left != null && left <= 0 ? "Nothing left to pay" : null;
@@ -358,10 +359,14 @@ function PaymentForm({
       toast.error("Enter the amount.");
       return;
     }
+    if (account == null) {
+      toast.error("Pick an account.");
+      return;
+    }
     const payload: ApiPaymentPayload = {
       amount,
       payment_date: paidAt,
-      payment_method: method,
+      account,
       status: "successful",
       transaction_reference: reference.trim(),
       notes: notes.trim(),
@@ -466,7 +471,7 @@ function PaymentForm({
               />
             </div>
             <div className="sm:col-span-2">
-              <MethodChips value={method} onChange={setMethod} />
+              <AccountChips value={account} onChange={setAccount} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="payment-date" required>
@@ -495,7 +500,7 @@ function PaymentForm({
             loading={saving}
             variant="brand"
             onClick={submit}
-            disabled={saving || !!amountError || !effectiveEnrollmentId}
+            disabled={saving || !!amountError || !effectiveEnrollmentId || account == null}
           >
             Record payment
           </Button>

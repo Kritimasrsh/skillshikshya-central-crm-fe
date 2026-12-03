@@ -33,9 +33,10 @@ import {
 import { addMonths, partsAreValid, splitEvenly } from "@/lib/due-dates";
 import { formatNPR } from "@/lib/leads-format";
 import { batchOption, localToday, takesNoOne } from "@/lib/seats";
-import type { ApiDuePart, ApiEnrollment, ApiPaymentMethod } from "@/types/leads-api";
+import type { ApiDuePart, ApiEnrollment } from "@/types/leads-api";
 import { DuePartsEditor } from "./due-dates";
-import { MethodChips, PillButton } from "./payment-fields";
+import { lastAccount } from "@/lib/last-account";
+import { AccountChips, PillButton } from "./payment-fields";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -159,7 +160,7 @@ function EnrollForm({
 
   // The first payment
   const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<ApiPaymentMethod>("esewa");
+  const [account, setAccount] = useState<number | null>(lastAccount);
   const [reference, setReference] = useState("");
   const leftToPay = Math.max(round(total - Math.max(netPaid, 0) - settled), 0);
   const amountN = Number(amount || 0);
@@ -192,7 +193,7 @@ function EnrollForm({
     course != null &&
     !discountError &&
     !blocked &&
-    (saveOnly || ((!takesPayment || (amountN > 0 && !amountError)) && dueOk));
+    (saveOnly || ((!takesPayment || (amountN > 0 && !amountError && account != null)) && dueOk));
 
   const enroll = useEnroll(leadId);
   const addEnrollment = useAddEnrollment(leadId);
@@ -208,9 +209,10 @@ function EnrollForm({
   async function submit() {
     if (!valid || leadId == null) return;
     const price = { standard_discount: String(discountN), additional_discount: "0", agreed_amount: String(total) };
-    const firstPayment = takesPayment
-      ? { amount: String(amountN), payment_method: method, transaction_reference: reference.trim() || undefined }
-      : undefined;
+    const firstPayment =
+      takesPayment && account != null
+        ? { amount: String(amountN), account, transaction_reference: reference.trim() || undefined }
+        : undefined;
     const dueDates = dueParts.length ? dueParts : undefined;
     if (!pending) {
       const payload = { course, batch: batch ?? null, enrollment_date: localToday(), ...price };
@@ -375,7 +377,7 @@ function EnrollForm({
                 />
               </div>
             </div>
-            <MethodChips value={method} onChange={setMethod} />
+            <AccountChips value={account} onChange={setAccount} />
           </div>
         )}
 

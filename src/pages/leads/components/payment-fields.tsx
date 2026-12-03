@@ -1,33 +1,49 @@
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Chip as PillButton } from "@/components/chips";
-import type { ApiPaymentMethod } from "@/types/leads-api";
-
-const METHODS: { value: ApiPaymentMethod; label: string }[] = [
-  { value: "cash", label: "Cash" },
-  { value: "esewa", label: "eSewa" },
-  { value: "khalti", label: "Khalti" },
-  { value: "bank_transfer", label: "Bank" },
-  { value: "card", label: "Card" },
-  { value: "connectips", label: "ConnectIPS" },
-];
+import { usePaymentAccounts } from "@/hooks/use-lead-config";
+import { rememberAccount } from "@/lib/last-account";
 
 export { PillButton };
 
-/** How the money came in, as one row of chips. */
-export function MethodChips({
+/** Where the money went, as one row of chips: the active accounts from Settings. */
+export function AccountChips({
   value,
   onChange,
 }: {
-  value: ApiPaymentMethod;
-  onChange: (v: ApiPaymentMethod) => void;
+  value: number | null;
+  onChange: (v: number | null) => void;
 }) {
+  const accountsQ = usePaymentAccounts();
+  const accounts = (accountsQ.data?.results ?? []).filter((a) => a.is_active);
+
+  // A remembered account that was switched off or removed is not offered.
+  useEffect(() => {
+    if (accountsQ.data && value != null && !accounts.some((a) => a.id === value)) onChange(null);
+  }, [accountsQ.data, accounts, value, onChange]);
+
+  if (accountsQ.data && accounts.length === 0) {
+    return (
+      <Link to="/settings?section=payment_accounts" className="text-brand text-sm font-medium hover:underline">
+        Add an account
+      </Link>
+    );
+  }
+
   return (
-    <div role="group" aria-label="Method" className="flex flex-wrap gap-1.5">
-      {METHODS.map((m) => (
-        <PillButton key={m.value} active={value === m.value} onClick={() => onChange(m.value)}>
-          {m.label}
+    <div role="group" aria-label="Account" className="flex flex-wrap gap-1.5">
+      {accounts.map((a) => (
+        <PillButton
+          key={a.id}
+          active={value === a.id}
+          onClick={() => {
+            rememberAccount(a.id);
+            onChange(a.id);
+          }}
+        >
+          {a.name}
         </PillButton>
       ))}
     </div>
   );
 }
-

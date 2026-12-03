@@ -118,7 +118,8 @@ export interface RevenueReport {
     outstanding_to_collect: string;
     successful_payments: number;
   };
-  by_payment_method: { payment_method: string; amount: string; count: number }[];
+  /** By account; a payment from before accounts counts under its method's name. */
+  by_payment_method: { account_name: string; amount: string; count: number }[];
 }
 
 /* ------------------------------------------------------------ enrollments */

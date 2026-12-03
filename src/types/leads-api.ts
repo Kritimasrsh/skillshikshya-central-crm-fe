@@ -512,10 +512,17 @@ export interface EnrollmentListParams {
 export type ApiPaymentStatus = "pending" | "successful" | "failed" | "refunded" | "voided";
 export type ApiPaymentMethod = "cash" | "esewa" | "khalti" | "bank_transfer" | "card" | "connectips";
 
+/** `/api/payment-accounts/`: where money is received (set on Settings). */
+export interface ApiPaymentAccount {
+  id: number;
+  name: string;
+  is_active: boolean;
+}
+
 /** The payment taken with Confirm when nothing is paid yet. */
 export interface ApiFirstPayment {
   amount: string;
-  payment_method: ApiPaymentMethod;
+  account: number;
   transaction_reference?: string;
 }
 
@@ -524,7 +531,10 @@ export interface ApiPayment {
   enrollment?: number;
   amount: string;
   payment_date: string;
-  payment_method: ApiPaymentMethod;
+  payment_method: ApiPaymentMethod | null;
+  account?: number | null;
+  /** The account's name; the method's name on a payment from before accounts. */
+  account_name?: string;
   transaction_reference: string | null;
   status: ApiPaymentStatus;
   notes: string | null;
@@ -597,7 +607,7 @@ export interface ApiEnrollmentHistory {
 export interface ApiPaymentPayload {
   amount?: string;
   payment_date?: string;
-  payment_method?: ApiPaymentMethod;
+  account?: number;
   transaction_reference?: string | null;
   status?: ApiPaymentStatus;
   notes?: string | null;
@@ -605,7 +615,7 @@ export interface ApiPaymentPayload {
 
 /** Query params for GET /api/leads/{lead}/enrollments/{id}/payments/. */
 export interface PaymentListParams {
-  payment_method?: ApiPaymentMethod | string;
+  account?: number | string;
   status?: ApiPaymentStatus | string;
   payment_date__gte?: string;
   payment_date__lte?: string;
@@ -709,7 +719,9 @@ export interface ApiPaymentListRow {
   course_name?: string;
   amount: string;
   payment_date: string;
-  payment_method: ApiPaymentMethod;
+  payment_method: ApiPaymentMethod | null;
+  account?: number | null;
+  account_name?: string;
   transaction_reference: string | null;
   status: ApiPaymentStatus;
   received_by?: number | null;
@@ -726,7 +738,8 @@ export type ApiGender = "male" | "female" | "other";
 export interface ApiStudentRecentPayment {
   amount: string;
   payment_date: string;
-  payment_method: ApiPaymentMethod;
+  payment_method: ApiPaymentMethod | null;
+  account_name?: string;
   status: ApiPaymentStatus;
   /** Course display name, not an id. */
   course: string | null;
