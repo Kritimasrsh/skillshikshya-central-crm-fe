@@ -138,7 +138,6 @@ export default function LeadsPage() {
     setSelected(new Set());
   }
   const summaryQ = useLeadSummary();
-  const pendingActive = filters.enrollment === "pending";
   const bulkDelete = useBulkDeleteLeads();
   const bulkAssign = useBulkAssignLeads();
 
@@ -263,11 +262,7 @@ export default function LeadsPage() {
         </div>
       </div>
 
-      <LeadSummaryCards
-        summary={summaryQ.data}
-        pendingActive={pendingActive}
-        onPendingClick={() => updateFilters({ ...filters, enrollment: pendingActive ? "all" : "pending" })}
-      />
+      <LeadSummaryCards summary={summaryQ.data} />
 
       <div className="bg-card overflow-hidden rounded-lg border">
         <div className="flex gap-1 border-b px-4" role="tablist">
