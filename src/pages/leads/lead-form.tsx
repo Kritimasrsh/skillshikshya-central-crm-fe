@@ -44,6 +44,7 @@ import { useCreateLead, useLead, usePhoneMatch, useUpdateLead } from "@/hooks/us
 import { useCounselors } from "@/hooks/use-users";
 import { leadsService } from "@/services/leads.service";
 import { BranchDialog } from "@/pages/branches/branch-dialog";
+import { blockNonPhoneInput, cleanPhoneInput } from "@/lib/phone";
 import { phoneMatchOf } from "@/lib/phone-match";
 import { cn } from "@/lib/utils";
 import type { ApiBranch, ApiLeadPayload, ApiPhoneMatch } from "@/types/leads-api";
@@ -717,11 +718,12 @@ export default function LeadFormPage() {
             spellCheck={false}
           />
         </Field>
-        <Field label="Primary phone" tag="One of these three">
+        <Field label="Primary phone" optional={false}>
           <Input
             value={form.phone}
             aria-invalid={showMissing}
-            onChange={(e) => set("phone", e.target.value)}
+            onBeforeInput={blockNonPhoneInput}
+            onChange={(e) => set("phone", cleanPhoneInput(e.target.value))}
             placeholder="9812345678"
             inputMode="tel"
           />
@@ -730,7 +732,13 @@ export default function LeadFormPage() {
           <p className="text-destructive -mt-2 text-xs sm:col-span-2">Add a name, username or phone number.</p>
         )}
         <Field label="Secondary phone">
-          <Input value={form.secondary_phone} onChange={(e) => set("secondary_phone", e.target.value)} placeholder="Optional" />
+          <Input
+            value={form.secondary_phone}
+            onBeforeInput={blockNonPhoneInput}
+            onChange={(e) => set("secondary_phone", cleanPhoneInput(e.target.value))}
+            placeholder="Optional"
+            inputMode="tel"
+          />
         </Field>
         {phoneMatches.length > 0 && (
           <div className="sm:col-span-2">
