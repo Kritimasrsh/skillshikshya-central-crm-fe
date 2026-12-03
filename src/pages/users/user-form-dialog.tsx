@@ -20,7 +20,6 @@ import { MultiCombobox } from "@/components/ui/multi-combobox";
 import { useRegisterUser, useUpdateUser } from "@/hooks/use-users";
 import { useAuth } from "@/context/auth";
 import { useBranchScope } from "@/context/branch-scope";
-import { useWorkspace } from "@/context/workspace";
 import { useWorkspaceOptions } from "@/hooks/use-workspaces";
 import { cn } from "@/lib/utils";
 import type { RegisterPayload, User } from "@/types";
@@ -134,7 +133,6 @@ export function UserFormDialog({
   const canSetAdmin = !!currentUser?.is_superuser;
   const isSelf = isEdit && user.id === currentUser?.id;
   const scope = useBranchScope();
-  const { workspace } = useWorkspace();
   const [form, setForm] = useState<FormState>(emptyForm);
   // Everyone but administrators works inside one branch. A staff user adding
   // someone must pick it; others' new users join their own branch.
@@ -144,6 +142,7 @@ export function UserFormDialog({
   const groups = useGroups(open && isStaff);
   const workspacesQ = useWorkspaceOptions(open && isStaff);
   const workspaceOptions = (workspacesQ.data ?? []).map((w) => ({ value: String(w.id), label: w.name }));
+  const allWorkspaceIds = useMemo(() => (workspacesQ.data ?? []).map((w) => String(w.id)), [workspacesQ.data]);
   // Administrators open every workspace; everyone else needs at least one.
   const needsWorkspaces = isStaff && !form.is_admin && workspaceOptions.length > 1;
   const branchesQ = useBranches(1, 100, branchSearch, open && isStaff);
@@ -160,13 +159,18 @@ export function UserFormDialog({
     if (open) {
       // A new login starts on the branch an admin is looking at.
       const scoped = scope.branchId != null ? String(scope.branchId) : "";
-      // A new login starts in the workspace it was added from.
-      const here = workspace ? [String(workspace.id)] : [];
-      setForm(user ? toForm(user) : { ...emptyForm, branch: scoped, workspaces: here });
+      setForm(user ? toForm(user) : { ...emptyForm, branch: scoped });
       setBranchLabel(user ? (user.branch_name ?? "") : (scope.branch?.name ?? ""));
       setBranchSearch("");
     }
-  }, [open, user, scope.branchId, scope.branch, workspace]);
+  }, [open, user, scope.branchId, scope.branch]);
+
+  // A new login can open every workspace; an admin can untick one.
+  useEffect(() => {
+    if (open && !user && allWorkspaceIds.length > 0) {
+      setForm((f) => (f.workspaces.length > 0 ? f : { ...f, workspaces: allWorkspaceIds }));
+    }
+  }, [open, user, allWorkspaceIds]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
