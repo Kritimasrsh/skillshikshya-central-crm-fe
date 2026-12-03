@@ -10,6 +10,7 @@ import {
   leadStatusesService,
   leadTagsService,
   learningModesService,
+  paymentAccountsService,
 } from "@/services/lead-config.service";
 import type {
   ApiCampaign,
@@ -19,6 +20,7 @@ import type {
   ApiLeadStatus,
   ApiLeadTag,
   ApiLearningMode,
+  ApiPaymentAccount,
 } from "@/types/leads-api";
 
 const BIG = { page: 1, page_size: 100 } as const;
@@ -82,6 +84,16 @@ export function useInstitutions(enabled = true) {
   return useQuery({
     queryKey: ["institutions"],
     queryFn: () => institutionsService.list(BIG),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Where money is received. Forms offer only the active ones. */
+export function usePaymentAccounts(enabled = true) {
+  return useQuery({
+    queryKey: ["payment-accounts"],
+    queryFn: () => paymentAccountsService.list(BIG),
     enabled,
     staleTime: 5 * 60 * 1000,
   });
@@ -184,6 +196,11 @@ export const learningModeHooks = makeCrudHooks<ApiLearningMode, Omit<ApiLearning
   learningModesService,
   "learning-modes",
   "Learning mode",
+);
+export const paymentAccountHooks = makeCrudHooks<ApiPaymentAccount, Omit<ApiPaymentAccount, "id">>(
+  paymentAccountsService,
+  "payment-accounts",
+  "Account",
 );
 export const institutionHooks = makeCrudHooks<ApiInstitution, Omit<ApiInstitution, "id">>(
   institutionsService,

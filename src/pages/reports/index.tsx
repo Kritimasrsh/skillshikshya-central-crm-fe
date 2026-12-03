@@ -257,7 +257,7 @@ export default function ReportsPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Revenue by method</CardTitle>
+                <CardTitle className="text-base">Revenue by account</CardTitle>
                 <CardDescription>Successful payments</CardDescription>
               </CardHeader>
               <CardContent>
@@ -268,7 +268,7 @@ export default function ReportsPage() {
                     format={npr}
                     rows={meterRows(
                       revenue.data.by_payment_method.map((m) => ({
-                        label: label(m.payment_method),
+                        label: m.account_name,
                         value: Number(m.amount),
                       })),
                     )}

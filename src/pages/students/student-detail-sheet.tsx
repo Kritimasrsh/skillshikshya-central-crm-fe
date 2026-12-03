@@ -479,7 +479,7 @@ export function StudentDetailSheet({
                           <div className="min-w-0">
                             <p className="text-sm font-medium">{formatNPR(Number(p.amount))}</p>
                             <p className="text-muted-foreground truncate text-xs">
-                              {formatDateTime(p.payment_date)} · {p.payment_method.replace(/_/g, " ")}
+                              {formatDateTime(p.payment_date)} · {p.account_name || (p.payment_method ?? "").replace(/_/g, " ")}
                               {p.course ? ` · ${p.course}` : ""}
                               {p.transaction_reference ? ` · ${p.transaction_reference}` : ""}
                             </p>

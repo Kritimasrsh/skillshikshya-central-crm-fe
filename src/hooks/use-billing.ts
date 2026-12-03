@@ -3,7 +3,6 @@ import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { globalListsService } from "@/services/global-lists.service";
 import type {
   ApiEnrollmentStatus,
-  ApiPaymentMethod,
   ApiPaymentStatus,
   ApiSeatState,
 } from "@/types/leads-api";
@@ -100,7 +99,7 @@ export interface PaymentListParams {
   pageSize: number;
   search: string;
   status?: ApiPaymentStatus;
-  method?: ApiPaymentMethod;
+  account?: number;
 }
 
 /**
@@ -108,9 +107,9 @@ export interface PaymentListParams {
  * total for the filters across every page, searched, filtered and paged by
  * `GET /api/payments/`.
  */
-export function usePayments({ page, pageSize, search, status, method }: PaymentListParams) {
+export function usePayments({ page, pageSize, search, status, account }: PaymentListParams) {
   const q = useDebouncedValue(search.trim(), 300);
-  const filters = { search: q || undefined, status, payment_method: method };
+  const filters = { search: q || undefined, status, account };
 
   const query = useQuery({
     queryKey: ["payments", "list", { page, pageSize, ...filters }],
@@ -132,7 +131,7 @@ export function usePayments({ page, pageSize, search, status, method }: PaymentL
     courseName: p.course_name,
     amount: Number(p.amount),
     paidAt: p.payment_date,
-    method: p.payment_method,
+    method: p.account_name || p.payment_method || "",
     reference: p.transaction_reference ?? undefined,
     status: p.status,
     receivedBy: p.received_by_name,

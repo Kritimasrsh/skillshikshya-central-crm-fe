@@ -138,7 +138,8 @@ export interface Payment {
   id: string;
   amount: number;
   paidAt: string;
-  method: PaymentMethod;
+  /** The account the money went into (or the method, before accounts). */
+  method: string;
   reference?: string;
   status: PaymentStatus;
   receivedBy: string;

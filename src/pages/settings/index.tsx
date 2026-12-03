@@ -1,5 +1,5 @@
 import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -32,6 +32,7 @@ import {
   campaignHooks,
   institutionHooks,
   learningModeHooks,
+  paymentAccountHooks,
   priorityHooks,
   sourceHooks,
   statusHooks,
@@ -43,6 +44,7 @@ import {
   useLeadStatuses,
   useLeadTags,
   useLearningModes,
+  usePaymentAccounts,
 } from "@/hooks/use-lead-config";
 import { cn } from "@/lib/utils";
 import type { ApiLeadSource } from "@/types/leads-api";
@@ -61,6 +63,7 @@ type Section =
   | "tags"
   | "learning_modes"
   | "institutions"
+  | "payment_accounts"
   | "storage"
   | "email"
   | "tidycal"
@@ -75,6 +78,7 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "tags", label: "Tags" },
   { key: "learning_modes", label: "Learning modes" },
   { key: "institutions", label: "Institutions" },
+  { key: "payment_accounts", label: "Payment accounts" },
   { key: "storage", label: "Cloud storage" },
   { key: "email", label: "Email" },
   { key: "tidycal", label: "TidyCal" },
@@ -183,6 +187,14 @@ const ENTITY: Partial<Record<Section, EntityConfig>> = {
     ],
     hooks: institutionHooks as never,
   },
+  payment_accounts: {
+    label: "Account",
+    fields: [
+      { key: "name", label: "Name", type: "text", required: true },
+      { key: "is_active", label: "Active", type: "bool", default: true },
+    ],
+    hooks: paymentAccountHooks as never,
+  },
 };
 
 interface Row {
@@ -211,13 +223,13 @@ function EditorDialog({
   const update = cfg?.hooks.useUpdate();
   const [values, setValues] = useState<Record<string, unknown>>({});
 
-  // Seed defaults / existing row when the dialog opens.
-  const seed = () => {
-    if (!cfg) return;
+  // Fill in the defaults, or the row being edited, each time the dialog opens.
+  useEffect(() => {
+    if (!open || !cfg) return;
     const v: Record<string, unknown> = {};
     for (const f of cfg.fields) v[f.key] = row ? (row[f.key] ?? f.default ?? "") : (f.default ?? "");
     setValues(v);
-  };
+  }, [open, cfg, row]);
 
   if (!cfg) return null;
 
@@ -241,8 +253,7 @@ function EditorDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        if (o) seed();
-        else onClose();
+        if (!o) onClose();
       }}
     >
       <DialogContent>
@@ -388,6 +399,7 @@ export default function SettingsPage() {
   const tagsQ = useLeadTags();
   const learningModesQ = useLearningModes();
   const institutionsQ = useInstitutions();
+  const paymentAccountsQ = usePaymentAccounts();
 
   // Call every remove hook unconditionally (rules of hooks), then select one.
   const removeSource = sourceHooks.useRemove();
@@ -397,6 +409,7 @@ export default function SettingsPage() {
   const removeTag = tagHooks.useRemove();
   const removeLearningMode = learningModeHooks.useRemove();
   const removeInstitution = institutionHooks.useRemove();
+  const removePaymentAccount = paymentAccountHooks.useRemove();
   const REMOVE_BY_SECTION: Partial<Record<Section, typeof removeSource>> = {
     sources: removeSource,
     campaigns: removeCampaign,
@@ -405,6 +418,7 @@ export default function SettingsPage() {
     tags: removeTag,
     learning_modes: removeLearningMode,
     institutions: removeInstitution,
+    payment_accounts: removePaymentAccount,
   };
   const removeHook = REMOVE_BY_SECTION[section] ?? removeSource;
 
@@ -426,6 +440,8 @@ export default function SettingsPage() {
         return (learningModesQ.data?.results ?? []) as unknown as Row[];
       case "institutions":
         return (institutionsQ.data?.results ?? []) as unknown as Row[];
+      case "payment_accounts":
+        return (paymentAccountsQ.data?.results ?? []) as unknown as Row[];
       default:
         return [];
     }
@@ -456,7 +472,7 @@ export default function SettingsPage() {
           </div>
           <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
             Configure the CRM vocabulary — sources, campaigns, statuses, priorities, tags,
-            learning modes, and institutions.
+            learning modes, institutions and payment accounts.
           </p>
         </div>
       </div>

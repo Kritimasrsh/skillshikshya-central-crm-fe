@@ -142,7 +142,7 @@ export function adaptApiPayment(p: ApiPayment): Payment {
     id: `pay-${p.id}`,
     amount: Number(p.amount),
     paidAt: p.payment_date,
-    method: p.payment_method,
+    method: p.account_name || p.payment_method || "",
     reference: p.transaction_reference ?? undefined,
     status: p.status,
     receivedBy: p.received_by_name ?? "—",

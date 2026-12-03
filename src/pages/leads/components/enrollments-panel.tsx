@@ -224,7 +224,7 @@ function EnrollmentPayments({ leadId, enrollment }: { leadId?: number; enrollmen
               {formatNPR(Number(p.amount))}
             </p>
             <p className="text-muted-foreground truncate text-xs">
-              {formatDateTime(p.payment_date)} · {label(p.payment_method)} ·{" "}
+              {formatDateTime(p.payment_date)} · {p.account_name || label(p.payment_method ?? "")} ·{" "}
               {p.transaction_reference || "no ref"}
               {p.received_by_name ? ` · by ${p.received_by_name}` : ""}
             </p>
@@ -983,7 +983,7 @@ export function LeadPaymentsPanel({ leadId }: { leadId?: number }) {
                 )}
               </p>
               <p className="text-muted-foreground truncate text-xs">
-                {formatDateTime(p.payment_date)} · {label(p.payment_method)} ·{" "}
+                {formatDateTime(p.payment_date)} · {p.account_name || label(p.payment_method ?? "")} ·{" "}
                 {p.transaction_reference || "no ref"}
                 {p.received_by_name ? ` · by ${p.received_by_name}` : ""}
               </p>
