@@ -19,6 +19,7 @@ export async function recordingUpload(recording: NonNullable<CallRecording>) {
 
 export interface CallDraft {
   direction: "outbound" | "inbound";
+  /** The lead status picked as the outcome (its id), or empty. */
   outcome: string;
   /** Minutes, as typed ("0.5" for 30 seconds). */
   duration: string;
@@ -34,7 +35,7 @@ export interface CallDraft {
 
 export const EMPTY_CALL: CallDraft = {
   direction: "outbound",
-  outcome: "interested",
+  outcome: "",
   duration: "",
   recording: null,
   notes: "",
@@ -62,7 +63,7 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null 
         call_timestamp: call.callDate ? followUpIso(call.callDate, call.callTime || "12:00") : new Date().toISOString(),
         caller: user?.id ?? null,
         direction: call.direction,
-        outcome: call.outcome || null,
+        status: call.outcome ? Number(call.outcome) : null,
         duration_seconds: seconds,
         notes: call.notes.trim() || null,
         next_followup_at: call.nextDate ? followUpIso(call.nextDate, call.nextTime) : null,

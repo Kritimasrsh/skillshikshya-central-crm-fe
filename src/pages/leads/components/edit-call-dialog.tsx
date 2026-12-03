@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/auth";
+import { outcomeLabel } from "@/data/lead-lookups";
+import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { useRemoveCallRecording, useUpdateCall, useUploadCallRecording } from "@/hooks/use-leads";
 import { followUpIso, splitFollowUp } from "@/lib/leads-format";
 import type { Activity } from "@/types/leads";
@@ -46,6 +48,13 @@ export function EditCallDialog({
 }) {
   const { user } = useAuth();
   const updateCall = useUpdateCall(leadId);
+  const statusesQ = useLeadStatuses(call != null);
+  // The outcome's status, by name. An older call may have an outcome that is no status.
+  const statusOf = (outcome?: string) =>
+    outcome
+      ? statusesQ.data?.results.find((s) => s.name.trim().toLowerCase() === outcome.trim().toLowerCase())
+      : undefined;
+  const initialStatus = statusOf(call?.outcome);
   const uploadRecording = useUploadCallRecording(leadId);
   const removeRecording = useRemoveCallRecording(leadId);
   const [form, setForm] = useState<EditCallForm>({
@@ -65,7 +74,7 @@ export function EditCallDialog({
     if (call) {
       const next = splitFollowUp(call.followUpAt);
       setForm({
-        outcome: call.outcome ?? "",
+        outcome: initialStatus ? String(initialStatus.id) : "",
         notes: call.notes ?? "",
         recordingLink: call.recordingUrl ?? "",
         recording: null,
@@ -75,7 +84,7 @@ export function EditCallDialog({
       });
       setRecordingGone(false);
     }
-  }, [call]);
+  }, [call, initialStatus]);
 
   const current = recordingGone ? undefined : call?.recording;
   const canRemove = !!user && !!current && (user.is_staff || user.is_superuser || current.createdBy === user.id);
@@ -90,7 +99,10 @@ export function EditCallDialog({
       await updateCall.mutateAsync({
         callId: call.apiCallId,
         payload: {
-          outcome: form.outcome || null,
+          // Only a new pick is sent: it sets the outcome, and the lead's status on its newest call.
+          ...(form.outcome && form.outcome !== String(initialStatus?.id ?? "")
+            ? { status: Number(form.outcome) }
+            : {}),
           notes: form.notes.trim() || null,
           recording_url: form.recordingLink.trim() || null,
           next_followup_at: form.nextDate ? followUpIso(form.nextDate, form.nextTime) : null,
@@ -119,7 +131,11 @@ export function EditCallDialog({
         <div className="grid gap-4 py-2">
           <div className="grid gap-2">
             <Label>Outcome</Label>
-            <OutcomeSelect value={form.outcome} onChange={(v) => set("outcome", v)} />
+            <OutcomeSelect
+              value={form.outcome}
+              onChange={(v) => set("outcome", v)}
+              placeholder={call?.outcome && !initialStatus ? outcomeLabel(call.outcome) : undefined}
+            />
           </div>
           <div className="grid gap-2">
             <Label>Notes</Label>

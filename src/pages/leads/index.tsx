@@ -73,6 +73,7 @@ import { QuickAddLeadDialog } from "./components/quick-add-lead-dialog";
 const TABS: { key: LeadTab; label: string }[] = [
   { key: "new", label: "New" },
   { key: "responded", label: "Responded" },
+  { key: "dead", label: "Dead" },
 ];
 
 export default function LeadsPage() {
@@ -81,7 +82,8 @@ export default function LeadsPage() {
 
   // New: leads nobody has called, set a follow-up for or added an enquiry to yet.
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab: LeadTab = searchParams.get("tab") === "responded" ? "responded" : "new";
+  const tabParam = searchParams.get("tab");
+  const tab: LeadTab = tabParam === "responded" || tabParam === "dead" ? tabParam : "new";
   const [filters, setFilters] = useState<LeadFilterState>(DEFAULT_FILTERS);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -116,11 +118,15 @@ export default function LeadsPage() {
   );
 
   // What each person sees is decided by the backend.
-  const { items, count, isLoading } = useLeadsList(filters, page, pageSize, "-created_at", tab === "responded");
-  const otherCount = useLeadCount(filters, tab === "new");
+  const { items, count, isLoading } = useLeadsList(filters, page, pageSize, "-created_at", tab);
+  // The other tabs' counts; the open tab's comes with its list.
+  const newCount = useLeadCount(filters, "new", tab !== "new");
+  const respondedCount = useLeadCount(filters, "responded", tab !== "responded");
+  const deadCount = useLeadCount(filters, "dead", tab !== "dead");
   const tabCounts: Record<LeadTab, number | undefined> = {
-    new: tab === "new" ? (isLoading ? undefined : count) : otherCount,
-    responded: tab === "responded" ? (isLoading ? undefined : count) : otherCount,
+    new: tab === "new" ? (isLoading ? undefined : count) : newCount,
+    responded: tab === "responded" ? (isLoading ? undefined : count) : respondedCount,
+    dead: tab === "dead" ? (isLoading ? undefined : count) : deadCount,
   };
 
   function changeTab(next: LeadTab) {
@@ -128,8 +134,8 @@ export default function LeadsPage() {
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev);
-        if (next === "responded") params.set("tab", "responded");
-        else params.delete("tab");
+        if (next === "new") params.delete("tab");
+        else params.set("tab", next);
         return params;
       },
       { replace: true },
@@ -204,7 +210,10 @@ export default function LeadsPage() {
     setExporting(true);
     try {
       await leadsService.exportLeads(
-        { ...buildApiParams(filters, 1, pageSize, "-created_at"), responded: tab === "responded" },
+        {
+          ...buildApiParams(filters, 1, pageSize, "-created_at"),
+          ...(tab === "dead" ? { dead: true } : { responded: tab === "responded" }),
+        },
         fileType,
         ids,
       );

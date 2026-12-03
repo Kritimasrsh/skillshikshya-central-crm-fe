@@ -8,6 +8,8 @@ import {
   Phone,
   PhoneCall,
   PhoneMissed,
+  Skull,
+  Undo2,
   UserPlus,
   Wallet,
 } from "lucide-react";
@@ -28,10 +30,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
 import { useCompleteFollowup } from "@/hooks/use-followups";
-import { useAddCall, useLead, useLeadEnrollments } from "@/hooks/use-leads";
+import { useLeadStatuses } from "@/hooks/use-lead-config";
+import { useAddCall, useBringBack, useLead, useLeadEnrollments } from "@/hooks/use-leads";
 import {
   followUpIso,
   formatDate,
+  formatDateTime,
   formatDue,
   formatNPR,
   formatPhone,
@@ -111,15 +115,22 @@ export function LeadSidePanel({
   const complete = useCompleteFollowup();
   const { user } = useAuth();
   const notReceived = useAddCall(lead?.apiId, "Recorded, follow-up for tomorrow");
+  const bringBack = useBringBack();
+  const statusesQ = useLeadStatuses(open);
+  const notReceivedStatus = statusesQ.data?.results.find(
+    (s) => s.is_active && s.name.trim().toLowerCase() === "call not received",
+  );
 
   // One tap: an outbound call nobody picked up, with a follow-up for tomorrow.
+  // Its outcome is the Call not received status, which the lead takes too.
   function callNotReceived() {
     if (!lead) return;
     notReceived.mutate({
       call_timestamp: new Date().toISOString(),
       caller: user?.id ?? null,
       direction: "outbound",
-      outcome: "no_answer",
+      outcome: "Call not received",
+      status: notReceivedStatus?.id ?? null,
       duration_seconds: 0,
       notes: "Call not received",
       next_followup_at: followUpIso(dayFromNow(1), ""),
@@ -181,7 +192,7 @@ export function LeadSidePanel({
                   </span>
                 </div>
               </div>
-              {(lead.statusName || lead.priorityName || lead.visitedOffice || lead.isConverted) && (
+              {(lead.statusName || lead.priorityName || lead.visitedOffice || lead.isConverted || lead.deadAt) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 {lead.statusName && <StatusBadge name={lead.statusName} color={lead.statusColor} />}
                 {lead.priorityName && <PriorityBadge name={lead.priorityName} color={lead.priorityColor} />}
@@ -195,11 +206,36 @@ export function LeadSidePanel({
                     <GraduationCap /> Student
                   </Badge>
                 )}
+                {lead.deadAt && (
+                  <Badge variant="destructive">
+                    <Skull /> Dead
+                  </Badge>
+                )}
               </div>
               )}
             </SheetHeader>
 
             <SheetBody className="space-y-6">
+              {lead.deadAt && (
+                <div className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30">
+                  <div className="min-w-0 text-sm">
+                    <p className="font-medium">{lead.deadReason}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {[lead.deadByName, formatDateTime(lead.deadAt)].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  {can("leads.edit") && lead.apiId != null && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      loading={bringBack.isPending}
+                      onClick={() => bringBack.mutate(lead.apiId as number)}
+                    >
+                      <Undo2 /> Bring back
+                    </Button>
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 {lead.primaryPhone && (
                   <>
@@ -223,10 +259,15 @@ export function LeadSidePanel({
                     <Button variant="outline" onClick={() => onAction("follow_up", lead.id)}>
                       <CalendarPlus /> Follow-up
                     </Button>
-                    <div className="col-span-2">
+                    <div className="col-span-2 flex flex-wrap gap-1.5">
                       <Chip onClick={callNotReceived} disabled={notReceived.isPending}>
                         <PhoneMissed /> Call not received
                       </Chip>
+                      {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
+                        <Chip onClick={() => onAction("mark_dead", lead.id)}>
+                          <Skull /> Mark dead
+                        </Chip>
+                      )}
                     </div>
                   </>
                 )}

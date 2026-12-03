@@ -23,7 +23,7 @@ import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useRole } from "@/context/role";
-import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
+import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
 import { useLeadFollowups, useUpdateFollowup } from "@/hooks/use-followups";
 import { useAddFollowup, useLead } from "@/hooks/use-leads";
 import {
@@ -323,23 +323,13 @@ const FOLLOWUP_ICON = { completed: CheckCircle2, cancelled: Ban, missed: CircleA
 function HistoryRow({ item, leadApiId, onSelect }: { item: HistoryItem; leadApiId: number; onSelect: (id: number) => void }) {
   if (item.kind === "call") {
     const c = item.call;
-    const outcome = CALL_OUTCOMES.find((o) => o.value === c.outcome)?.label;
     return (
       <li className="flex gap-3 py-2.5">
         <PhoneCall className="text-muted-foreground mt-0.5 size-4 shrink-0" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <span className="font-medium">{c.direction === "inbound" ? "Inbound call" : "Call"}</span>
-            {outcome && (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-px text-xs font-medium",
-                  CALL_OUTCOME_TONE[c.outcome ?? ""] ?? "bg-muted text-muted-foreground",
-                )}
-              >
-                {outcome}
-              </span>
-            )}
+            {c.outcome && <OutcomeBadge outcome={c.outcome} className="px-1.5 py-px" />}
           </div>
           <p className="text-muted-foreground text-xs">
             {[formatDateTime(c.at), c.performedBy, c.durationSeconds ? formatDuration(c.durationSeconds) : null]

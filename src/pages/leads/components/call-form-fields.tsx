@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { VoiceRecorder } from "@/components/voice-recorder";
-import { CALL_OUTCOMES } from "@/data/lead-lookups";
+import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { DAY_CHIPS, TIME_CHIPS, dayFromNow } from "@/lib/quick-times";
 import type { CallRecording } from "./use-log-call";
 
@@ -232,17 +232,28 @@ export function DirectionChips({
   );
 }
 
-/** Every call outcome as a chip. */
-export function OutcomeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** The call's outcome: one of the lead statuses (its id). Saving it sets the lead's status. */
+export function OutcomeSelect({
+  value,
+  onChange,
+  placeholder = "Pick an outcome",
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  const statusesQ = useLeadStatuses();
+  const statuses = (statusesQ.data?.results ?? []).filter((s) => s.is_active || String(s.id) === value);
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger aria-label="Outcome" className="w-full">
-        <SelectValue placeholder="Pick an outcome" />
+        <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {CALL_OUTCOMES.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
+        {statuses.map((s) => (
+          <SelectItem key={s.id} value={String(s.id)}>
+            <span className="size-2 rounded-full" style={{ backgroundColor: s.color || "#64748b" }} />
+            {s.name}
           </SelectItem>
         ))}
       </SelectContent>

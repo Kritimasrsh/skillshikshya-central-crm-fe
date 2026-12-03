@@ -45,7 +45,7 @@ import type {
   PaymentListParams,
 } from "@/types/leads-api";
 import type { ApiInvoice } from "@/types/invoices";
-import type { Lead, LeadListItem } from "@/types/leads";
+import type { Lead, LeadListItem, LeadTab } from "@/types/leads";
 import type { LeadFilterState } from "@/pages/leads/components/lead-filters";
 
 const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
@@ -96,15 +96,22 @@ export function useLeadSummary(enabled = true) {
   });
 }
 
-/** responded: false for the New tab, true for Responded (students are in neither), undefined for every lead. */
+/** The list filter for a lead tab (students are in none of them); no tab: every lead. */
+function tabParams(tab?: LeadTab): Pick<LeadListParams, "responded" | "dead"> {
+  if (tab === "dead") return { dead: true };
+  if (tab === "responded") return { responded: true };
+  if (tab === "new") return { responded: false };
+  return {};
+}
+
 export function useLeadsList(
   filters: LeadFilterState,
   page: number,
   pageSize: number,
   ordering = "-created_at",
-  responded?: boolean,
+  tab?: LeadTab,
 ): LeadsListResult {
-  const apiParams = { ...buildApiParams(filters, page, pageSize, ordering), responded };
+  const apiParams = { ...buildApiParams(filters, page, pageSize, ordering), ...tabParams(tab) };
 
   const query = useQuery({
     queryKey: ["leads", "list", apiParams],
@@ -121,12 +128,13 @@ export function useLeadsList(
 }
 
 /** How many leads a tab holds with these filters (for the tab label). */
-export function useLeadCount(filters: LeadFilterState, responded: boolean) {
-  const apiParams = { ...buildApiParams(filters, 1, 1, "-created_at"), responded };
+export function useLeadCount(filters: LeadFilterState, tab: LeadTab, enabled = true) {
+  const apiParams = { ...buildApiParams(filters, 1, 1, "-created_at"), ...tabParams(tab) };
   const query = useQuery({
     queryKey: ["leads", "list", apiParams],
     queryFn: () => leadsService.list(apiParams),
     placeholderData: keepPreviousData,
+    enabled,
   });
   return query.data?.count;
 }
@@ -848,6 +856,34 @@ export function usePaymentAction() {
       void qc.invalidateQueries({ queryKey: ["invoices"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not update the payment")),
+  });
+}
+
+/** Move a lead to the Dead tab with a reason, or bring it back to Responded. */
+export function useMarkDead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) => leadsService.markDead(id, reason),
+    onSuccess: () => {
+      toast.success("Moved to Dead");
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["followups"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not mark the lead dead")),
+  });
+}
+
+export function useBringBack() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => leadsService.bringBack(id),
+    onSuccess: () => {
+      toast.success("Back in Responded");
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not bring the lead back")),
   });
 }
 

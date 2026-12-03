@@ -244,6 +244,10 @@ export interface Lead {
 
   isArchived: boolean;
   sourceSheet: string;
+  /** Marked dead: when and why. */
+  deadAt?: string;
+  deadReason?: string;
+  deadByName?: string;
 
   /** Numeric backend id when this lead came from the API (else undefined). */
   apiId?: number;
@@ -296,6 +300,8 @@ export interface LeadListItem {
   createdAt: string;
   isArchived: boolean;
   respondedAt?: string;
+  deadAt?: string;
+  deadReason?: string;
   lastCallAt?: string;
   lastCallOutcome?: string;
   callsCount?: number;
@@ -319,3 +325,6 @@ export interface LeadListItem {
   sourceName?: string;
   assignedToName?: string;
 }
+
+/** The lead list tabs: nobody answered yet, answered, and marked dead. */
+export type LeadTab = "new" | "responded" | "dead";

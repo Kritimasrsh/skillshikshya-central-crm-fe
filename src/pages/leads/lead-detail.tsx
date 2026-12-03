@@ -10,6 +10,8 @@ import {
   PencilLine,
   Phone,
   PhoneCall,
+  Skull,
+  Undo2,
   UserPlus,
   Wallet,
 } from "lucide-react";
@@ -46,7 +48,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCompleteFollowup } from "@/hooks/use-followups";
-import { useDeleteLead, useLead } from "@/hooks/use-leads";
+import { useBringBack, useDeleteLead, useLead } from "@/hooks/use-leads";
 import { EnquiriesPanel } from "@/pages/leads/components/enquiries-panel";
 import { EnrollmentsPanel, LeadPaymentsPanel } from "@/pages/leads/components/enrollments-panel";
 import { formatDate, formatDateTime, formatDue, formatDuration, formatPhone, initialsOf, isOverdue, relativeToToday } from "@/lib/leads-format";
@@ -57,8 +59,7 @@ import { LeadTimeline } from "./components/lead-timeline";
 import { CallRecordingPlayer } from "./components/voice-notes";
 import { EditCallDialog } from "./components/edit-call-dialog";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
-import { PriorityBadge, ScoreBar, StatusBadge } from "./components/lead-badges";
-import { CALL_OUTCOME_TONE } from "@/data/lead-lookups";
+import { OutcomeBadge, PriorityBadge, ScoreBar, StatusBadge } from "./components/lead-badges";
 
 /* --------------------------------------------- dynamic (JSONB) field render */
 
@@ -190,18 +191,7 @@ function CallHistory({
                 )}
               </td>
               <td className="py-2.5 pr-3">
-                {c.outcome ? (
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-xs font-medium capitalize",
-                      CALL_OUTCOME_TONE[c.outcome] ?? "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    {c.outcome.replace(/_/g, " ")}
-                  </span>
-                ) : (
-                  "—"
-                )}
+                {c.outcome ? <OutcomeBadge outcome={c.outcome} /> : "—"}
               </td>
               <td className="text-muted-foreground max-w-[18rem] py-2.5 pr-3">
                 {c.notes ? (
@@ -246,6 +236,7 @@ export default function LeadDetailPage() {
   const { can } = useRole();
   const { lead, isLoading, notFound } = useLead(id);
   const [action, setAction] = useState<LeadAction>(null);
+  const bringBack = useBringBack();
   const [editingCall, setEditingCall] = useState<Activity | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deleteLead = useDeleteLead();
@@ -343,6 +334,11 @@ export default function LeadDetailPage() {
                     <Building2 /> Visited office
                   </Badge>
                 )}
+                {lead.deadAt && (
+                  <Badge variant="destructive" title={[lead.deadByName, formatDateTime(lead.deadAt)].filter(Boolean).join(" · ")}>
+                    <Skull /> Dead · {lead.deadReason}
+                  </Badge>
+                )}
                 <ScoreBar score={lead.score} />
               </div>
             </div>
@@ -393,6 +389,11 @@ export default function LeadDetailPage() {
                     <GraduationCap /> Convert to student
                   </Button>
                 )}
+            {lead.deadAt && can("leads.edit") && lead.apiId != null && (
+              <Button variant="outline" loading={bringBack.isPending} onClick={() => bringBack.mutate(lead.apiId as number)}>
+                <Undo2 /> Bring back
+              </Button>
+            )}
             {can("leads.edit") && (
               <Button variant="brand" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
                 <PencilLine /> Edit
@@ -415,6 +416,11 @@ export default function LeadDetailPage() {
                 {can("leads.assign") && (
                   <DropdownMenuItem onSelect={() => setAction("assign")}>
                     <UserPlus /> Assign
+                  </DropdownMenuItem>
+                )}
+                {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
+                  <DropdownMenuItem onSelect={() => setAction("mark_dead")}>
+                    <Skull /> Mark dead
                   </DropdownMenuItem>
                 )}
                 {lead.apiId != null && can("leads.delete") && (
