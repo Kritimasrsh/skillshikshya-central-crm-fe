@@ -859,18 +859,18 @@ export function usePaymentAction() {
   });
 }
 
-/** Move a lead to the Dead tab with a reason, or bring it back to Responded. */
+/** Move a lead to Dead leads with a reason, or bring it back to Responded. */
 export function useMarkDead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, reason }: { id: number; reason: string }) => leadsService.markDead(id, reason),
     onSuccess: () => {
-      toast.success("Moved to Dead");
+      toast.success("Moved to Dead leads");
       void qc.invalidateQueries({ queryKey: ["leads"] });
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["followups"] });
     },
-    onError: (e) => toast.error(apiErrorMessage(e, "Could not mark the lead dead")),
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not move the lead to Dead leads")),
   });
 }
 

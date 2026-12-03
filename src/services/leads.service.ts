@@ -53,7 +53,7 @@ export interface LeadListParams {
   /** true: only valid Nepal mobile numbers; false: only the others. */
   /** false: the New tab (nobody has answered yet); true: the Responded tab. Neither has dead leads. */
   responded?: boolean;
-  /** true: the Dead tab. */
+  /** true: the Dead leads tab. */
   dead?: boolean;
   is_converted?: boolean;
   is_archived?: boolean;

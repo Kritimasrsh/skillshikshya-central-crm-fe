@@ -336,7 +336,7 @@ export default function LeadDetailPage() {
                 )}
                 {lead.deadAt && (
                   <Badge variant="destructive" title={[lead.deadByName, formatDateTime(lead.deadAt)].filter(Boolean).join(" · ")}>
-                    <Skull /> Dead · {lead.deadReason}
+                    <Skull /> Dead lead · {lead.deadReason}
                   </Badge>
                 )}
                 <ScoreBar score={lead.score} />
@@ -420,7 +420,7 @@ export default function LeadDetailPage() {
                 )}
                 {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
                   <DropdownMenuItem onSelect={() => setAction("mark_dead")}>
-                    <Skull /> Mark dead
+                    <Skull /> Move to Dead leads
                   </DropdownMenuItem>
                 )}
                 {lead.apiId != null && can("leads.delete") && (

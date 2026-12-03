@@ -112,7 +112,7 @@ export interface ApiLead {
   last_contact_at: string | null;
   /** First answer to the lead: a logged call, a follow-up or an enquiry added by staff. */
   responded_at?: string | null;
-  /** Marked dead: on the Dead tab until brought back. */
+  /** In Dead leads until brought back. */
   dead_at?: string | null;
   dead_reason?: string;
   dead_by?: number | null;
