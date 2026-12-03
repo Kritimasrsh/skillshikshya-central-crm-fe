@@ -2,23 +2,15 @@ import { MessageCircle, PhoneCall, StickyNote, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/auth";
-import { CALL_OUTCOMES } from "@/data/lead-lookups";
 import { useAddActivity } from "@/hooks/use-leads";
 import { useLeadTimeline } from "@/hooks/use-voice-notes";
 import { formatDateTime } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { ApiActivityType } from "@/types/leads-api";
-import { DurationField, RecordingPicker } from "./call-form-fields";
+import { DirectionChips, DurationField, OutcomeChips, RecordingField } from "./call-form-fields";
 import { ICONS, TONES } from "./timeline-kinds";
 import { type CallDraft, EMPTY_CALL, useLogCall } from "./use-log-call";
 import { CallRecordingPlayer, VoiceNotePlayer } from "./voice-notes";
@@ -72,6 +64,7 @@ export function ActivityComposer({ lead }: { lead: { apiId?: number; primaryPhon
   const [kind, setKind] = useState<Kind>(canNote ? "note" : "call");
   const [text, setText] = useState("");
   const [call, setCall] = useState<CallDraft>(EMPTY_CALL);
+  const [recording, setRecording] = useState(false);
   const addActivity = useAddActivity(lead.apiId);
   const logCall = useLogCall(lead);
 
@@ -121,29 +114,8 @@ export function ActivityComposer({ lead }: { lead: { apiId?: number; primaryPhon
 
       {kind === "call" && (
         <div className="grid gap-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Select value={call.direction} onValueChange={(v) => setC("direction", v as CallDraft["direction"])}>
-              <SelectTrigger aria-label="Direction">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="outbound">Outbound</SelectItem>
-                <SelectItem value="inbound">Inbound</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={call.outcome} onValueChange={(v) => setC("outcome", v)}>
-              <SelectTrigger aria-label="Outcome">
-                <SelectValue placeholder="Outcome" />
-              </SelectTrigger>
-              <SelectContent>
-                {CALL_OUTCOMES.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <DirectionChips value={call.direction} onChange={(v) => setC("direction", v)} />
+          <OutcomeChips value={call.outcome} onChange={(v) => setC("outcome", v)} />
           <DurationField value={call.duration} onChange={(v) => setC("duration", v)} />
         </div>
       )}
@@ -155,10 +127,23 @@ export function ActivityComposer({ lead }: { lead: { apiId?: number; primaryPhon
         onChange={(e) => setText(e.target.value)}
       />
 
-      {kind === "call" && <RecordingPicker file={call.recording} onChange={(f) => setC("recording", f)} />}
+      {kind === "call" && (
+        <RecordingField
+          value={call.recording}
+          onChange={(r) => setCall((c) => ({ ...c, recording: r }))}
+          onBusyChange={setRecording}
+          disabled={saving}
+        />
+      )}
 
       <div className="flex justify-end">
-        <Button size="sm" variant="brand" loading={saving} disabled={saving} onClick={() => void post()}>
+        <Button
+          size="sm"
+          variant="brand"
+          loading={saving}
+          disabled={saving || (kind === "call" && recording)}
+          onClick={() => void post()}
+        >
           {kind === "call" ? "Log call" : "Post"}
         </Button>
       </div>

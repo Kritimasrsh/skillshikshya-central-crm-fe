@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { Chip as PillButton } from "@/components/chips";
 import type { ApiPaymentMethod } from "@/types/leads-api";
 
 const METHODS: { value: ApiPaymentMethod; label: string }[] = [
@@ -10,35 +10,7 @@ const METHODS: { value: ApiPaymentMethod; label: string }[] = [
   { value: "connectips", label: "ConnectIPS" },
 ];
 
-/** A small pill button, as on the activity composer. */
-export function PillButton({
-  active = false,
-  onClick,
-  children,
-  className,
-}: {
-  active?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-        active
-          ? "border-brand-container bg-brand-fixed-dim/20 text-brand-container"
-          : "text-muted-foreground hover:text-foreground",
-        className,
-      )}
-    >
-      {children}
-    </button>
-  );
-}
+export { PillButton };
 
 /** How the money came in, as one row of chips. */
 export function MethodChips({

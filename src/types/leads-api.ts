@@ -116,6 +116,9 @@ export interface ApiLead {
   last_call_at?: string | null;
   last_call_outcome?: string | null;
   calls_count?: number;
+  /** Lead list only: the newest activity other than a call. */
+  last_activity_at?: string | null;
+  last_activity_type?: string | null;
   notes: string | null;
   is_converted: boolean;
   converted_at: string | null;
@@ -269,6 +272,9 @@ export interface ApiFollowup {
   completed_at?: string | null;
   notes?: string | null;
   branch?: number | null;
+  /** The logged call this follow-up came from. */
+  call?: number | null;
+  created_by_name?: string | null;
   created_at?: string;
 }
 

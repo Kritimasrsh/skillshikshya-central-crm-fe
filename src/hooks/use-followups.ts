@@ -5,7 +5,7 @@ import { isDueToday, isOverdue } from "@/lib/leads-format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { globalListsService } from "@/services/global-lists.service";
 import { leadsService } from "@/services/leads.service";
-import type { ApiFollowupDue, ApiFollowupSummary } from "@/types/leads-api";
+import type { ApiFollowup, ApiFollowupDue, ApiFollowupSummary } from "@/types/leads-api";
 
 export type FollowUpBucket = ApiFollowupDue;
 
@@ -113,5 +113,38 @@ export function useCompleteFollowup() {
       void qc.invalidateQueries({ queryKey: ["leads"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not complete follow-up")),
+  });
+}
+
+/** Every follow-up of one lead, as the server sends them. */
+export function useLeadFollowups(leadApiId?: number) {
+  return useQuery({
+    queryKey: ["followups", "lead", leadApiId],
+    queryFn: () => leadsService.followups(leadApiId as number),
+    enabled: leadApiId != null,
+  });
+}
+
+/** Change a follow-up: complete, cancel or move it. `done` is the toast. */
+export function useUpdateFollowup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      leadApiId,
+      followupId,
+      payload,
+    }: {
+      leadApiId: number;
+      followupId: number;
+      payload: Partial<ApiFollowup>;
+      done: string;
+    }) => leadsService.updateFollowup(leadApiId, followupId, payload),
+    onSuccess: (_data, { done }) => {
+      toast.success(done);
+      void qc.invalidateQueries({ queryKey: ["followups"] });
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not save the follow-up")),
   });
 }

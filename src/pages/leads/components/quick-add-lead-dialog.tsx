@@ -2,6 +2,8 @@ import { Maximize2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Chip } from "@/components/chips";
+import { SourceIcon } from "@/components/source-icon";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import {
@@ -13,12 +15,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useBranchScope } from "@/context/branch-scope";
 import { useCourses } from "@/hooks/use-courses";
 import { useLeadSources } from "@/hooks/use-lead-config";
 import { useCreateLead, usePhoneMatch } from "@/hooks/use-leads";
 import { blockNonPhoneInput, cleanPhoneInput } from "@/lib/phone";
 import { phoneMatchOf } from "@/lib/phone-match";
+import { useRecentPicks } from "@/lib/recent-picks";
 import type { ApiPhoneMatch } from "@/types/leads-api";
 import {
   EMPTY_LEAD_FORM,
@@ -31,8 +35,11 @@ import { PhoneMatchBox } from "./phone-match";
 
 type QuickFields = Pick<
   LeadFormState,
-  "full_name" | "phone" | "username" | "email" | "primary_course" | "source"
+  "full_name" | "phone" | "username" | "email" | "primary_course" | "source" | "visited_office"
 >;
+
+/** Show every source as a chip when there are this many or fewer. */
+const SOURCE_CHIPS_UP_TO = 10;
 
 const EMPTY: QuickFields = {
   full_name: "",
@@ -41,6 +48,7 @@ const EMPTY: QuickFields = {
   email: "",
   primary_course: "",
   source: "",
+  visited_office: false,
 };
 
 /**
@@ -86,14 +94,21 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
     () => (sourcesQ.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name })),
     [sourcesQ.data],
   );
-  const onPickCourse = (v: string) => {
+  const onPickCourse = (v: string, label?: string) => {
     set("primary_course", v);
-    setLabels((l) => ({ ...l, course: courseOptions.find((o) => o.value === v)?.label ?? l.course }));
+    setLabels((l) => ({ ...l, course: label ?? courseOptions.find((o) => o.value === v)?.label ?? l.course }));
   };
-  const onPickSource = (v: string) => {
+  const onPickSource = (v: string, label?: string) => {
     set("source", v);
-    setLabels((l) => ({ ...l, source: sourceOptions.find((o) => o.value === v)?.label ?? l.source }));
+    setLabels((l) => ({ ...l, source: label ?? sourceOptions.find((o) => o.value === v)?.label ?? l.source }));
   };
+  // Chips: the courses and sources picked lately here; every source when there are only a few.
+  const recentCourses = useRecentPicks("lead.course");
+  const recentSources = useRecentPicks("lead.source");
+  const fewSources = sourceOptions.length > 0 && sourceOptions.length <= SOURCE_CHIPS_UP_TO;
+  const sourceChips = fewSources
+    ? sourceOptions
+    : recentSources.picks.filter((p) => sourceOptions.length === 0 || sourceOptions.some((o) => o.value === p.value));
 
   // Leads with the same phone number, from any branch.
   const phoneQ = usePhoneMatch(form.phone);
@@ -119,7 +134,11 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
       branch: scope.branchId != null ? String(scope.branchId) : "",
     });
     createLead.mutate(allowDuplicatePhone ? { ...payload, allow_duplicate_phone: true } : payload, {
-      onSuccess: onClose,
+      onSuccess: () => {
+        if (form.primary_course) recentCourses.remember({ value: form.primary_course, label: labels.course });
+        if (form.source) recentSources.remember({ value: form.source, label: labels.source });
+        onClose();
+      },
       onError: (e) => {
         const matches = phoneMatchOf(e);
         if (!matches) return;
@@ -212,17 +231,53 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
             loading={coursesQ.isFetching}
             selectedLabel={labels.course}
           />
+          {recentCourses.picks.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {recentCourses.picks.map((p) => (
+                <Chip
+                  key={p.value}
+                  active={form.primary_course === p.value}
+                  onClick={() => onPickCourse(form.primary_course === p.value ? "" : p.value, p.label)}
+                >
+                  {p.label}
+                </Chip>
+              ))}
+            </div>
+          )}
         </div>
         <div className="grid gap-2">
           <Label>Source</Label>
-          <Combobox
-            value={form.source}
-            onChange={onPickSource}
-            options={sourceOptions}
-            placeholder="Select source"
-            searchPlaceholder="Search sources…"
-            emptyText="No sources found."
-            selectedLabel={labels.source}
+          {!fewSources && (
+            <Combobox
+              value={form.source}
+              onChange={onPickSource}
+              options={sourceOptions}
+              placeholder="Select source"
+              searchPlaceholder="Search sources…"
+              emptyText="No sources found."
+              selectedLabel={labels.source}
+            />
+          )}
+          {sourceChips.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {sourceChips.map((p) => (
+                <Chip
+                  key={p.value}
+                  active={form.source === p.value}
+                  onClick={() => onPickSource(form.source === p.value ? "" : p.value, p.label)}
+                >
+                  <SourceIcon name={p.label} /> {p.label}
+                </Chip>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-xl border p-3 sm:col-span-2">
+          <Label htmlFor="quick-lead-visited-office">Visited office</Label>
+          <Switch
+            id="quick-lead-visited-office"
+            checked={form.visited_office}
+            onCheckedChange={(on) => set("visited_office", on)}
           />
         </div>
       </form>

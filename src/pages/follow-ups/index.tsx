@@ -1,6 +1,6 @@
 import { CalendarClock, Check, Plus, Search } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -18,8 +18,9 @@ import { type FollowUpRow, useCompleteFollowup, useFollowUps } from "@/hooks/use
 import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { FilterDate, FilterSelect } from "@/pages/leads/components/lead-filters";
-import { formatDue, formatPhone, initialsOf, relativeToToday } from "@/lib/leads-format";
+import { formatDue, formatPhone, relativeToToday } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
+import { type FollowUpTarget, FollowUpPanel } from "./follow-up-panel";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
 
 const BUCKETS = [
@@ -30,16 +31,28 @@ const BUCKETS = [
 
 type View = "all" | "overdue" | "today" | "tomorrow" | "upcoming";
 
-function FollowUpItem({ row, canComplete }: { row: FollowUpRow; canComplete: boolean }) {
+function FollowUpItem({
+  row,
+  canComplete,
+  active,
+  onOpen,
+}: {
+  row: FollowUpRow;
+  canComplete: boolean;
+  active: boolean;
+  onOpen: () => void;
+}) {
   const overdue = row.bucket === "overdue";
   const complete = useCompleteFollowup();
   const canAct = canComplete && row.leadApiId != null && row.followupId != null;
   return (
-    <div className="hover:bg-accent/50 flex items-center gap-3 px-4 py-3 transition-colors">
-      <Link to={`/leads/${row.leadId}`} className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="bg-brand-fixed-dim/30 text-brand-container dark:text-brand-fixed flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-          {initialsOf(row.leadName)}
-        </span>
+    <div
+      className={cn(
+        "hover:bg-accent/50 flex items-center gap-3 px-4 py-3 transition-colors",
+        active && "bg-brand-fixed-dim/10",
+      )}
+    >
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
             {row.leadName}
@@ -51,7 +64,7 @@ function FollowUpItem({ row, canComplete }: { row: FollowUpRow; canComplete: boo
               .join(" · ")}
           </p>
         </div>
-      </Link>
+      </button>
       <div className="shrink-0 text-right">
         <p className={cn("text-sm font-medium", overdue && "text-destructive")}>
           {relativeToToday(row.dueAt)}
@@ -92,6 +105,31 @@ export default function FollowUpsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // The follow-up open in the side panel; a link can open one (?followup=&lead=).
+  const [params, setParams] = useSearchParams();
+  const linked = Number(params.get("followup"));
+  const linkedLead = Number(params.get("lead"));
+  const [panel, setPanel] = useState<FollowUpTarget | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  // Also when a notification is clicked while this page is open.
+  useEffect(() => {
+    if (!linked || !linkedLead) return;
+    setPanel({ leadId: String(linkedLead), leadApiId: linkedLead, followupId: linked });
+    setPanelOpen(true);
+  }, [linked, linkedLead]);
+  function openPanel(row: FollowUpRow) {
+    if (row.leadApiId == null || row.followupId == null) return;
+    setPanel({ leadId: row.leadId, leadApiId: row.leadApiId, followupId: row.followupId });
+    setPanelOpen(true);
+  }
+  function closePanel() {
+    setPanelOpen(false);
+    if (params.has("followup")) {
+      params.delete("followup");
+      params.delete("lead");
+      setParams(params, { replace: true });
+    }
+  }
   const { rows, count, counts, isLoading } = useFollowUps({
     page,
     pageSize,
@@ -225,7 +263,13 @@ export default function FollowUpsPage() {
                 </div>
                 <div className="divide-border divide-y">
                   {items.map((row) => (
-                    <FollowUpItem key={row.key} row={row} canComplete={canComplete} />
+                    <FollowUpItem
+                      key={row.key}
+                      row={row}
+                      canComplete={canComplete}
+                      active={panelOpen && panel?.followupId === row.followupId}
+                      onOpen={() => openPanel(row)}
+                    />
                   ))}
                 </div>
               </section>
@@ -244,6 +288,8 @@ export default function FollowUpsPage() {
           />
         </div>
       )}
+
+      <FollowUpPanel target={panel} open={panelOpen} onClose={closePanel} />
 
       <ScheduleFollowUpDialog
         open={pickerOpen}

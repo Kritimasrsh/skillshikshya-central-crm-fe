@@ -11,28 +11,20 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/auth";
-import { CALL_OUTCOMES } from "@/data/lead-lookups";
 import { useRemoveCallRecording, useUpdateCall, useUploadCallRecording } from "@/hooks/use-leads";
-import { fileSeconds } from "@/lib/audio-waveform";
 import { followUpIso, splitFollowUp } from "@/lib/leads-format";
 import type { Activity } from "@/types/leads";
-import { FollowUpWhenFields, RecordingPicker } from "./call-form-fields";
+import { FollowUpWhenFields, OutcomeChips, RecordingField } from "./call-form-fields";
+import { type CallRecording, recordingUpload } from "./use-log-call";
 import { CallRecordingPlayer } from "./voice-notes";
 
 interface EditCallForm {
   outcome: string;
   notes: string;
   recordingLink: string;
-  recording: File | null;
+  recording: CallRecording;
   nextDate: string;
   nextTime: string;
   nextAction: string;
@@ -66,6 +58,7 @@ export function EditCallDialog({
     nextAction: "",
   });
   const [recordingGone, setRecordingGone] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   // Re-seed the form whenever a different call is opened.
   useEffect(() => {
@@ -105,11 +98,8 @@ export function EditCallDialog({
         },
       });
       if (form.recording) {
-        await uploadRecording.mutateAsync({
-          callId: call.apiCallId,
-          file: form.recording,
-          durationSeconds: await fileSeconds(form.recording),
-        });
+        const { file, seconds } = await recordingUpload(form.recording);
+        await uploadRecording.mutateAsync({ callId: call.apiCallId, file, durationSeconds: seconds });
       }
     } catch {
       return; // the hooks show the error
@@ -129,18 +119,7 @@ export function EditCallDialog({
         <div className="grid gap-4 py-2">
           <div className="grid gap-2">
             <Label>Outcome</Label>
-            <Select value={form.outcome} onValueChange={(v) => set("outcome", v)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select outcome" />
-              </SelectTrigger>
-              <SelectContent>
-                {CALL_OUTCOMES.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <OutcomeChips value={form.outcome} onChange={(v) => set("outcome", v)} />
           </div>
           <div className="grid gap-2">
             <Label>Notes</Label>
@@ -172,10 +151,21 @@ export function EditCallDialog({
                     </Button>
                   )}
                 </div>
-                <RecordingPicker label="" file={form.recording} onChange={(f) => set("recording", f)} />
+                <RecordingField
+                  label=""
+                  value={form.recording}
+                  onChange={(r) => set("recording", r)}
+                  onBusyChange={setRecording}
+                  disabled={saving}
+                />
               </>
             ) : (
-              <RecordingPicker file={form.recording} onChange={(f) => set("recording", f)} />
+              <RecordingField
+                value={form.recording}
+                onChange={(r) => set("recording", r)}
+                onBusyChange={setRecording}
+                disabled={saving}
+              />
             )}
           </div>
           {form.recordingLink && (
@@ -206,7 +196,7 @@ export function EditCallDialog({
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button loading={saving} variant="brand" onClick={() => void submit()} disabled={saving}>
+          <Button loading={saving} variant="brand" onClick={() => void submit()} disabled={saving || recording}>
             Save changes
           </Button>
         </DialogFooter>
