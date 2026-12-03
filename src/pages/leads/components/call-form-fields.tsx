@@ -5,6 +5,7 @@ import { Chip } from "@/components/chips";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { VoiceRecorder } from "@/components/voice-recorder";
 import { CALL_OUTCOMES } from "@/data/lead-lookups";
 import { DAY_CHIPS, TIME_CHIPS, dayFromNow } from "@/lib/quick-times";
@@ -232,15 +233,20 @@ export function DirectionChips({
 }
 
 /** Every call outcome as a chip. */
-export function OutcomeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function OutcomeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div role="group" aria-label="Outcome" className="flex flex-wrap gap-1.5">
-      {CALL_OUTCOMES.map((o) => (
-        <Chip key={o.value} active={value === o.value} onClick={() => onChange(o.value)}>
-          {o.label}
-        </Chip>
-      ))}
-    </div>
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label="Outcome" className="w-full">
+        <SelectValue placeholder="Pick an outcome" />
+      </SelectTrigger>
+      <SelectContent>
+        {CALL_OUTCOMES.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
