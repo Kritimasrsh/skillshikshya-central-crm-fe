@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useBranchScope } from "@/context/branch-scope";
-import { buildCustomDataPayload } from "@/data/lead-adapters";
 import { EDUCATION_LEVELS, LEARNING_MODES, SHIFTS } from "@/data/lead-lookups";
 import { useBranches } from "@/hooks/use-branches";
 import { useCourses } from "@/hooks/use-courses";
@@ -47,72 +46,20 @@ import { BranchDialog } from "@/pages/branches/branch-dialog";
 import { blockNonPhoneInput, cleanPhoneInput } from "@/lib/phone";
 import { phoneMatchOf } from "@/lib/phone-match";
 import { cn } from "@/lib/utils";
-import type { ApiBranch, ApiLeadPayload, ApiPhoneMatch } from "@/types/leads-api";
+import type { ApiBranch, ApiPhoneMatch } from "@/types/leads-api";
 import { PhoneMatchBox } from "./components/phone-match";
-import type { EducationLevel, LeadCustomData, LearningMode, Shift } from "@/types/leads";
+import {
+  EMPTY_LEAD_FORM as EMPTY,
+  hasContact,
+  leadPayloadOf,
+  type LeadFormState as FormState,
+  type NewLeadState,
+} from "./lead-form-state";
 
 interface Option {
   value: string;
   label: string;
 }
-
-interface FormState {
-  full_name: string;
-  username: string;
-  phone: string;
-  secondary_phone: string;
-  email: string;
-  address: string;
-  notes: string;
-  expected_revenue: string;
-  source: string;
-  campaign: string;
-  status: string;
-  priority: string;
-  assigned_counselor: string;
-  primary_course: string;
-  additional_courses: string[];
-  branch: string;
-  province: string;
-  city: string;
-  landmark: string;
-  heard_from: string;
-  visited_office: boolean;
-  cd_learning_mode: string;
-  cd_shift: string;
-  cd_has_laptop: string;
-  cd_education: string;
-  cd_institution: string;
-}
-
-const EMPTY: FormState = {
-  full_name: "",
-  username: "",
-  phone: "",
-  secondary_phone: "",
-  email: "",
-  address: "",
-  notes: "",
-  expected_revenue: "",
-  source: "",
-  campaign: "",
-  status: "",
-  priority: "",
-  assigned_counselor: "",
-  primary_course: "",
-  additional_courses: [],
-  branch: "",
-  province: "",
-  city: "",
-  landmark: "",
-  heard_from: "",
-  visited_office: false,
-  cd_learning_mode: "",
-  cd_shift: "",
-  cd_has_laptop: "",
-  cd_education: "",
-  cd_institution: "",
-};
 
 /**
  * One labelled form field.
@@ -288,8 +235,8 @@ export default function LeadFormPage() {
   // Form state (declared early — the counselor query is scoped by the branch).
   // A new lead starts on the branch an admin is looking at.
   const scope = useBranchScope();
-  // Online counseling opens this form filled in from a booking.
-  const prefill = (useLocation().state as { prefill?: Partial<FormState> } | null)?.prefill;
+  // Online counseling and the New lead dialog open this form filled in.
+  const { prefill, prefillLabels } = (useLocation().state as NewLeadState | null) ?? {};
   const [form, setForm] = useState<FormState>(() => {
     if (editing) return EMPTY;
     const start = { ...EMPTY, ...prefill };
@@ -298,8 +245,7 @@ export default function LeadFormPage() {
   const [seeded, setSeeded] = useState(!editing);
   // Name, username and phone are each optional, but one is needed.
   const [missingContact, setMissingContact] = useState(false);
-  const showMissing =
-    missingContact && !form.full_name.trim() && !form.username.trim() && !form.phone.trim();
+  const showMissing = missingContact && !hasContact(form);
   const [openSections, setOpenSections] = useState<Set<SectionKey>>(() => new Set(["basic"]));
   const allOpen = openSections.size === SECTION_KEYS.length;
   const toggleSection = (key: SectionKey) =>
@@ -317,11 +263,11 @@ export default function LeadFormPage() {
   const [labels, setLabels] = useState({
     branch: editing ? "" : (scope.branch?.name ?? ""),
     counselor: "",
-    course: "",
+    course: editing ? "" : (prefillLabels?.course ?? ""),
     campaign: "",
     province: "",
     city: "",
-    source: "",
+    source: editing ? "" : (prefillLabels?.source ?? ""),
     status: "",
     priority: "",
   });
@@ -564,8 +510,6 @@ export default function LeadFormPage() {
   const updateLead = useUpdateLead();
   const saving = createLead.isPending || updateLead.isPending;
 
-  const num = (v: string) => (v ? Number(v) : null);
-
   // Leads with the same phone number, from any branch.
   const phoneQ = usePhoneMatch(form.phone, editing ? existing?.apiId : undefined);
   const secondPhoneQ = usePhoneMatch(form.secondary_phone, editing ? existing?.apiId : undefined);
@@ -587,44 +531,14 @@ export default function LeadFormPage() {
   );
 
   function save(allowDuplicatePhone = false) {
-    if (!form.full_name.trim() && !form.username.trim() && !form.phone.trim()) {
+    if (!hasContact(form)) {
       setMissingContact(true);
       setOpenSections((prev) => new Set(prev).add("basic"));
       toast.error("Add a name, username or phone number.");
       return;
     }
 
-    const customData: LeadCustomData = {
-      preferredLearningMode: (form.cd_learning_mode as LearningMode) || undefined,
-      preferredShift: (form.cd_shift as Shift) || undefined,
-      hasLaptop: form.cd_has_laptop === "yes" ? true : form.cd_has_laptop === "no" ? false : undefined,
-      educationLevel: (form.cd_education as EducationLevel) || undefined,
-      institutionName: form.cd_institution.trim() || undefined,
-    };
-
-    const payload: ApiLeadPayload = {
-      full_name: form.full_name.trim(),
-      username: form.username.trim() || null,
-      phone: form.phone.trim() || null,
-      secondary_phone: form.secondary_phone.trim() || null,
-      email: form.email.trim() || null,
-      address: form.address.trim() || null,
-      notes: form.notes.trim() || null,
-      expected_revenue: form.expected_revenue.trim() || null,
-      source: num(form.source),
-      campaign: num(form.campaign),
-      status: num(form.status),
-      priority: num(form.priority),
-      assigned_counselor: num(form.assigned_counselor),
-      primary_course: num(form.primary_course),
-      branch: num(form.branch),
-      province: num(form.province),
-      city: num(form.city),
-      landmark: form.landmark.trim() || null,
-      heard_from: form.heard_from.trim() || null,
-      visited_office: form.visited_office,
-      custom_data: buildCustomDataPayload(customData),
-    };
+    const payload = leadPayloadOf(form);
 
     const done = (targetId?: number | string) => navigate(targetId ? `/leads/${targetId}` : "/leads");
     // Additional courses live in the nested collection — sync them, then navigate.
