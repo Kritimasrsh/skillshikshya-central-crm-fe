@@ -322,7 +322,6 @@ function LeadChip({ booking, onAdd }: { booking: Booking; onAdd: (b: Booking) =>
       <Link
         to={`/leads/${booking.lead.id}`}
         className="bg-secondary hover:bg-secondary/80 inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] font-medium"
-        title={booking.lead.branch_name || undefined}
       >
         {booking.lead.reference_number}
       </Link>
@@ -374,7 +373,6 @@ function BookingDetails({ booking, className }: { booking: Booking; className?: 
             <dt className="inline">Lead: </dt>
             <dd className="text-foreground inline">
               {booking.lead.name}
-              {booking.lead.branch_name ? ` · ${booking.lead.branch_name}` : ""}
             </dd>
           </div>
         )}

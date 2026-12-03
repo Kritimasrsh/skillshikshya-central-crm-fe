@@ -254,7 +254,6 @@ export interface Lead {
   priorityId?: number | null;
   sourceId?: number | null;
   campaignId?: number | null;
-  branchId?: number | null;
   primaryCourseId?: number | null;
   tagIds?: number[];
 
@@ -265,7 +264,6 @@ export interface Lead {
   priorityColor?: string;
   sourceName?: string;
   assignedToName?: string;
-  branchName?: string;
 
   activities: Activity[];
   followUps: FollowUp[];
@@ -303,6 +301,11 @@ export interface LeadListItem {
   /** The newest activity other than a call. */
   lastActivityAt?: string;
   lastActivityType?: string;
+  /** For a status or counselor change: the new value. */
+  lastActivityDetail?: string;
+  statusId?: number | null;
+  /** Typed in by someone in the CRM (not the website, chat or an import). */
+  manual?: boolean;
 
   /** Numeric backend id when from the API. */
   apiId?: number;

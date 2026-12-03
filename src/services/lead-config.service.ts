@@ -66,7 +66,6 @@ export interface ApiSourceLead {
   status_name: string | null;
   status_color: string | null;
   assigned_counselor_name: string | null;
-  branch_name: string | null;
   created_at: string;
   is_archived: boolean;
   is_deleted: boolean;

@@ -1,7 +1,6 @@
 import { Plus, TextAlignStart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { BranchSwitcher } from "@/components/layout/branch-switcher";
 import { Logo } from "@/components/layout/logo";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { Button } from "@/components/ui/button";
@@ -50,7 +49,6 @@ export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
           {" · "}
           {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </p>
-        <BranchSwitcher />
         {can("leads.create") && (
           <>
             <Button className="hidden h-9 sm:inline-flex" onClick={() => setQuickAddOn(pathname)}>

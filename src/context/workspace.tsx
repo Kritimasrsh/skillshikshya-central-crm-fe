@@ -1,7 +1,7 @@
 /**
  * The workspace the user has open: B2C or Master class. Each has its own
- * leads, settings, call minutes and logins to other tools; branches and
- * company details are shared. The switcher sits under the logo.
+ * leads, settings, call minutes and logins to other tools; company details
+ * are shared. The switcher sits under the logo.
  */
 
 import { useQueryClient } from "@tanstack/react-query";

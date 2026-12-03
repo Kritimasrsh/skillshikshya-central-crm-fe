@@ -29,7 +29,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useBranchScope } from "@/context/branch-scope";
 import { useRole } from "@/context/role";
 import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
 import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
@@ -218,8 +217,7 @@ function Pager({
 }
 
 export default function CallsPage() {
-  const branchId = useBranchScope().branchId ?? undefined;
-  const users = useUsers(1, 100, "", undefined, true);
+  const users = useUsers(1, 100, "", true);
   const { can } = useRole();
   const [adding, setAdding] = useState(false);
 
@@ -245,9 +243,8 @@ export default function CallsPage() {
       direction: direction === "all" ? undefined : (direction as CallsFilters["direction"]),
       outcome: outcome === "all" ? undefined : outcome,
       created_by: by === "all" ? undefined : Number(by),
-      branch_id: branchId,
     }),
-    [debounced, from, to, direction, outcome, by, branchId],
+    [debounced, from, to, direction, outcome, by],
   );
 
   // Any filter change goes back to the first page.

@@ -19,7 +19,6 @@ export interface LeadFormState {
   assigned_counselor: string;
   primary_course: string;
   additional_courses: string[];
-  branch: string;
   province: string;
   city: string;
   landmark: string;
@@ -48,7 +47,6 @@ export const EMPTY_LEAD_FORM: LeadFormState = {
   assigned_counselor: "",
   primary_course: "",
   additional_courses: [],
-  branch: "",
   province: "",
   city: "",
   landmark: "",
@@ -102,7 +100,6 @@ export function leadPayloadOf(form: LeadFormState): ApiLeadPayload {
     priority: num(form.priority),
     assigned_counselor: num(form.assigned_counselor),
     primary_course: num(form.primary_course),
-    branch: num(form.branch),
     province: num(form.province),
     city: num(form.city),
     landmark: form.landmark.trim() || null,

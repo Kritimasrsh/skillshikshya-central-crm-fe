@@ -452,7 +452,6 @@ export function EnrollmentCard({
             <p className="text-muted-foreground mt-0.5 text-sm">
               {seatText(enrollment)} · Enrolled{" "}
               {formatDate(enrollment.enrollment_date ?? undefined)}
-              {enrollment.branch_name ? ` · ${enrollment.branch_name}` : ""}
               {enrollment.sold_by_name ? ` · Counselor ${enrollment.sold_by_name}` : ""}
             </p>
           </div>

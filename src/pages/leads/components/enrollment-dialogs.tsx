@@ -99,14 +99,12 @@ function EditEnrollmentForm({
   const coursesQ = useCourses(1, 100, "");
   const courses = useMemo(() => coursesQ.data?.results ?? [], [coursesQ.data]);
   // Closed batches take no one new, so they are not offered.
-  // An enrollment can only plan a batch of its own branch.
   const batchesQ = useCourseBatches(
     {
       course,
       page_size: 100,
       is_active: true,
       status: ["upcoming", "running"],
-      branch_id: enrollment.branch ?? undefined,
     },
     !seatLocked,
   );

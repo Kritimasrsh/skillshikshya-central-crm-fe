@@ -87,10 +87,10 @@ export interface LeadsListResult {
 }
 
 /** Counts for the lead list cards, over every lead the user can see. */
-export function useLeadSummary(params: { branch_id?: number } = {}, enabled = true) {
+export function useLeadSummary(enabled = true) {
   return useQuery({
-    queryKey: ["leads", "summary", params],
-    queryFn: () => leadsService.summary(params),
+    queryKey: ["leads", "summary"],
+    queryFn: () => leadsService.summary(),
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -211,7 +211,7 @@ export function useCreateLead() {
   });
 }
 
-/** Leads in any branch with the typed phone number (7 digits or more). */
+/** Leads with the typed phone number (7 digits or more). */
 export function usePhoneMatch(phone: string, exclude?: number) {
   const debounced = useDebouncedValue(phone.trim(), 400);
   const digits = debounced.replace(/\D/g, "");
