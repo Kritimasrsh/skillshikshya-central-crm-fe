@@ -119,6 +119,8 @@ export interface Activity {
   durationSeconds?: number;
   /** Calls only — recording URL, editable after logging. */
   recordingUrl?: string;
+  /** Calls only — the uploaded recording. */
+  recording?: { id: number; durationSeconds: number; createdBy: number | null };
   followUpAt?: string;
   /** Calls only — the agreed next step after this touchpoint. */
   nextAction?: string;

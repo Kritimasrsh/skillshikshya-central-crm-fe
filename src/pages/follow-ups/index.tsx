@@ -18,7 +18,7 @@ import { type FollowUpRow, useCompleteFollowup, useFollowUps } from "@/hooks/use
 import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { FilterDate, FilterSelect } from "@/pages/leads/components/lead-filters";
-import { formatDateTime, formatPhone, initialsOf, relativeToToday } from "@/lib/leads-format";
+import { formatDue, formatPhone, initialsOf, relativeToToday } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
 
@@ -56,7 +56,7 @@ function FollowUpItem({ row, canComplete }: { row: FollowUpRow; canComplete: boo
         <p className={cn("text-sm font-medium", overdue && "text-destructive")}>
           {relativeToToday(row.dueAt)}
         </p>
-        <p className="text-muted-foreground text-xs">{formatDateTime(row.dueAt)}</p>
+        <p className="text-muted-foreground text-xs">{formatDue(row.dueAt)}</p>
       </div>
       {row.assignedToName && (
         <p className="text-muted-foreground hidden w-28 shrink-0 truncate text-right text-xs lg:block">

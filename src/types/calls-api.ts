@@ -1,3 +1,5 @@
+import type { ApiCallRecording } from "@/types/leads-api";
+
 /** One call from the calls log (GET /api/calls/). */
 export interface ApiCall {
   id: number;
@@ -12,6 +14,7 @@ export interface ApiCall {
   outcome: string | null;
   notes: string | null;
   recording_url: string | null;
+  recording?: ApiCallRecording | null;
   next_followup_at: string | null;
   next_action: string | null;
   branch: number | null;

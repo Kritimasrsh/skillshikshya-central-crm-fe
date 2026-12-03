@@ -350,6 +350,26 @@ export const leadsService = {
     const { data } = await api.patch<ApiLeadCall>(`/leads/${leadId}/calls/${callId}/`, payload);
     return data;
   },
+  /** Save (or replace) a logged call's recording. */
+  async uploadCallRecording(leadId: number, callId: number, file: File, durationSeconds?: number) {
+    const form = new FormData();
+    form.append("file", file);
+    if (durationSeconds) form.append("duration_seconds", String(Math.round(durationSeconds)));
+    const { data } = await api.post<ApiLeadCall>(`/leads/${leadId}/calls/${callId}/recording/`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return data;
+  },
+  async removeCallRecording(leadId: number, callId: number) {
+    await api.delete(`/leads/${leadId}/calls/${callId}/recording/`);
+  },
+  /** The recording itself, for an <audio> element. */
+  async callRecordingAudio(leadId: number, callId: number) {
+    const { data } = await api.get<Blob>(`/leads/${leadId}/calls/${callId}/recording/`, {
+      responseType: "blob",
+    });
+    return data;
+  },
   async activities(leadId: number) {
     const { data } = await api.get<Paginated<ApiLeadActivity>>(`/leads/${leadId}/activities/`, {
       params: { page_size: MAX_PAGE },

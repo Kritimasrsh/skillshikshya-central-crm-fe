@@ -16,7 +16,7 @@ import {
   useLeadsBySource,
   useRevenueReport,
 } from "@/hooks/use-reports";
-import { formatTime, initialsOf, relativeToToday } from "@/lib/leads-format";
+import { formatDueTime, initialsOf, relativeToToday } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/pages/leads/components/lead-badges";
 import { globalListsService } from "@/services/global-lists.service";
@@ -374,7 +374,7 @@ export default function DashboardPage() {
                     className="hover:bg-accent/60 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors"
                   >
                     <span className="text-muted-foreground w-16 shrink-0 font-mono text-xs tabular-nums">
-                      {formatTime(f.scheduled_at)}
+                      {formatDueTime(f.scheduled_at)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{f.lead_name}</span>

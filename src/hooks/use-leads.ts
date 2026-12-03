@@ -30,6 +30,7 @@ import type {
   ApiEnrollmentPayload,
   ApiEnrollmentStatus,
   ApiFollowup,
+  ApiLeadActivity,
   ApiLeadCall,
   ApiLeadDocument,
   ApiLeadPayload,
@@ -376,6 +377,46 @@ export function useAddCall(leadId?: number) {
       void qc.invalidateQueries({ queryKey: ["followups"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not log call")),
+  });
+}
+
+/** Save (or replace) a call's recording. Quiet on success: the caller says what was saved. */
+export function useUploadCallRecording(leadId?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ callId, file, durationSeconds }: { callId: number; file: File; durationSeconds?: number }) =>
+      leadsService.uploadCallRecording(leadId as number, callId, file, durationSeconds),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["calls"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not save the recording")),
+  });
+}
+
+export function useRemoveCallRecording(leadId?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (callId: number) => leadsService.removeCallRecording(leadId as number, callId),
+    onSuccess: () => {
+      toast.success("Recording removed");
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["calls"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not remove the recording")),
+  });
+}
+
+/** A note, WhatsApp chat or meeting on the lead's activity. */
+export function useAddActivity(leadId?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: Partial<ApiLeadActivity>) => leadsService.addActivity(leadId as number, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not add the activity")),
   });
 }
 

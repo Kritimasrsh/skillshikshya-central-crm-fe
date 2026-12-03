@@ -94,6 +94,8 @@ export interface Group {
 
 export interface ApiNotification {
   id: number;
+  /** "followup_missed" plays a sound when it arrives. */
+  kind?: "" | "followup_reminder" | "followup_missed";
   title: string;
   message: string;
   link: string | null;

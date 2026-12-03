@@ -209,10 +209,21 @@ export interface ApiLeadCall {
   outcome: string | null;
   notes: string | null;
   recording_url: string | null;
+  /** The uploaded recording, played at calls/{id}/recording/. */
+  recording?: ApiCallRecording | null;
   next_followup_at: string | null;
   next_action: string | null;
   created_by?: number | null;
   created_by_name?: string;
+  created_at: string;
+}
+
+export interface ApiCallRecording {
+  id: number;
+  content_type: string;
+  size_bytes: number;
+  duration_seconds: number;
+  created_by: number | null;
   created_at: string;
 }
 
@@ -234,6 +245,8 @@ export interface ApiLeadActivity {
   title: string;
   description: string | null;
   activity_at: string;
+  performed_by?: number | null;
+  performed_by_name?: string | null;
   created_by?: number | null;
   created_by_name?: string;
   created_at?: string;
@@ -1075,6 +1088,8 @@ export interface ApiTimelineItem {
   enrollment: number | null;
   enquiry: number | null;
   voice_note: number | null;
+  /** The call's id when the call has a recording. */
+  call_recording?: number | null;
   amount: string | null;
   duration_seconds: number | null;
   before: Record<string, unknown> | null;
