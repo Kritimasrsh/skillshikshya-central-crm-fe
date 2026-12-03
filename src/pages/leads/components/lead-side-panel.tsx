@@ -7,10 +7,12 @@ import {
   PencilLine,
   Phone,
   PhoneCall,
+  PhoneMissed,
   UserPlus,
   Wallet,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Chip } from "@/components/chips";
 import { SourceIcon } from "@/components/source-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,10 +25,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
 import { useCompleteFollowup } from "@/hooks/use-followups";
-import { useLead, useLeadEnrollments } from "@/hooks/use-leads";
+import { useAddCall, useLead, useLeadEnrollments } from "@/hooks/use-leads";
 import {
+  followUpIso,
   formatDate,
   formatDue,
   formatNPR,
@@ -34,6 +38,7 @@ import {
   isOverdue,
   relativeToToday,
 } from "@/lib/leads-format";
+import { dayFromNow } from "@/lib/quick-times";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { RecentActivity } from "./lead-activity";
@@ -104,6 +109,23 @@ export function LeadSidePanel({
   const { can } = useRole();
   const { lead, isLoading, notFound } = useLead(leadId ?? undefined);
   const complete = useCompleteFollowup();
+  const { user } = useAuth();
+  const notReceived = useAddCall(lead?.apiId, "Recorded, follow-up for tomorrow");
+
+  // One tap: an outbound call nobody picked up, with a follow-up for tomorrow.
+  function callNotReceived() {
+    if (!lead) return;
+    notReceived.mutate({
+      call_timestamp: new Date().toISOString(),
+      caller: user?.id ?? null,
+      direction: "outbound",
+      outcome: "no_answer",
+      duration_seconds: 0,
+      notes: "Call not received",
+      next_followup_at: followUpIso(dayFromNow(1), ""),
+      phone_number: lead.primaryPhone ?? null,
+    });
+  }
 
   const nextFollowUp = lead?.followUps
     .filter((f) => f.status === "pending" || f.status === "overdue")
@@ -201,6 +223,11 @@ export function LeadSidePanel({
                     <Button variant="outline" onClick={() => onAction("follow_up", lead.id)}>
                       <CalendarPlus /> Follow-up
                     </Button>
+                    <div className="col-span-2">
+                      <Chip onClick={callNotReceived} disabled={notReceived.isPending}>
+                        <PhoneMissed /> Call not received
+                      </Chip>
+                    </div>
                   </>
                 )}
                 {lead.isConverted
