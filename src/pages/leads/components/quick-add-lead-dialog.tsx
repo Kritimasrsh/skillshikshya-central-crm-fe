@@ -1,0 +1,256 @@
+import { Maximize2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useBranchScope } from "@/context/branch-scope";
+import { useCourses } from "@/hooks/use-courses";
+import { useLeadSources } from "@/hooks/use-lead-config";
+import { useCreateLead, usePhoneMatch } from "@/hooks/use-leads";
+import { blockNonPhoneInput, cleanPhoneInput } from "@/lib/phone";
+import { phoneMatchOf } from "@/lib/phone-match";
+import type { ApiPhoneMatch } from "@/types/leads-api";
+import {
+  EMPTY_LEAD_FORM,
+  hasContact,
+  leadPayloadOf,
+  type LeadFormState,
+  type NewLeadState,
+} from "../lead-form-state";
+import { PhoneMatchBox } from "./phone-match";
+
+type QuickFields = Pick<
+  LeadFormState,
+  "full_name" | "phone" | "username" | "email" | "primary_course" | "source"
+>;
+
+const EMPTY: QuickFields = {
+  full_name: "",
+  phone: "",
+  username: "",
+  email: "",
+  primary_course: "",
+  source: "",
+};
+
+/**
+ * A short New lead form: the contact, course and source. "Open full page"
+ * carries what was typed to /leads/new for the rest.
+ */
+export function QuickAddLeadDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* overflow-visible: the course and source lists open below the dialog instead of inside it. */}
+      <DialogContent className="sm:max-w-xl sm:overflow-visible" aria-describedby={undefined}>
+        {/* Mounted only while open, so each New lead starts empty. */}
+        <QuickAddLeadForm onClose={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
+  // A new lead starts on the branch an admin is looking at, as on the full form.
+  const scope = useBranchScope();
+  const [form, setForm] = useState<QuickFields>(EMPTY);
+  const [labels, setLabels] = useState({ course: "", source: "" });
+  const [missingContact, setMissingContact] = useState(false);
+  const showMissing = missingContact && !hasContact(form);
+  const set = <K extends keyof QuickFields>(key: K, v: QuickFields[K]) => setForm((f) => ({ ...f, [key]: v }));
+
+  const [courseSearch, setCourseSearch] = useState("");
+  const coursesQ = useCourses(1, 100, courseSearch);
+  const sourcesQ = useLeadSources();
+  const courseOptions = useMemo(
+    () => (coursesQ.data?.results ?? []).map((c) => ({ value: String(c.id), label: c.name })),
+    [coursesQ.data],
+  );
+  const sourceOptions = useMemo(
+    () => (sourcesQ.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name })),
+    [sourcesQ.data],
+  );
+  const onPickCourse = (v: string) => {
+    set("primary_course", v);
+    setLabels((l) => ({ ...l, course: courseOptions.find((o) => o.value === v)?.label ?? l.course }));
+  };
+  const onPickSource = (v: string) => {
+    set("source", v);
+    setLabels((l) => ({ ...l, source: sourceOptions.find((o) => o.value === v)?.label ?? l.source }));
+  };
+
+  // Leads with the same phone number, from any branch.
+  const phoneQ = usePhoneMatch(form.phone);
+  const [refusedMatches, setRefusedMatches] = useState<ApiPhoneMatch[]>([]);
+  const phoneMatches = useMemo(() => {
+    const byId = new Map<number, ApiPhoneMatch>();
+    for (const m of [...(phoneQ.data ?? []), ...refusedMatches]) byId.set(m.id, m);
+    return [...byId.values()];
+  }, [phoneQ.data, refusedMatches]);
+
+  const createLead = useCreateLead();
+  const saving = createLead.isPending;
+
+  function save(allowDuplicatePhone = false) {
+    if (!hasContact(form)) {
+      setMissingContact(true);
+      toast.error("Add a name, username or phone number.");
+      return;
+    }
+    const payload = leadPayloadOf({
+      ...EMPTY_LEAD_FORM,
+      ...form,
+      branch: scope.branchId != null ? String(scope.branchId) : "",
+    });
+    createLead.mutate(allowDuplicatePhone ? { ...payload, allow_duplicate_phone: true } : payload, {
+      onSuccess: onClose,
+      onError: (e) => {
+        const matches = phoneMatchOf(e);
+        if (!matches) return;
+        setRefusedMatches(matches);
+        toast.error("A lead with this phone number already exists.");
+      },
+    });
+  }
+
+  function openFullPage() {
+    const state: NewLeadState = { prefill: form, prefillLabels: labels };
+    onClose();
+    navigate("/leads/new", { state });
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>New lead</DialogTitle>
+      </DialogHeader>
+      <form
+        id="quick-add-lead"
+        className="grid gap-4 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="quick-lead-name">Full name</Label>
+          <Input
+            id="quick-lead-name"
+            value={form.full_name}
+            aria-invalid={showMissing}
+            onChange={(e) => set("full_name", e.target.value)}
+            placeholder="Full name"
+            autoFocus
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="quick-lead-phone">Phone</Label>
+          <Input
+            id="quick-lead-phone"
+            value={form.phone}
+            aria-invalid={showMissing}
+            onBeforeInput={blockNonPhoneInput}
+            onChange={(e) => {
+              set("phone", cleanPhoneInput(e.target.value));
+              setRefusedMatches([]);
+            }}
+            placeholder="9812345678"
+            inputMode="tel"
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="quick-lead-username">Username</Label>
+          <Input
+            id="quick-lead-username"
+            value={form.username}
+            aria-invalid={showMissing}
+            onChange={(e) => set("username", e.target.value)}
+            placeholder="Username"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="quick-lead-email">Email</Label>
+          <Input
+            id="quick-lead-email"
+            type="email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+            placeholder="name@example.com"
+          />
+        </div>
+        {showMissing && (
+          <p className="text-destructive -mt-2 text-xs sm:col-span-2">Add a name, username or phone number.</p>
+        )}
+        <div className="grid gap-2">
+          <Label>Course of interest</Label>
+          <Combobox
+            value={form.primary_course}
+            onChange={onPickCourse}
+            options={courseOptions}
+            placeholder="Select course"
+            searchPlaceholder="Search courses…"
+            emptyText="No courses found."
+            onSearchChange={setCourseSearch}
+            loading={coursesQ.isFetching}
+            selectedLabel={labels.course}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label>Source</Label>
+          <Combobox
+            value={form.source}
+            onChange={onPickSource}
+            options={sourceOptions}
+            placeholder="Select source"
+            searchPlaceholder="Search sources…"
+            emptyText="No sources found."
+            selectedLabel={labels.source}
+          />
+        </div>
+      </form>
+      {/* Outside the form: its buttons would submit it. */}
+      {phoneMatches.length > 0 && (
+        <div className="max-h-64 overflow-y-auto">
+          <PhoneMatchBox
+            matches={phoneMatches}
+            courses={form.primary_course ? [Number(form.primary_course)] : []}
+            creating
+            saving={saving}
+            onSaveAnyway={() => save(true)}
+          />
+        </div>
+      )}
+      <DialogFooter className="sm:justify-between">
+        <Button type="button" variant="ghost" onClick={openFullPage}>
+          <Maximize2 /> Open full page
+        </Button>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" form="quick-add-lead" variant="brand" disabled={saving}>
+            {saving ? "Saving…" : "Save lead"}
+          </Button>
+        </div>
+      </DialogFooter>
+    </>
+  );
+}

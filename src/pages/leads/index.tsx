@@ -68,6 +68,7 @@ import { LeadImportDialog } from "./components/lead-import-dialog";
 import { LeadSummaryCards } from "./components/lead-summary-cards";
 import { LeadSidePanel } from "./components/lead-side-panel";
 import { LeadTable, type LeadTab } from "./components/lead-table";
+import { QuickAddLeadDialog } from "./components/quick-add-lead-dialog";
 
 const TABS: { key: LeadTab; label: string }[] = [
   { key: "new", label: "New" },
@@ -91,6 +92,7 @@ export default function LeadsPage() {
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
   const [bulkAssignTo, setBulkAssignTo] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [panelId, setPanelId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -254,7 +256,7 @@ export default function LeadsPage() {
             </Button>
           )}
           {can("leads.create") && (
-            <Button variant="brand" onClick={() => navigate("/leads/new")}>
+            <Button variant="brand" onClick={() => setQuickAddOpen(true)}>
               <Plus /> New lead
             </Button>
           )}
@@ -511,6 +513,7 @@ export default function LeadsPage() {
         </AlertDialogContent>
       </AlertDialog>
       <LeadImportDialog open={importOpen} onClose={() => setImportOpen(false)} options={options} />
+      <QuickAddLeadDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
     </div>
   );
 }
