@@ -26,8 +26,6 @@ export interface LeadFilterState {
   dateFrom: string;
   /** Created on or before, `YYYY-MM-DD` ("" = unset) — maps to `?to_date=`. */
   dateTo: string;
-  /** Valid Nepal mobile numbers only (the default), the others, or all — `?valid_phone=`. */
-  phone: "valid" | "invalid" | "all";
 }
 
 export const DEFAULT_FILTERS: LeadFilterState = {
@@ -42,13 +40,7 @@ export const DEFAULT_FILTERS: LeadFilterState = {
   createdDate: "",
   dateFrom: "",
   dateTo: "",
-  phone: "valid",
 };
-
-const PHONE_OPTIONS: FilterOption[] = [
-  { value: "valid", label: "Valid numbers" },
-  { value: "invalid", label: "Invalid numbers" },
-];
 
 export interface FilterOption {
   value: string;
@@ -77,8 +69,6 @@ interface Props {
   value: LeadFilterState;
   onChange: (next: LeadFilterState) => void;
   options: LeadFilterOptions;
-  /** Show the phone filter (to find and fix invalid numbers). */
-  showPhone?: boolean;
 }
 
 /** How many filters (search aside) differ from the defaults. */
@@ -196,7 +186,7 @@ function FilterToggle({
  * Search and the date filters on top, every other filter below. Both rows
  * wrap onto more lines, so nothing scrolls sideways.
  */
-export function LeadFilters({ value, onChange, options, showPhone }: Props) {
+export function LeadFilters({ value, onChange, options }: Props) {
   const set = <K extends keyof LeadFilterState>(key: K, v: LeadFilterState[K]) =>
     onChange({ ...value, [key]: v });
   const activeCount = activeFilterCount(value);
@@ -231,15 +221,6 @@ export function LeadFilters({ value, onChange, options, showPhone }: Props) {
           options={options.counselors}
         />
         <FilterSelect label="Priority" value={value.priority} onChange={(v) => set("priority", v)} allLabel="All priorities" options={options.priorities} />
-        {showPhone && (
-          <FilterSelect
-            label="Phone"
-            value={value.phone}
-            onChange={(v) => set("phone", v as LeadFilterState["phone"])}
-            allLabel="All numbers"
-            options={PHONE_OPTIONS}
-          />
-        )}
         <FilterToggle active={value.overdueOnly} onClick={() => set("overdueOnly", !value.overdueOnly)}>
           Overdue
         </FilterToggle>

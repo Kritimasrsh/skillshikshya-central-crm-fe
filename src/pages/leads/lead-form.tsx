@@ -44,7 +44,6 @@ import { useCreateLead, useLead, usePhoneMatch, useUpdateLead } from "@/hooks/us
 import { useCounselors } from "@/hooks/use-users";
 import { leadsService } from "@/services/leads.service";
 import { BranchDialog } from "@/pages/branches/branch-dialog";
-import { isValidNepalMobile } from "@/lib/phone";
 import { phoneMatchOf } from "@/lib/phone-match";
 import { cn } from "@/lib/utils";
 import type { ApiBranch, ApiLeadPayload, ApiPhoneMatch } from "@/types/leads-api";
@@ -300,9 +299,6 @@ export default function LeadFormPage() {
   const [missingContact, setMissingContact] = useState(false);
   const showMissing =
     missingContact && !form.full_name.trim() && !form.username.trim() && !form.phone.trim();
-  // The primary phone must be a Nepal mobile number (the lead list shows only those).
-  const [phoneChecked, setPhoneChecked] = useState(false);
-  const phoneInvalid = phoneChecked && !!form.phone.trim() && !isValidNepalMobile(form.phone);
   const [openSections, setOpenSections] = useState<Set<SectionKey>>(() => new Set(["basic"]));
   const allOpen = openSections.size === SECTION_KEYS.length;
   const toggleSection = (key: SectionKey) =>
@@ -596,12 +592,6 @@ export default function LeadFormPage() {
       toast.error("Add a name, username or phone number.");
       return;
     }
-    if (form.phone.trim() && !isValidNepalMobile(form.phone)) {
-      setPhoneChecked(true);
-      setOpenSections((prev) => new Set(prev).add("basic"));
-      toast.error("Enter a valid phone number.");
-      return;
-    }
 
     const customData: LeadCustomData = {
       preferredLearningMode: (form.cd_learning_mode as LearningMode) || undefined,
@@ -730,14 +720,11 @@ export default function LeadFormPage() {
         <Field label="Primary phone" tag="One of these three">
           <Input
             value={form.phone}
-            aria-invalid={showMissing || phoneInvalid}
+            aria-invalid={showMissing}
             onChange={(e) => set("phone", e.target.value)}
             placeholder="9812345678"
             inputMode="tel"
           />
-          {phoneInvalid && (
-            <p className="text-destructive text-xs">Use 98XXXXXXXX or 97XXXXXXXX, with or without +977.</p>
-          )}
         </Field>
         {showMissing && (
           <p className="text-destructive -mt-2 text-xs sm:col-span-2">Add a name, username or phone number.</p>

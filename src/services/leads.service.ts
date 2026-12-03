@@ -55,7 +55,6 @@ export interface LeadListParams {
   assigned_counselor?: number;
   primary_course?: number;
   /** true: only valid Nepal mobile numbers; false: only the others. */
-  valid_phone?: boolean;
   /** false: the New tab (nobody has answered yet); true: the Responded tab. */
   responded?: boolean;
   is_converted?: boolean;
@@ -113,7 +112,7 @@ export const leadsService = {
     const { data } = await api.get<Paginated<ApiLead>>("/leads/", { params });
     return data;
   },
-  async summary(params: { branch_id?: number; valid_phone?: boolean } = {}) {
+  async summary(params: { branch_id?: number } = {}) {
     const { data } = await api.get<LeadSummary>("/leads/summary/", { params });
     return data;
   },
