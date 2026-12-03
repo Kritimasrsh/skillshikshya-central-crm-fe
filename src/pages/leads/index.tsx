@@ -135,7 +135,7 @@ export default function LeadsPage() {
     setPage(1);
     setSelected(new Set());
   }
-  const summaryQ = useLeadSummary({ valid_phone: filters.phone === "valid" ? true : undefined });
+  const summaryQ = useLeadSummary();
   const pendingActive = filters.enrollment === "pending";
   const bulkDelete = useBulkDeleteLeads();
   const bulkAssign = useBulkAssignLeads();
@@ -298,7 +298,7 @@ export default function LeadsPage() {
           ))}
         </div>
         <div className="border-b p-4">
-          <LeadFilters value={filters} onChange={updateFilters} options={options} showPhone={can("leads.edit")} />
+          <LeadFilters value={filters} onChange={updateFilters} options={options} />
         </div>
 
         {selected.size > 0 && (
