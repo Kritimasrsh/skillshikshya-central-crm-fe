@@ -31,9 +31,10 @@ import {
 } from "@/components/ui/table";
 import { useRole } from "@/context/role";
 import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
-import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
 import { useCalls, useCallsSummary } from "@/hooks/use-calls";
+import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { useUsers } from "@/hooks/use-users";
+import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
 import { CallRecordingPlayer } from "@/pages/leads/components/voice-notes";
 import { formatDateTime, formatDue, formatDuration, formatPhone } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
@@ -50,10 +51,6 @@ function talkTime(seconds: number | undefined) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return m ? `${h} h ${m} min` : `${h} h`;
-}
-
-function outcomeLabel(value: string) {
-  return CALL_OUTCOMES.find((o) => o.value === value)?.label ?? value.replace(/_/g, " ");
 }
 
 function Kpi({
@@ -135,18 +132,7 @@ function CallRow({ call }: { call: ApiCall }) {
         </span>
       </TableCell>
       <TableCell>
-        {call.outcome ? (
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-              CALL_OUTCOME_TONE[call.outcome] ?? "bg-muted text-muted-foreground",
-            )}
-          >
-            {outcomeLabel(call.outcome)}
-          </span>
-        ) : (
-          "—"
-        )}
+        {call.outcome ? <OutcomeBadge outcome={call.outcome} /> : "—"}
       </TableCell>
       <TableCell className="whitespace-nowrap">{call.created_by_name ?? "—"}</TableCell>
       <TableCell className="text-muted-foreground max-w-[16rem]">
@@ -227,6 +213,7 @@ export default function CallsPage() {
   const [to, setTo] = useState("");
   const [direction, setDirection] = useState("all");
   const [outcome, setOutcome] = useState("all");
+  const statusesQ = useLeadStatuses();
   const [by, setBy] = useState("all");
   const [page, setPage] = useState(1);
 
@@ -315,9 +302,9 @@ export default function CallsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All outcomes</SelectItem>
-              {CALL_OUTCOMES.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
+              {(statusesQ.data?.results ?? []).map((st) => (
+                <SelectItem key={st.id} value={st.name}>
+                  {st.name}
                 </SelectItem>
               ))}
             </SelectContent>

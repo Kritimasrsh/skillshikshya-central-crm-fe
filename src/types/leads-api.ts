@@ -112,6 +112,11 @@ export interface ApiLead {
   last_contact_at: string | null;
   /** First answer to the lead: a logged call, a follow-up or an enquiry added by staff. */
   responded_at?: string | null;
+  /** Marked dead: on the Dead tab until brought back. */
+  dead_at?: string | null;
+  dead_reason?: string;
+  dead_by?: number | null;
+  dead_by_name?: string | null;
   /** Lead list only: the newest call and how many there are. */
   last_call_at?: string | null;
   last_call_outcome?: string | null;
@@ -207,7 +212,10 @@ export interface ApiLeadCall {
   caller_name?: string;
   phone_number: string | null;
   duration_seconds: number | null;
+  /** The status picked as the outcome, by name (older calls: a code like no_answer). */
   outcome: string | null;
+  /** Write only: the lead status picked as the outcome; it becomes the lead's status. */
+  status?: number | null;
   notes: string | null;
   recording_url: string | null;
   /** The uploaded recording, played at calls/{id}/recording/. */

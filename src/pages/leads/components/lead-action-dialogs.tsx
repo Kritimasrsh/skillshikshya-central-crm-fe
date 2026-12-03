@@ -33,8 +33,17 @@ import { ScheduleFollowUpDialog } from "@/pages/follow-ups/schedule-follow-up-di
 import { EnrollDialog } from "./enroll-dialog";
 import { PaymentDialog } from "./enrollment-dialogs";
 import { LogCallDialog } from "./log-call-dialog";
+import { MarkDeadDialog } from "./mark-dead-dialog";
 
-export type LeadAction = "log_call" | "follow_up" | "assign" | "convert" | "payment" | "delete" | null;
+export type LeadAction =
+  | "log_call"
+  | "follow_up"
+  | "assign"
+  | "convert"
+  | "payment"
+  | "delete"
+  | "mark_dead"
+  | null;
 
 /** Minimal shape the dialogs need — satisfied by both Lead and LeadListItem. */
 export interface LeadActionTarget {
@@ -56,7 +65,7 @@ interface Props {
   onDeleted?: (apiId: number) => void;
 }
 
-/** The lead quick actions: log a call, follow-up, assign, convert, payment and delete. */
+/** The lead quick actions: log a call, follow-up, assign, convert, payment, mark dead and delete. */
 export function LeadActionDialogs({ action, lead, onClose, onDeleted }: Props) {
   const name = lead?.fullName ?? "lead";
   const assignLead = useAssignLead();
@@ -77,6 +86,7 @@ export function LeadActionDialogs({ action, lead, onClose, onDeleted }: Props) {
   return (
     <>
       <LogCallDialog open={action === "log_call"} onClose={onClose} lead={lead} />
+      <MarkDeadDialog open={action === "mark_dead"} onClose={onClose} lead={lead} />
 
       <AlertDialog open={action === "delete"} onOpenChange={(o) => !o && onClose()}>
         <AlertDialogContent>

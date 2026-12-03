@@ -51,8 +51,10 @@ export interface LeadListParams {
   assigned_counselor?: number;
   primary_course?: number;
   /** true: only valid Nepal mobile numbers; false: only the others. */
-  /** false: the New tab (nobody has answered yet); true: the Responded tab. */
+  /** false: the New tab (nobody has answered yet); true: the Responded tab. Neither has dead leads. */
   responded?: boolean;
+  /** true: the Dead tab. */
+  dead?: boolean;
   is_converted?: boolean;
   is_archived?: boolean;
   include_archived?: boolean;
@@ -140,6 +142,14 @@ export const leadsService = {
   },
   async restore(id: number) {
     await api.post(`/leads/${id}/restore/`, {});
+  },
+  async markDead(id: number, reason: string) {
+    const { data } = await api.post<ApiLead>(`/leads/${id}/mark-dead/`, { reason });
+    return data;
+  },
+  async bringBack(id: number) {
+    const { data } = await api.post<ApiLead>(`/leads/${id}/bring-back/`, {});
+    return data;
   },
   async purge(id: number) {
     await api.post(`/leads/${id}/purge/`, {});

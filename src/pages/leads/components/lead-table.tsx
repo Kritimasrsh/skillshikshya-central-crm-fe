@@ -1,6 +1,4 @@
 import {
-  CalendarCheck,
-  CalendarPlus,
   Copy,
   GraduationCap,
   MessageCircle,
@@ -9,12 +7,9 @@ import {
   PencilLine,
   Phone,
   PhoneCall,
-  Presentation,
-  StickyNote,
-  Tag,
+  Skull,
   Trash2,
-  UserRound,
-  Users,
+  Undo2,
   Wallet,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -32,19 +27,18 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SourceIcon } from "@/components/source-icon";
-import { useAssignLead } from "@/hooks/use-leads";
+import { useAssignLead, useBringBack } from "@/hooks/use-leads";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { useChangeLeadStatus } from "@/hooks/use-lead-status-change";
 import { useCounselors } from "@/hooks/use-users";
-import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
 import { formatDate, formatDateTime, formatDue, formatPhone, formatTime, isDueToday, isOverdue, relativeToToday, timeAgo } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
-import type { LeadListItem } from "@/types/leads";
+import type { LeadListItem, LeadTab } from "@/types/leads";
 import type { LeadAction } from "./lead-action-dialogs";
 import { StatusBadge } from "./lead-badges";
 
-export type LeadTab = "new" | "responded";
+export type { LeadTab } from "@/types/leads";
 
 interface Props {
   leads: LeadListItem[];
@@ -88,21 +82,6 @@ function Arrived({ at }: { at: string }) {
 
 const ago = (at: string) => (timeAgo(at) === "just now" ? "just now" : `${timeAgo(at)} ago`);
 
-const OTHER: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
-  status: { label: "Status", icon: Tag },
-  status_change: { label: "Status", icon: Tag },
-  counselor: { label: "Counselor", icon: UserRound },
-  assignment_change: { label: "Counselor", icon: UserRound },
-  follow_up: { label: "Follow-up added", icon: CalendarPlus },
-  follow_up_done: { label: "Follow-up done", icon: CalendarCheck },
-  note: { label: "Note", icon: StickyNote },
-  whatsapp: { label: "WhatsApp", icon: MessageCircle },
-  meeting: { label: "Meeting", icon: Users },
-  demo_class: { label: "Demo class", icon: Presentation },
-  payment: { label: "Payment", icon: Wallet },
-  enrollment: { label: "Enrollment", icon: GraduationCap },
-};
-
 export type ActivityView = "call" | "other";
 
 const VIEW_KEY = "leads.last-activity";
@@ -140,53 +119,16 @@ function LastActivityHead({ view, onView }: { view: ActivityView; onView: (v: Ac
   );
 }
 
-/** The newest call (outcome, when), or the newest other change (what, when). */
+/** When the last call was made, or when anything else last changed on the lead. */
 function LastActivity({ lead, view }: { lead: LeadListItem; view: ActivityView }) {
-  if (view === "call") {
-    if (!lead.lastCallAt) return <span className="text-muted-foreground text-sm">No calls</span>;
-    const outcome = CALL_OUTCOMES.find((o) => o.value === lead.lastCallOutcome)?.label ?? lead.lastCallOutcome;
-    return (
-      <div className="space-y-1" title={`Last call · ${formatDateTime(lead.lastCallAt)}`}>
-        <div className="flex items-center gap-1.5 text-sm">
-          <PhoneCall className="text-muted-foreground size-4 shrink-0" />
-          {outcome ? (
-            <span
-              className={cn(
-                "inline-flex rounded-full px-2 py-px text-xs font-medium",
-                CALL_OUTCOME_TONE[lead.lastCallOutcome ?? ""] ?? "bg-muted text-muted-foreground",
-              )}
-            >
-              {outcome}
-            </span>
-          ) : (
-            <span>Call</span>
-          )}
-        </div>
-        <p className="text-muted-foreground text-xs">
-          {ago(lead.lastCallAt)}
-          {(lead.callsCount ?? 0) > 1 && ` · ${lead.callsCount} calls`}
-        </p>
-      </div>
-    );
+  const at = view === "call" ? lead.lastCallAt : lead.lastActivityAt;
+  if (!at) {
+    return <span className="text-muted-foreground text-sm">{view === "call" ? "No call made" : "No activity"}</span>;
   }
-  if (!lead.lastActivityAt) return <span className="text-muted-foreground text-sm">—</span>;
-  const other = lead.lastActivityType ? OTHER[lead.lastActivityType] : undefined;
-  const Icon = other?.icon ?? StickyNote;
-  const label = other?.label ?? "Activity";
-  // A status or counselor change shows the new value first, then what changed.
-  const changed = !!lead.lastActivityDetail;
   return (
-    <div
-      className="max-w-[8rem] space-y-1"
-      title={`${[label, lead.lastActivityDetail].filter(Boolean).join(" → ")} · ${formatDateTime(lead.lastActivityAt)}`}
-    >
-      <div className="flex items-center gap-1.5 text-sm">
-        <Icon className="text-muted-foreground size-4 shrink-0" />
-        <span className="truncate">{changed ? lead.lastActivityDetail : label}</span>
-      </div>
-      <p className="text-muted-foreground truncate text-xs">
-        {changed ? `${label} · ${ago(lead.lastActivityAt)}` : ago(lead.lastActivityAt)}
-      </p>
+    <div title={formatDateTime(at)}>
+      <p className="text-sm">{ago(at)}</p>
+      <p className="text-muted-foreground text-xs tabular-nums">{formatDateTime(at)}</p>
     </div>
   );
 }
@@ -308,11 +250,103 @@ function NextFollowUp({ at, done }: { at?: string; done: boolean }) {
   );
 }
 
+/** A dead lead: name, source, contact, when it came in and why it is dead. */
+function DeadRow({
+  lead,
+  selected,
+  open,
+  canBringBack,
+  onToggle,
+  onOpen,
+}: {
+  lead: LeadListItem;
+  selected: boolean;
+  open: boolean;
+  canBringBack: boolean;
+  onToggle: (id: string) => void;
+  onOpen: (id: string) => void;
+}) {
+  const bringBack = useBringBack();
+  const phone = lead.primaryPhone;
+  return (
+    <TableRow
+      onClick={() => onOpen(lead.id)}
+      data-state={open ? "selected" : undefined}
+      className={cn("group cursor-pointer [&>td]:py-4", (selected || open) && "bg-brand-fixed-dim/10")}
+    >
+      <TableCell onClick={(e) => e.stopPropagation()}>
+        <Checkbox checked={selected} onCheckedChange={() => onToggle(lead.id)} aria-label={`Select ${lead.fullName}`} />
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <p className="max-w-[15rem] min-w-[9rem] text-base leading-6 font-semibold">{lead.fullName}</p>
+      </TableCell>
+      <TableCell>
+        {lead.sourceName ? (
+          <span className="inline-flex items-center gap-1.5 text-sm">
+            <SourceIcon name={lead.sourceName} campaign={lead.campaign} className="size-4" />
+            {lead.sourceName}
+          </span>
+        ) : (
+          <span className="text-muted-foreground text-sm">—</span>
+        )}
+      </TableCell>
+      <TableCell onClick={(e) => e.stopPropagation()}>
+        {phone ? (
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              title="Copy phone"
+              onClick={() => copyPhone(phone)}
+              className="hover:text-foreground mr-1 inline-flex cursor-pointer items-center gap-1 text-sm"
+            >
+              {formatPhone(phone)}
+              <Copy className="size-3.5 opacity-0 transition-opacity group-hover:opacity-60" />
+            </button>
+            <Button variant="ghost" size="icon" className="size-8" title="Call" asChild>
+              <a href={telHref(phone)} aria-label="Call">
+                <Phone />
+              </a>
+            </Button>
+            <Button variant="ghost" size="icon" className="size-8" title="WhatsApp" asChild>
+              <a href={whatsappHref(phone)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+                <MessageCircle />
+              </a>
+            </Button>
+          </div>
+        ) : (
+          <span className="text-muted-foreground text-sm">{lead.email ?? "—"}</span>
+        )}
+      </TableCell>
+      <TableCell>
+        <Arrived at={lead.createdAt} />
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <p className="line-clamp-2 max-w-[14rem] text-sm" title={lead.deadReason}>
+          {lead.deadReason ?? "—"}
+        </p>
+        {lead.deadAt && <p className="text-muted-foreground text-xs">{ago(lead.deadAt)}</p>}
+      </TableCell>
+      <TableCell onClick={(e) => e.stopPropagation()}>
+        {canBringBack && lead.apiId != null && (
+          <Button
+            size="sm"
+            variant="outline"
+            loading={bringBack.isPending}
+            onClick={() => bringBack.mutate(lead.apiId as number)}
+          >
+            <Undo2 /> Bring back
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
 /** Leads with Call, WhatsApp, Log call and Convert or Payment on every row. A click opens the side panel. */
 export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll, onOpen, onAction, can }: Props) {
   const navigate = useNavigate();
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
-  const columns = 7;
+  const columns = tab === "new" ? 6 : 7;
   const counselorsQ = useCounselors("", can.assign);
   const counselorOptions = useMemo(
     () => (counselorsQ.data?.results ?? []).map((u) => ({ value: String(u.id), label: u.name })),
@@ -344,13 +378,27 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
             <TableHead className="w-10">
               <Checkbox checked={allSelected} onCheckedChange={onToggleAll} aria-label="Select all" />
             </TableHead>
-            <TableHead>Lead</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Counselor</TableHead>
-            <TableHead>
-              <LastActivityHead view={view} onView={pickView} />
-            </TableHead>
-            <TableHead>{tab === "new" ? "Arrived" : "Next follow-up"}</TableHead>
+            {tab === "dead" ? (
+              <>
+                <TableHead>Name</TableHead>
+                <TableHead>Source</TableHead>
+                <TableHead>Contact</TableHead>
+                <TableHead>Arrived</TableHead>
+                <TableHead>Reason</TableHead>
+              </>
+            ) : (
+              <>
+                <TableHead>Lead</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Counselor</TableHead>
+                {tab === "responded" && (
+                  <TableHead>
+                    <LastActivityHead view={view} onView={pickView} />
+                  </TableHead>
+                )}
+                <TableHead>{tab === "new" ? "Arrived" : "Next follow-up"}</TableHead>
+              </>
+            )}
             <TableHead className="w-0" />
           </TableRow>
         </TableHeader>
@@ -359,12 +407,24 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
             <TableRow>
               <TableCell colSpan={columns} className="py-16 text-center">
                 <p className="font-headline text-base font-semibold">
-                  {tab === "new" ? "No new leads" : "No responded leads"}
+                  {tab === "new" ? "No new leads" : tab === "dead" ? "No dead leads" : "No responded leads"}
                 </p>
               </TableCell>
             </TableRow>
           )}
-          {leads.map((lead) => {
+          {tab === "dead" &&
+            leads.map((lead) => (
+              <DeadRow
+                key={lead.id}
+                lead={lead}
+                selected={selected.has(lead.id)}
+                open={openId === lead.id}
+                canBringBack={can.edit}
+                onToggle={onToggle}
+                onOpen={onOpen}
+              />
+            ))}
+          {tab !== "dead" && leads.map((lead) => {
             const followUpDone = lead.status === "enrolled" || !!lead.isConverted;
             const overdue = !!lead.nextFollowUpAt && isOverdue(lead.nextFollowUpAt) && !followUpDone;
             const isSelected = selected.has(lead.id);
@@ -460,9 +520,11 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
                   </TableCell>
                 )}
 
-                <TableCell>
-                  <LastActivity lead={lead} view={view} />
-                </TableCell>
+                {tab === "responded" && (
+                  <TableCell>
+                    <LastActivity lead={lead} view={view} />
+                  </TableCell>
+                )}
                 <TableCell>
                   {tab === "new" ? (
                     <Arrived at={lead.createdAt} />
@@ -523,6 +585,11 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
                           {can.edit && (
                             <DropdownMenuItem onSelect={() => navigate(`/leads/${lead.id}/edit`)}>
                               <PencilLine /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          {can.edit && !lead.isConverted && (
+                            <DropdownMenuItem onSelect={() => onAction("mark_dead", lead.id)}>
+                              <Skull /> Mark dead
                             </DropdownMenuItem>
                           )}
                           {can.edit && can.delete && <DropdownMenuSeparator />}
