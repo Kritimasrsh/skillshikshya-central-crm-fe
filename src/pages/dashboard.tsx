@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronRight, Minus } from "lucide-react"
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { DailyBarChart, MeterList, type DailyDatum, type MeterRow } from "@/components/charts";
+import { NewLeadsBanner } from "@/components/new-leads-banner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranchScope } from "@/context/branch-scope";
@@ -257,6 +258,8 @@ export default function DashboardPage() {
           </p>
         </div>
       </div>
+
+      <NewLeadsBanner />
 
       {/* KPI row */}
       <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", KPI_COLUMNS[kpiCount])}>
