@@ -8,14 +8,12 @@ export interface ReportDateRange {
   end_date: string | null;
 }
 
-/** Window + scoping shared by every report. */
+/** Date window shared by every report. */
 export interface ReportBaseParams {
   /** YYYY-MM-DD */
   start_date?: string;
   /** YYYY-MM-DD */
   end_date?: string;
-  /** Staff only — scope to one branch. */
-  branch_id?: number;
 }
 
 /** Optional lead dimension filters accepted by lead-based reports. */
@@ -76,8 +74,8 @@ export interface LeadsByStatusRow {
 }
 
 /**
- * Rows of source/type/branch/campaign/counselor breakdowns. The name lives
- * under the dimension key (e.g. `source__name`, `branch__name`).
+ * Rows of source/type/campaign/counselor breakdowns. The name lives
+ * under the dimension key (e.g. `source__name`).
  */
 export type LeadsByNamedDimensionRow = {
   count: number;
@@ -121,7 +119,6 @@ export interface RevenueReport {
     successful_payments: number;
   };
   by_payment_method: { payment_method: string; amount: string; count: number }[];
-  by_branch: { branch__name: string; amount: string; count: number }[];
 }
 
 /* ------------------------------------------------------------ enrollments */
@@ -223,7 +220,6 @@ export interface DuesPerson {
   /** The money batch. */
   batch?: number | null;
   batch_name: string | null;
-  branch_name: string | null;
   /** The lead's counselor: the person who chases the money. */
   counselor?: number | null;
   counselor_name?: string | null;
@@ -270,7 +266,6 @@ export interface OwedGroup {
 }
 
 export interface WhoOwesParams {
-  branch_id?: number;
   course?: number;
   batch?: number;
   /** A counselor id, or "none" for students with nobody assigned. */
@@ -297,7 +292,6 @@ export interface DueInMonthReport {
 }
 
 export interface DueInMonthParams {
-  branch_id?: number;
   /** YYYY-MM; next month when left out. */
   month?: string;
   course?: number;
@@ -337,7 +331,6 @@ export interface BatchProfitReport {
 }
 
 export interface BatchProfitParams {
-  branch_id?: number;
   course?: number;
   status?: "upcoming" | "running" | "closed";
   /** Batches that start on or after this day, YYYY-MM-DD. */

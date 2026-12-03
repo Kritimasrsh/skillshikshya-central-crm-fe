@@ -84,7 +84,7 @@ export function ScheduleFollowUpDialog({
   const effectiveLeadName =
     leadName ?? leadOptionsQ.options.find((o) => o.value === pickedLeadId)?.label.split(" · ")[0];
   const addFollowup = useAddFollowup(effectiveLeadId);
-  const counselorsQ = useCounselors("", undefined, open);
+  const counselorsQ = useCounselors("", open);
   const [fu, setFu] = useState<FollowUpForm>(EMPTY_FU);
 
   useEffect(() => {

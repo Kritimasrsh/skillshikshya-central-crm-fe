@@ -61,7 +61,7 @@ export function LeadActionDialogs({ action, lead, onClose, onDeleted }: Props) {
   const name = lead?.fullName ?? "lead";
   const assignLead = useAssignLead();
   const deleteLead = useDeleteLead();
-  const counselorsQ = useCounselors("", undefined, action != null);
+  const counselorsQ = useCounselors("", action != null);
   const [assignTo, setAssignTo] = useState("");
 
   // Pre-select the current owner when the Assign dialog opens.

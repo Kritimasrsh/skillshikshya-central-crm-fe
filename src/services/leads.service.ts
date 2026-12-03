@@ -41,10 +41,6 @@ export interface LeadListParams {
   source__in?: string;
   campaign?: number;
   campaign__in?: string;
-  branch?: number;
-  branch__in?: string;
-  /** Branch scoping (staff only) — see lead_app_overview.md §Branch Scoping. */
-  branch_id?: number;
   province?: number;
   province__in?: string;
   city?: number;
@@ -112,8 +108,8 @@ export const leadsService = {
     const { data } = await api.get<Paginated<ApiLead>>("/leads/", { params });
     return data;
   },
-  async summary(params: { branch_id?: number } = {}) {
-    const { data } = await api.get<LeadSummary>("/leads/summary/", { params });
+  async summary() {
+    const { data } = await api.get<LeadSummary>("/leads/summary/");
     return data;
   },
   async get(id: number) {
@@ -124,7 +120,7 @@ export const leadsService = {
     const { data } = await api.post<ApiLead>("/leads/", payload);
     return data;
   },
-  /** Leads in any branch with this phone number. */
+  /** Leads with this phone number. */
   async phoneMatch(phone: string, exclude?: number) {
     const { data } = await api.get<ApiPhoneMatch[]>("/leads/phone-match/", {
       params: { phone, exclude },

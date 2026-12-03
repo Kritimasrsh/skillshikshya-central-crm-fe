@@ -30,7 +30,6 @@ export type Capability =
   | "minutes.top_up"
   | "settings.view"
   | "recycle_bin.view"
-  | "students.move_branch"
   | "agents.change"
   // Reading a page or a part of a record.
   | "followups.view"
@@ -41,7 +40,6 @@ export type Capability =
   | "invoices.view"
   | "students.view"
   | "courses.view"
-  | "branches.view"
   | "minutes.view"
   | "batches.view"
   | "teams.view"
@@ -74,7 +72,6 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "minutes.top_up": "staff",
   "settings.view": "staff",
   "recycle_bin.view": "lead.delete_lead",
-  "students.move_branch": "student.move_branch",
   "agents.change": "lead.change_sale_agent",
   "followups.view": "lead.view_followup",
   "enquiries.view": "lead.view_leadcourseinterest",
@@ -84,7 +81,6 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "invoices.view": "invoices.view_invoice",
   "students.view": "student.view_student",
   "courses.view": "course.view_course",
-  "branches.view": "branch.view_branch",
   // Call minutes are for people who log calls.
   "minutes.view": "lead.add_leadcall",
   "batches.view": "course.view_coursebatch",

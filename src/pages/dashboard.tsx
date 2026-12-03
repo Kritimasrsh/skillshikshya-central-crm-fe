@@ -7,7 +7,6 @@ import { DailyBarChart, MeterList, type DailyDatum, type MeterRow } from "@/comp
 import { NewLeadsBanner } from "@/components/new-leads-banner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBranchScope } from "@/context/branch-scope";
 import { useRole } from "@/context/role";
 import { useLeadSummary } from "@/hooks/use-leads";
 import {
@@ -165,20 +164,17 @@ export default function DashboardPage() {
   const seesMoney = can("reports.view");
   const seesReports = seesMoney && seesLeads;
 
-  const scope = useBranchScope();
-  const branchId = scope.branchId ?? undefined;
-
   const { days, range } = useMemo(() => {
     const now = new Date();
     const list: string[] = [];
     for (let d = 1; d <= now.getDate(); d++) list.push(isoDay(new Date(now.getFullYear(), now.getMonth(), d)));
-    const r: ReportBaseParams = { start_date: list[0], end_date: list[list.length - 1], branch_id: branchId };
+    const r: ReportBaseParams = { start_date: list[0], end_date: list[list.length - 1] };
     return { days: list, range: r };
-  }, [branchId]);
+  }, []);
 
   // Everyone: lead counts, today's follow-ups, newest leads.
-  const summary = useLeadSummary({ branch_id: branchId }, seesLeads);
-  const fuParams = { open: true, branch_id: branchId };
+  const summary = useLeadSummary(seesLeads);
+  const fuParams = { open: true };
   const fuCounts = useQuery({
     queryKey: ["followups", "summary", fuParams],
     queryFn: () => globalListsService.followupsSummary(fuParams),
@@ -193,8 +189,8 @@ export default function DashboardPage() {
     enabled: seesFollowups,
   });
   const recent = useQuery({
-    queryKey: ["leads", "recent", branchId ?? null],
-    queryFn: () => leadsService.list({ page: 1, page_size: 6, ordering: "-created_at", branch_id: branchId }),
+    queryKey: ["leads", "recent"],
+    queryFn: () => leadsService.list({ page: 1, page_size: 6, ordering: "-created_at" }),
     placeholderData: keepPreviousData,
     enabled: seesLeads,
   });
@@ -253,9 +249,6 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Dashboard</h1>
-          <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">
-            {scope.branch ? scope.branch.name : "All branches"}
-          </p>
         </div>
       </div>
 

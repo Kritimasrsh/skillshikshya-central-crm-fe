@@ -16,7 +16,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useBranchScope } from "@/context/branch-scope";
 import { useCourses } from "@/hooks/use-courses";
 import { useLeadSources } from "@/hooks/use-lead-config";
 import { useCreateLead, usePhoneMatch } from "@/hooks/use-leads";
@@ -75,8 +74,6 @@ export function QuickAddLeadDialog({
 
 function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
-  // A new lead starts on the branch an admin is looking at, as on the full form.
-  const scope = useBranchScope();
   const [form, setForm] = useState<QuickFields>(EMPTY);
   const [labels, setLabels] = useState({ course: "", source: "" });
   const [missingContact, setMissingContact] = useState(false);
@@ -110,7 +107,7 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
     ? sourceOptions
     : recentSources.picks.filter((p) => sourceOptions.length === 0 || sourceOptions.some((o) => o.value === p.value));
 
-  // Leads with the same phone number, from any branch.
+  // Leads with the same phone number.
   const phoneQ = usePhoneMatch(form.phone);
   const [refusedMatches, setRefusedMatches] = useState<ApiPhoneMatch[]>([]);
   const phoneMatches = useMemo(() => {
@@ -128,11 +125,7 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
       toast.error("Add a name, username or phone number.");
       return;
     }
-    const payload = leadPayloadOf({
-      ...EMPTY_LEAD_FORM,
-      ...form,
-      branch: scope.branchId != null ? String(scope.branchId) : "",
-    });
+    const payload = leadPayloadOf({ ...EMPTY_LEAD_FORM, ...form });
     createLead.mutate(allowDuplicatePhone ? { ...payload, allow_duplicate_phone: true } : payload, {
       onSuccess: () => {
         if (form.primary_course) recentCourses.remember({ value: form.primary_course, label: labels.course });

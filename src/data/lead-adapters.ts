@@ -191,6 +191,9 @@ export function adaptApiLeadToListItem(api: ApiLead): LeadListItem {
     callsCount: api.calls_count ?? 0,
     lastActivityAt: api.last_activity_at ?? undefined,
     lastActivityType: api.last_activity_type ?? undefined,
+    lastActivityDetail: api.last_activity_detail ?? undefined,
+    statusId: api.status,
+    manual: api.created_by != null && !api.custom_data?.import_file,
   };
 }
 
@@ -225,7 +228,6 @@ export function adaptApiLead(api: ApiLead): Lead {
     score: api.lead_score ?? 0,
     assignedTo: api.assigned_counselor != null ? String(api.assigned_counselor) : null,
     assignedToName: api.assigned_counselor_name,
-    branchName: api.branch_name,
     courseInterests:
       api.primary_course
         ? [
@@ -251,7 +253,6 @@ export function adaptApiLead(api: ApiLead): Lead {
     priorityId: api.priority,
     sourceId: api.source,
     campaignId: api.campaign,
-    branchId: api.branch,
     primaryCourseId: api.primary_course?.id ?? null,
     tagIds: api.tags ?? [],
     sourceSheet: "API",
