@@ -241,6 +241,8 @@ function EnrollmentPayments({ leadId, enrollment }: { leadId?: number; enrollmen
                 status={p.status}
                 amount={Number(p.amount)}
                 receiptNumber={p.receipt_number}
+                accountId={p.account}
+                accountName={p.account_name}
               />
             )}
           </div>
@@ -999,6 +1001,8 @@ export function LeadPaymentsPanel({ leadId }: { leadId?: number }) {
                   status={p.status}
                   amount={Number(p.amount)}
                   receiptNumber={p.receipt_number}
+                  accountId={p.account}
+                  accountName={p.account_name}
                 />
               )}
             </div>

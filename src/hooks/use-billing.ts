@@ -34,6 +34,7 @@ export interface PaymentRow {
   amount: number;
   paidAt: string;
   method: string;
+  accountId?: number | null;
   reference?: string;
   status: string;
   receivedBy?: string;
@@ -132,6 +133,7 @@ export function usePayments({ page, pageSize, search, status, account }: Payment
     amount: Number(p.amount),
     paidAt: p.payment_date,
     method: p.account_name || p.payment_method || "",
+    accountId: p.account ?? null,
     reference: p.transaction_reference ?? undefined,
     status: p.status,
     receivedBy: p.received_by_name,

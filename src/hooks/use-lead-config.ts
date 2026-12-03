@@ -197,6 +197,22 @@ export const learningModeHooks = makeCrudHooks<ApiLearningMode, Omit<ApiLearning
   "learning-modes",
   "Learning mode",
 );
+/** Delete an account that has payments: they move to another account first. */
+export function useMoveAndDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, moveTo }: { id: number; moveTo: number }) => paymentAccountsService.moveAndDelete(id, moveTo),
+    onSuccess: (data) => {
+      toast.success(`Account deleted, ${data.moved} payment${data.moved === 1 ? "" : "s"} moved`);
+      void qc.invalidateQueries({ queryKey: ["payment-accounts"] });
+      void qc.invalidateQueries({ queryKey: ["payments"] });
+      void qc.invalidateQueries({ queryKey: ["enrollments"] });
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not delete the account")),
+  });
+}
+
 export const paymentAccountHooks = makeCrudHooks<ApiPaymentAccount, Omit<ApiPaymentAccount, "id">>(
   paymentAccountsService,
   "payment-accounts",

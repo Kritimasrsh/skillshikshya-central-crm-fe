@@ -10,12 +10,18 @@ export { PillButton };
 export function AccountChips({
   value,
   onChange,
+  exclude,
+  remember = true,
 }: {
   value: number | null;
   onChange: (v: number | null) => void;
+  /** Not offered (the payment's current account). */
+  exclude?: number | null;
+  /** Keep the pick as the next payment's default. */
+  remember?: boolean;
 }) {
   const accountsQ = usePaymentAccounts();
-  const accounts = (accountsQ.data?.results ?? []).filter((a) => a.is_active);
+  const accounts = (accountsQ.data?.results ?? []).filter((a) => a.is_active && a.id !== exclude);
 
   // A remembered account that was switched off or removed is not offered.
   useEffect(() => {
@@ -37,7 +43,7 @@ export function AccountChips({
           key={a.id}
           active={value === a.id}
           onClick={() => {
-            rememberAccount(a.id);
+            if (remember) rememberAccount(a.id);
             onChange(a.id);
           }}
         >
