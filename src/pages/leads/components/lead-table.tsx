@@ -589,7 +589,7 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
                           )}
                           {can.edit && !lead.isConverted && (
                             <DropdownMenuItem onSelect={() => onAction("mark_dead", lead.id)}>
-                              <Skull /> Mark dead
+                              <Skull /> Move to Dead leads
                             </DropdownMenuItem>
                           )}
                           {can.edit && can.delete && <DropdownMenuSeparator />}

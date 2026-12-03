@@ -73,7 +73,7 @@ import { QuickAddLeadDialog } from "./components/quick-add-lead-dialog";
 const TABS: { key: LeadTab; label: string }[] = [
   { key: "new", label: "New" },
   { key: "responded", label: "Responded" },
-  { key: "dead", label: "Dead" },
+  { key: "dead", label: "Dead leads" },
 ];
 
 export default function LeadsPage() {

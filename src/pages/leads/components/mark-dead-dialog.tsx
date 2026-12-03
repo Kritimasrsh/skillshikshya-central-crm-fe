@@ -22,7 +22,7 @@ const REASONS = [
   "Duplicate",
 ];
 
-/** Move a lead to the Dead tab: pick a reason chip or type one. */
+/** Move a lead to Dead leads: pick a reason chip or type one. */
 export function MarkDeadDialog({
   open,
   onClose,
@@ -49,7 +49,7 @@ export function MarkDeadDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Mark as dead</DialogTitle>
+          <DialogTitle>Move to Dead leads</DialogTitle>
           <DialogDescription>{lead?.fullName}</DialogDescription>
         </DialogHeader>
         <form
@@ -82,7 +82,7 @@ export function MarkDeadDialog({
             Cancel
           </Button>
           <Button variant="destructive" onClick={save} disabled={!text} loading={markDead.isPending}>
-            Mark dead
+            Move
           </Button>
         </DialogFooter>
       </DialogContent>

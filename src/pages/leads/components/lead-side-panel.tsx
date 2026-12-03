@@ -208,7 +208,7 @@ export function LeadSidePanel({
                 )}
                 {lead.deadAt && (
                   <Badge variant="destructive">
-                    <Skull /> Dead
+                    <Skull /> Dead lead
                   </Badge>
                 )}
               </div>
@@ -265,7 +265,7 @@ export function LeadSidePanel({
                       </Chip>
                       {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
                         <Chip onClick={() => onAction("mark_dead", lead.id)}>
-                          <Skull /> Mark dead
+                          <Skull /> Move to Dead leads
                         </Chip>
                       )}
                     </div>
