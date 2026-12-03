@@ -197,6 +197,8 @@ export default function PaymentsPage() {
                             status={p.status}
                             amount={p.amount}
                             receiptNumber={p.receiptNumber}
+                            accountId={p.accountId}
+                            accountName={p.method}
                           />
                         </div>
                       )}

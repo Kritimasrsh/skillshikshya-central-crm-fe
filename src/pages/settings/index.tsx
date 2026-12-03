@@ -47,9 +47,10 @@ import {
   usePaymentAccounts,
 } from "@/hooks/use-lead-config";
 import { cn } from "@/lib/utils";
-import type { ApiLeadSource } from "@/types/leads-api";
+import type { ApiLeadSource, ApiPaymentAccount } from "@/types/leads-api";
 import { EmailSettingsPanel } from "./email-settings";
 import { OrbitChatSettingsPanel } from "./orbitchat-settings";
+import { PaymentAccountDeleteDialog } from "./payment-account-delete-dialog";
 import { SourceDeleteDialog } from "./source-delete-dialog";
 import { OrganisationSettingsPanel } from "./organisation-settings";
 import { StorageSettingsPanel } from "./storage-settings";
@@ -581,8 +582,15 @@ export default function SettingsPage() {
         onClose={() => setDeleting(null)}
       />
 
+      {/* A payment account can be held by payments, so deleting one moves them first. */}
+      <PaymentAccountDeleteDialog
+        account={section === "payment_accounts" && deleting ? (deleting as unknown as ApiPaymentAccount) : null}
+        accounts={(paymentAccountsQ.data?.results ?? []) as ApiPaymentAccount[]}
+        onClose={() => setDeleting(null)}
+      />
+
       <AlertDialog
-        open={deleting != null && section !== "sources"}
+        open={deleting != null && section !== "sources" && section !== "payment_accounts"}
         onOpenChange={(o) => !o && setDeleting(null)}
       >
         <AlertDialogContent>

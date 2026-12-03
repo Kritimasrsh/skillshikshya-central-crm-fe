@@ -97,9 +97,16 @@ export const leadTagsService = crud<ApiLeadTag, Omit<ApiLeadTag, "id">>("/lead-t
 export const learningModesService = crud<ApiLearningMode, Omit<ApiLearningMode, "id">>(
   "/learning-modes/",
 );
-export const paymentAccountsService = crud<ApiPaymentAccount, Omit<ApiPaymentAccount, "id">>(
-  "/payment-accounts/",
-);
+export const paymentAccountsService = {
+  ...crud<ApiPaymentAccount, Omit<ApiPaymentAccount, "id">>("/payment-accounts/"),
+  /** Move every payment to another account (each logged), then delete this one. */
+  async moveAndDelete(id: number, moveTo: number) {
+    const { data } = await api.post<{ moved: number }>(`/payment-accounts/${id}/move-and-delete/`, {
+      move_to: moveTo,
+    });
+    return data;
+  },
+};
 export const institutionsService = crud<ApiInstitution, Omit<ApiInstitution, "id">>(
   "/institutions/",
 );

@@ -580,6 +580,7 @@ export type ApiHistoryAction =
   | "refund"
   | "write_off"
   | "void_payment"
+  | "change_account"
   | "cancel_invoice"
   | "change_due_dates"
   | "give_licence"

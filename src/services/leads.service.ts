@@ -333,6 +333,14 @@ export const leadsService = {
     return data;
   },
   /** Payments are never edited: a wrong one is voided with a reason. */
+  /** Move a payment to another account; the reason goes in the enrollment's history. */
+  async changePaymentAccount(leadId: number, enrollmentId: number, id: number, account: number, reason: string) {
+    const { data } = await api.post<ApiPayment>(
+      `/leads/${leadId}/enrollments/${enrollmentId}/payments/${id}/account/`,
+      { account, reason },
+    );
+    return data;
+  },
   async voidPayment(leadId: number, enrollmentId: number, id: number, reason: string) {
     const { data } = await api.post<ApiPayment>(
       `/leads/${leadId}/enrollments/${enrollmentId}/payments/${id}/void/`,
