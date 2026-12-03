@@ -597,6 +597,30 @@ export function useAddAdjustment(leadId?: number, enrollmentId?: number) {
 }
 
 /** Confirm a pending enrollment: the lead becomes a student and gets the fee invoice. */
+/** Keys an enrollment's confirm touches: it takes a seat and may record a payment. */
+const CONFIRM_KEYS = ["lead", "leads", "enrollments", "invoices", "students", "course-batches", "payments"];
+
+/** Add an enrollment and confirm it with the first payment, in one step. */
+export function useEnroll(leadId?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      payload,
+      firstPayment,
+      dueDates,
+    }: {
+      payload: ApiEnrollmentPayload;
+      firstPayment?: ApiFirstPayment;
+      dueDates?: ApiDuePart[];
+    }) => leadsService.enroll(leadId as number, payload, firstPayment, dueDates),
+    onSuccess: () => {
+      toast.success("Enrollment confirmed");
+      for (const key of CONFIRM_KEYS) void qc.invalidateQueries({ queryKey: [key] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not confirm the enrollment")),
+  });
+}
+
 export function useConfirmEnrollment() {
   const qc = useQueryClient();
   return useMutation({

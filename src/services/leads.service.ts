@@ -182,6 +182,23 @@ export const leadsService = {
     const { data } = await api.post<ApiEnrollment>(`/leads/${leadId}/enrollments/`, payload);
     return data;
   },
+  /**
+   * Add an enrollment and confirm it with the first payment in one step: the
+   * lead becomes a student. A refusal keeps nothing.
+   */
+  async enroll(
+    leadId: number,
+    payload: ApiEnrollmentPayload,
+    firstPayment?: ApiFirstPayment,
+    dueDates?: ApiDuePart[],
+  ) {
+    const { data } = await api.post<ApiEnrollment>(`/leads/${leadId}/enrollments/enroll/`, {
+      ...payload,
+      ...(firstPayment ? { first_payment: firstPayment } : {}),
+      ...(dueDates?.length ? { due_dates: dueDates } : {}),
+    });
+    return data;
+  },
   async updateEnrollment(leadId: number, id: number, payload: ApiEnrollmentPayload) {
     const { data } = await api.patch<ApiEnrollment>(`/leads/${leadId}/enrollments/${id}/`, payload);
     return data;

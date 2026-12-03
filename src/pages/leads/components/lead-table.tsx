@@ -1,4 +1,4 @@
-import { Copy, MessageCircle, MoreHorizontal, PencilLine, Phone, PhoneCall, UserPlus } from "lucide-react";
+import { CalendarPlus, Copy, GraduationCap, MessageCircle, MoreHorizontal, PencilLine, Phone, PhoneCall, UserPlus, Wallet } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,10 @@ interface Props {
     edit: boolean;
     assign: boolean;
     logActivity: boolean;
+    /** Make a lead a student (or confirm its pending enrollment). */
+    convert: boolean;
+    /** Record a payment for a student. */
+    pay: boolean;
   };
 }
 
@@ -94,7 +98,7 @@ function NextFollowUp({ at, done }: { at?: string; done: boolean }) {
   );
 }
 
-/** Leads with Call, WhatsApp and Log call on every row. A click opens the side panel. */
+/** Leads with Call, WhatsApp, Log call, Follow-up and Convert or Payment on every row. A click opens the side panel. */
 export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll, onOpen, onAction, can }: Props) {
   const navigate = useNavigate();
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
@@ -247,15 +251,47 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
                       </>
                     )}
                     {can.logActivity && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        title="Log call"
-                        onClick={() => onAction("log_call", lead.id)}
-                      >
-                        <PhoneCall /> <span className="hidden xl:inline">Log call</span>
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          title="Log call"
+                          onClick={() => onAction("log_call", lead.id)}
+                        >
+                          <PhoneCall /> <span className="hidden xl:inline">Log call</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          title="Follow-up"
+                          onClick={() => onAction("follow_up", lead.id)}
+                        >
+                          <CalendarPlus /> <span className="hidden xl:inline">Follow-up</span>
+                        </Button>
+                      </>
                     )}
+                    {lead.isConverted
+                      ? can.pay && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Record payment"
+                            onClick={() => onAction("payment", lead.id)}
+                          >
+                            <Wallet /> <span className="hidden xl:inline">Payment</span>
+                          </Button>
+                        )
+                      : can.convert && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Convert to student"
+                            className="border-brand-container/40 text-brand-container hover:text-brand-container"
+                            onClick={() => onAction("convert", lead.id)}
+                          >
+                            <GraduationCap /> <span className="hidden xl:inline">Convert</span>
+                          </Button>
+                        )}
                     {(phone || can.edit || can.assign) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

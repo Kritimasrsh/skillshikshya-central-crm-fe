@@ -68,7 +68,8 @@ import type {
 import { AdjustmentDialog } from "./adjustment-dialog";
 import { ChangeAgentDialog } from "./agent-select";
 import { ChangeDueDatesDialog, DueDatesList, ReminderList } from "./due-dates";
-import { ConfirmEnrollmentDialog, EnrollmentDialog, PaymentDialog } from "./enrollment-dialogs";
+import { EnrollDialog } from "./enroll-dialog";
+import { EnrollmentDialog, PaymentDialog } from "./enrollment-dialogs";
 import { PaymentActions } from "./payment-actions";
 import { SeatDialog, SeatHistoryList, SeatMenuItems } from "./seat-actions";
 import { TeamsLicenceLine } from "./teams-licence";
@@ -415,7 +416,7 @@ export function EnrollmentCard({
   const canInvoice = leadId != null && canSit(enrollment) && enrollment.has_fee_invoice === false;
 
   const summaries: Partial<Record<Section, string | null>> = {
-    fee: `Agreed ${formatNPR(agreed)}`,
+    fee: `Total ${formatNPR(agreed)}`,
     due:
       lateAmount > 0
         ? `Late ${formatNPR(lateAmount)}`
@@ -464,7 +465,7 @@ export function EnrollmentCard({
               )}
               {canPay && !isCancelled && (
                 <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>
-                  <Receipt /> Add payment
+                  <Receipt /> Record payment
                 </Button>
               )}
               {(canManage || canAdjust || canChangeAgent || (canPay && isCancelled)) && (
@@ -483,7 +484,7 @@ export function EnrollmentCard({
                     )}
                     {canPay && isCancelled && (
                       <DropdownMenuItem onSelect={() => setPayOpen(true)}>
-                        <Receipt /> Add payment
+                        <Receipt /> Record payment
                       </DropdownMenuItem>
                     )}
                     {canAdjust && (
@@ -584,14 +585,10 @@ export function EnrollmentCard({
                 <div>
                   <Fee label="Listed fee" value={formatNPR(Number(enrollment.listed_fee))} />
                   <Fee
-                    label="Standard discount"
-                    value={formatNPR(Number(enrollment.standard_discount))}
+                    label="Discount"
+                    value={formatNPR(Math.round((Number(enrollment.listed_fee) - agreed) * 100) / 100)}
                   />
-                  <Fee
-                    label="Additional discount"
-                    value={formatNPR(Number(enrollment.additional_discount))}
-                  />
-                  <Fee label="Agreed amount" value={formatNPR(agreed)} strong />
+                  <Fee label="Total" value={formatNPR(agreed)} strong />
                 </div>
                 <div>
                   {extras > 0 && <Fee label="Extra charges" value={`+ ${formatNPR(extras)}`} />}
@@ -671,10 +668,11 @@ export function EnrollmentCard({
         enrollment={enrollment}
       />
 
-      <ConfirmEnrollmentDialog
-        leadId={leadId}
-        enrollment={confirmOpen ? enrollment : null}
+      <EnrollDialog
+        open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
+        leadId={leadId}
+        enrollment={enrollment}
       />
 
       <ReasonDialog
@@ -911,11 +909,12 @@ export function EnrollmentsPanel({
         </div>
       )}
 
-      <EnrollmentDialog
+      <EnrollDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         leadId={leadId}
         primaryCourseId={primaryCourseId}
+        converted={enrollments.some((e) => e.student != null)}
       />
       <EnrollmentDialog
         open={editing != null}

@@ -25,9 +25,11 @@ import { formatDateToNepalIso, followUpIso, morningOf } from "@/lib/leads-format
 import { useAddFollowup, useAssignLead } from "@/hooks/use-leads";
 import { useCounselors } from "@/hooks/use-users";
 import { DurationField, FollowUpWhenFields, RecordingPicker } from "./call-form-fields";
+import { EnrollDialog } from "./enroll-dialog";
+import { PaymentDialog } from "./enrollment-dialogs";
 import { type CallDraft, EMPTY_CALL, useLogCall } from "./use-log-call";
 
-export type LeadAction = "log_call" | "follow_up" | "assign" | null;
+export type LeadAction = "log_call" | "follow_up" | "assign" | "convert" | "payment" | null;
 
 /** Minimal shape the dialogs need — satisfied by both Lead and LeadListItem. */
 export interface LeadActionTarget {
@@ -37,6 +39,8 @@ export interface LeadActionTarget {
   /** Numeric backend id — required to persist actions on the live path. */
   apiId?: number;
   primaryPhone?: string;
+  isConverted?: boolean;
+  primaryCourseId?: number | string | null;
 }
 
 interface Props {
@@ -94,6 +98,7 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
   const fuAssigned = fu.assignedTo || lead?.assignedTo || (user?.id != null ? String(user.id) : "");
 
   const savingCall = logCall.saving;
+  const courseId = lead?.primaryCourseId != null && lead.primaryCourseId !== "" ? Number(lead.primaryCourseId) : null;
 
   async function submitCall() {
     if (!(await logCall.log(call))) return;
@@ -330,6 +335,24 @@ export function LeadActionDialogs({ action, lead, onClose }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EnrollDialog
+        open={action === "convert"}
+        onClose={onClose}
+        leadId={lead?.apiId}
+        leadName={lead?.fullName}
+        primaryCourseId={courseId}
+        converted={!!lead?.isConverted}
+        usePending
+      />
+      <PaymentDialog
+        open={action === "payment"}
+        onClose={onClose}
+        leadId={lead?.apiId}
+        leadName={lead?.fullName}
+        primaryCourseId={courseId}
+        converted={!!lead?.isConverted}
+      />
     </>
   );
 }

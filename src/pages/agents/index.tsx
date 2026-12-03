@@ -402,7 +402,7 @@ function SalesList({ rows, showMoney, pending }: { rows: AgentSale[]; showMoney:
           <TableHead>Course</TableHead>
           <TableHead>{pending ? "Enrolled" : "Sold on"}</TableHead>
           <TableHead>Status</TableHead>
-          {showMoney && <TableHead className="text-right">Agreed</TableHead>}
+          {showMoney && <TableHead className="text-right">Total</TableHead>}
           {showMoney && !pending && <TableHead className="text-right">Paid</TableHead>}
           {showMoney && !pending && <TableHead className="text-right">Owed</TableHead>}
         </TableRow>
