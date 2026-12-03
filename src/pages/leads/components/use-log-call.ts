@@ -1,14 +1,31 @@
+import type { RecordedAudio } from "@/components/voice-recorder";
 import { useAuth } from "@/context/auth";
 import { useAddCall, useUploadCallRecording } from "@/hooks/use-leads";
 import { fileSeconds } from "@/lib/audio-waveform";
 import { followUpIso } from "@/lib/leads-format";
+
+/** A call's recording: made here with the microphone, or a file from the phone or computer. */
+export type CallRecording = { voice: RecordedAudio } | { file: File } | null;
+
+const EXTENSIONS: Record<string, string> = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a" };
+
+/** The file to upload and its length in seconds. */
+export async function recordingUpload(recording: NonNullable<CallRecording>) {
+  if ("file" in recording) return { file: recording.file, seconds: await fileSeconds(recording.file) };
+  const { blob, seconds } = recording.voice;
+  const ext = EXTENSIONS[blob.type.split(";")[0]] ?? "webm";
+  return { file: new File([blob], `call-recording.${ext}`, { type: blob.type }), seconds };
+}
 
 export interface CallDraft {
   direction: "outbound" | "inbound";
   outcome: string;
   /** Minutes, as typed ("0.5" for 30 seconds). */
   duration: string;
-  recording: File | null;
+  recording: CallRecording;
+  /** When the call was made; empty means now. */
+  callDate?: string;
+  callTime?: string;
   notes: string;
   nextDate: string;
   nextTime: string;
@@ -31,7 +48,7 @@ export const EMPTY_CALL: CallDraft = {
  * call is kept even if the recording fails (it can be added from Edit call).
  * `log` resolves true once the call is saved.
  */
-export function useLogCall(lead: { apiId?: number; primaryPhone?: string } | null) {
+export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null } | null) {
   const { user } = useAuth();
   const addCall = useAddCall(lead?.apiId);
   const uploadRecording = useUploadCallRecording(lead?.apiId);
@@ -42,7 +59,7 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string } | nul
     let saved;
     try {
       saved = await addCall.mutateAsync({
-        call_timestamp: new Date().toISOString(),
+        call_timestamp: call.callDate ? followUpIso(call.callDate, call.callTime || "12:00") : new Date().toISOString(),
         caller: user?.id ?? null,
         direction: call.direction,
         outcome: call.outcome || null,
@@ -56,9 +73,9 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string } | nul
       return false; // the hook shows the error
     }
     if (call.recording) {
-      const recordingSeconds = await fileSeconds(call.recording);
+      const { file, seconds: recordingSeconds } = await recordingUpload(call.recording);
       await uploadRecording
-        .mutateAsync({ callId: saved.id, file: call.recording, durationSeconds: recordingSeconds })
+        .mutateAsync({ callId: saved.id, file, durationSeconds: recordingSeconds })
         .catch(() => undefined);
     }
     return true;

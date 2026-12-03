@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { SourceIcon } from "@/components/source-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,13 +31,12 @@ import {
   formatDue,
   formatNPR,
   formatPhone,
-  initialsOf,
   isOverdue,
   relativeToToday,
 } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
-import { ActivityComposer, RecentActivity } from "./lead-activity";
+import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge } from "./lead-badges";
 
@@ -148,17 +148,15 @@ export function LeadSidePanel({
         ) : (
           <>
             <SheetHeader className="gap-3 pr-24">
-              <div className="flex items-center gap-3">
-                <span className="bg-brand-fixed-dim/25 text-brand-container flex size-12 shrink-0 items-center justify-center rounded-xl text-base font-bold">
-                  {initialsOf(lead.fullName)}
-                </span>
-                <div className="min-w-0">
-                  <SheetTitle className="truncate">{lead.fullName}</SheetTitle>
-                  <p className="text-muted-foreground truncate text-sm">
+              <div className="min-w-0">
+                <SheetTitle className="truncate">{lead.fullName}</SheetTitle>
+                <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+                  <SourceIcon name={lead.sourceName} campaign={lead.campaign} />
+                  <span className="truncate">
                     {[lead.primaryPhone ? formatPhone(lead.primaryPhone) : null, lead.name ? lead.username : null]
                       .filter(Boolean)
                       .join(" · ") || "—"}
-                  </p>
+                  </span>
                 </div>
               </div>
               {(lead.statusName || lead.priorityName || lead.visitedOffice || lead.isConverted) && (
@@ -267,10 +265,7 @@ export function LeadSidePanel({
                       View all
                     </Link>
                   </div>
-                  <div className="space-y-4">
-                    <ActivityComposer lead={lead} />
-                    <RecentActivity leadId={lead.apiId} />
-                  </div>
+                  <RecentActivity leadId={lead.apiId} />
                 </section>
               )}
 

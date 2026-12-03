@@ -4,6 +4,7 @@ import {
   PhoneIncoming,
   PhoneOutgoing,
   PlayCircle,
+  Plus,
   Search,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -29,6 +30,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useBranchScope } from "@/context/branch-scope";
+import { useRole } from "@/context/role";
+import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
 import { CALL_OUTCOMES, CALL_OUTCOME_TONE } from "@/data/lead-lookups";
 import { useCalls, useCallsSummary } from "@/hooks/use-calls";
 import { useUsers } from "@/hooks/use-users";
@@ -217,6 +220,8 @@ function Pager({
 export default function CallsPage() {
   const branchId = useBranchScope().branchId ?? undefined;
   const users = useUsers(1, 100, "", undefined, true);
+  const { can } = useRole();
+  const [adding, setAdding] = useState(false);
 
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -260,7 +265,14 @@ export default function CallsPage() {
         <div>
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Calls</h1>
         </div>
+        {can("leads.log_activity") && (
+          <Button variant="brand" onClick={() => setAdding(true)}>
+            <Plus /> Add call
+          </Button>
+        )}
       </div>
+
+      <LogCallDialog open={adding} onClose={() => setAdding(false)} pickLead />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi

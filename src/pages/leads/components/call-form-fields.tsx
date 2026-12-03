@@ -1,10 +1,14 @@
-import { FileAudio, X } from "lucide-react";
-import { useRef } from "react";
+import { FileAudio, PhoneIncoming, PhoneOutgoing, Upload, X } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Chip } from "@/components/chips";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { VoiceRecorder } from "@/components/voice-recorder";
+import { CALL_OUTCOMES } from "@/data/lead-lookups";
+import { DAY_CHIPS, TIME_CHIPS, dayFromNow } from "@/lib/quick-times";
+import type { CallRecording } from "./use-log-call";
 
 /** Same limit as the server (apps/lead/voice_notes.py CALL_MAX_BYTES). */
 const MAX_RECORDING_BYTES = 25 * 1024 * 1024;
@@ -31,37 +35,44 @@ export function DurationField({ value, onChange }: { value: string; onChange: (m
       <Input type="number" min={0} step={0.5} placeholder="e.g. 4" value={value} onChange={(e) => onChange(e.target.value)} />
       <div className="flex flex-wrap gap-1.5">
         {DURATION_CHIPS.map((c) => (
-          <button
-            key={c.label}
-            type="button"
-            aria-pressed={value === c.minutes}
-            onClick={() => onChange(c.minutes)}
-            className={cn(
-              "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
-              value === c.minutes
-                ? "border-brand-container bg-brand-fixed-dim/20 text-brand-container"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
+          <Chip key={c.label} active={value === c.minutes} onClick={() => onChange(value === c.minutes ? "" : c.minutes)}>
             {c.label}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>
   );
 }
 
-/** Pick a call recording file from the computer or phone. */
-export function RecordingPicker({
-  file,
+/** A call can be recorded for this long. */
+const MAX_CALL_SECONDS = 30 * 60;
+
+/**
+ * Record the call with the microphone, or upload a recording from the phone.
+ * `onBusyChange` is true while the microphone is on.
+ */
+export function RecordingField({
+  value,
   onChange,
+  onBusyChange,
+  disabled,
   label = "Recording",
 }: {
-  file: File | null;
-  onChange: (file: File | null) => void;
+  value: CallRecording;
+  onChange: (recording: CallRecording) => void;
+  onBusyChange?: (busy: boolean) => void;
+  disabled?: boolean;
   label?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const [recording, setRecording] = useState(false);
+  const busyChanged = useCallback(
+    (busy: boolean) => {
+      setRecording(busy);
+      onBusyChange?.(busy);
+    },
+    [onBusyChange],
+  );
 
   function pick(f: File | undefined) {
     if (!f) return;
@@ -69,12 +80,28 @@ export function RecordingPicker({
       toast.error("The recording is too large (25 MB at most).");
       return;
     }
-    onChange(f);
+    onChange({ file: f });
   }
+
+  const file = value && "file" in value ? value.file : null;
 
   return (
     <div className="grid gap-2">
-      {label && <Label>{label}</Label>}
+      <div className="flex min-h-5 items-center justify-between gap-2">
+        {label && <Label>{label}</Label>}
+        {!value && !recording && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground ml-auto h-6 px-2 text-xs"
+            disabled={disabled}
+            onClick={() => input.current?.click()}
+          >
+            <Upload className="size-3.5" /> Upload file
+          </Button>
+        )}
+      </div>
       <input
         ref={input}
         type="file"
@@ -92,20 +119,33 @@ export function RecordingPicker({
             {file.name}
           </span>
           <span className="text-muted-foreground shrink-0 text-xs">{sizeText(file.size)}</span>
-          <Button type="button" variant="ghost" size="icon" className="size-6" title="Remove" onClick={() => onChange(null)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-6"
+            title="Remove"
+            disabled={disabled}
+            onClick={() => onChange(null)}
+          >
             <X className="size-3.5" />
           </Button>
         </div>
       ) : (
-        <Button type="button" variant="outline" className="justify-start font-normal" onClick={() => input.current?.click()}>
-          <FileAudio /> Choose file
-        </Button>
+        <VoiceRecorder
+          value={value && "voice" in value ? value.voice : null}
+          onChange={(audio) => onChange(audio ? { voice: audio } : null)}
+          onBusyChange={busyChanged}
+          disabled={disabled}
+          maxSeconds={MAX_CALL_SECONDS}
+          bitsPerSecond={48_000}
+        />
       )}
     </div>
   );
 }
 
-/** Follow-up day (required when `required`) and an optional time; two grid cells. */
+/** Follow-up day (required when `required`) and an optional time, each with one-tap chips; two grid cells. */
 export function FollowUpWhenFields({
   date,
   time,
@@ -123,7 +163,7 @@ export function FollowUpWhenFields({
 }) {
   return (
     <>
-      <div className="grid gap-2">
+      <div className="grid content-start gap-2">
         <Label required={required}>{dateLabel}</Label>
         <Input
           type="date"
@@ -133,11 +173,94 @@ export function FollowUpWhenFields({
             if (!e.target.value) onTime("");
           }}
         />
+        <div className="flex flex-wrap gap-1.5">
+          {DAY_CHIPS.map((c) => {
+            const day = dayFromNow(c.days);
+            return (
+              <Chip
+                key={c.label}
+                active={date === day}
+                onClick={() => {
+                  onDate(date === day && !required ? "" : day);
+                  if (date === day && !required) onTime("");
+                }}
+              >
+                {c.label}
+              </Chip>
+            );
+          })}
+        </div>
       </div>
-      <div className="grid gap-2">
+      <div className="grid content-start gap-2">
         <Label>Time</Label>
         <Input type="time" value={time} disabled={!date} onChange={(e) => onTime(e.target.value)} />
+        <div className="flex flex-wrap gap-1.5">
+          {TIME_CHIPS.map((c) => (
+            <Chip
+              key={c.time}
+              active={time === c.time}
+              disabled={!date}
+              onClick={() => onTime(time === c.time ? "" : c.time)}
+            >
+              {c.label}
+            </Chip>
+          ))}
+        </div>
       </div>
     </>
+  );
+}
+
+/** Outbound or inbound, as two chips. */
+export function DirectionChips({
+  value,
+  onChange,
+}: {
+  value: "outbound" | "inbound";
+  onChange: (v: "outbound" | "inbound") => void;
+}) {
+  return (
+    <div role="group" aria-label="Direction" className="flex flex-wrap gap-1.5">
+      <Chip active={value === "outbound"} onClick={() => onChange("outbound")}>
+        <PhoneOutgoing /> Outbound
+      </Chip>
+      <Chip active={value === "inbound"} onClick={() => onChange("inbound")}>
+        <PhoneIncoming /> Inbound
+      </Chip>
+    </div>
+  );
+}
+
+/** Every call outcome as a chip. */
+export function OutcomeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div role="group" aria-label="Outcome" className="flex flex-wrap gap-1.5">
+      {CALL_OUTCOMES.map((o) => (
+        <Chip key={o.value} active={value === o.value} onClick={() => onChange(o.value)}>
+          {o.label}
+        </Chip>
+      ))}
+    </div>
+  );
+}
+
+/** Ready-made text for a field: a tap fills it, a second tap clears it. */
+export function SuggestionChips({
+  options,
+  value,
+  onChange,
+}: {
+  options: string[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {options.map((o) => (
+        <Chip key={o} active={value.trim() === o} onClick={() => onChange(value.trim() === o ? "" : o)}>
+          {o}
+        </Chip>
+      ))}
+    </div>
   );
 }

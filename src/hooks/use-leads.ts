@@ -356,8 +356,8 @@ export function useAssignLead() {
   return useMutation({
     mutationFn: ({ id, counselorId }: { id: number; counselorId: number | null }) =>
       leadsService.update(id, { assigned_counselor: counselorId }),
-    onSuccess: () => {
-      toast.success("Lead assigned");
+    onSuccess: (_data, { counselorId }) => {
+      toast.success(counselorId == null ? "Lead unassigned" : "Lead assigned");
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
     },
@@ -373,6 +373,7 @@ export function useAddCall(leadId?: number) {
       toast.success("Call logged");
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["calls"] });
       // A next follow-up on the call becomes a follow-up.
       void qc.invalidateQueries({ queryKey: ["followups"] });
     },

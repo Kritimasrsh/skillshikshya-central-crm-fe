@@ -189,6 +189,8 @@ export function adaptApiLeadToListItem(api: ApiLead): LeadListItem {
     lastCallAt: api.last_call_at ?? undefined,
     lastCallOutcome: api.last_call_outcome ?? undefined,
     callsCount: api.calls_count ?? 0,
+    lastActivityAt: api.last_activity_at ?? undefined,
+    lastActivityType: api.last_activity_type ?? undefined,
   };
 }
 

@@ -370,6 +370,7 @@ export default function LeadsPage() {
             }}
             can={{
               edit: can("leads.edit"),
+              delete: can("leads.delete"),
               assign: can("leads.assign"),
               logActivity: can("leads.log_activity"),
               convert: can("enrollment.create") || can("enrollment.manage"),
@@ -435,6 +436,9 @@ export default function LeadsPage() {
         onClose={() => {
           setAction(null);
           setActionId(null);
+        }}
+        onDeleted={() => {
+          if (actionId === panelId) setPanelOpen(false);
         }}
       />
 

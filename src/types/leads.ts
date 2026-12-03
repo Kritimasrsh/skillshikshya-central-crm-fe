@@ -300,6 +300,9 @@ export interface LeadListItem {
   lastCallAt?: string;
   lastCallOutcome?: string;
   callsCount?: number;
+  /** The newest activity other than a call. */
+  lastActivityAt?: string;
+  lastActivityType?: string;
 
   /** Numeric backend id when from the API. */
   apiId?: number;

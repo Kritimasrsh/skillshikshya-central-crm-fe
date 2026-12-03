@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ChipPicker } from "@/components/chips";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import {
@@ -21,7 +22,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/auth";
 import { formatDateToNepalIso, followUpIso, morningOf } from "@/lib/leads-format";
-import { FollowUpWhenFields } from "@/pages/leads/components/call-form-fields";
+import { FOLLOW_UP_PURPOSES } from "@/lib/quick-times";
+import { FollowUpWhenFields, SuggestionChips } from "@/pages/leads/components/call-form-fields";
 import { useAddFollowup } from "@/hooks/use-leads";
 import { useLeadOptions } from "@/hooks/use-lead-options";
 import { useCounselors } from "@/hooks/use-users";
@@ -35,6 +37,12 @@ interface FollowUpForm {
 }
 
 const EMPTY_FU: FollowUpForm = { date: "", time: "", assignedTo: "", purpose: "", reminder: "1h" };
+
+const REMINDERS: { value: FollowUpForm["reminder"]; label: string }[] = [
+  { value: "30m", label: "30 min before" },
+  { value: "1h", label: "1 hour before" },
+  { value: "1d", label: "1 day before" },
+];
 
 const REMINDER_OFFSETS_MS: Record<FollowUpForm["reminder"], number> = {
   "30m": 30 * 60_000,
@@ -53,12 +61,17 @@ export function ScheduleFollowUpDialog({
   onClose,
   leadApiId,
   leadName,
+  defaultAssignee,
+  defaultAssigneeName,
   allowLeadPick = false,
 }: {
   open: boolean;
   onClose: () => void;
   leadApiId?: number;
   leadName?: string;
+  /** Who gets it unless changed (the lead's counselor); else the current user. */
+  defaultAssignee?: string | null;
+  defaultAssigneeName?: string;
   /** Inline lead picker when opened without a preset lead (global flow). */
   allowLeadPick?: boolean;
 }) {
@@ -84,8 +97,16 @@ export function ScheduleFollowUpDialog({
   const setF = <K extends keyof FollowUpForm>(k: K, v: FollowUpForm[K]) =>
     setFu((f) => ({ ...f, [k]: v }));
 
+  // Counselors, plus the lead's own counselor and the current user when they are not one.
   const counselorOptions = (counselorsQ.data?.results ?? []).map((u) => ({ value: String(u.id), label: u.name }));
-  const fuAssigned = fu.assignedTo || (user?.id != null ? String(user.id) : "");
+  const extra = [
+    defaultAssignee && defaultAssigneeName ? { value: defaultAssignee, label: defaultAssigneeName } : null,
+    user?.id != null ? { value: String(user.id), label: `${user.name ?? "Me"} (me)` } : null,
+  ];
+  for (const o of extra) {
+    if (o && !counselorOptions.some((c) => c.value === o.value)) counselorOptions.push(o);
+  }
+  const fuAssigned = fu.assignedTo || defaultAssignee || (user?.id != null ? String(user.id) : "");
 
   function submit() {
     if (effectiveLeadId == null) {
@@ -163,26 +184,22 @@ export function ScheduleFollowUpDialog({
           <div className="grid gap-2">
             <Label>Purpose</Label>
             <Textarea
-              rows={3}
+              rows={2}
               placeholder="e.g. Confirm preferred batch and share fee structure"
               value={fu.purpose}
               onChange={(e) => setF("purpose", e.target.value)}
             />
+            <SuggestionChips options={FOLLOW_UP_PURPOSES} value={fu.purpose} onChange={(v) => setF("purpose", v)} />
           </div>
           {fu.time && (
-          <div className="grid gap-2">
-            <Label>Reminder</Label>
-            <Select value={fu.reminder} onValueChange={(v) => setF("reminder", v as FollowUpForm["reminder"])}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="30m">30 minutes before</SelectItem>
-                <SelectItem value="1h">1 hour before</SelectItem>
-                <SelectItem value="1d">1 day before</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+            <div className="grid gap-2">
+              <Label>Reminder</Label>
+              <ChipPicker
+                options={REMINDERS}
+                value={fu.reminder}
+                onChange={(v) => v && setF("reminder", v)}
+              />
+            </div>
           )}
         </div>
         <DialogFooter>

@@ -1,0 +1,202 @@
+import { useState } from "react";
+import { Chip } from "@/components/chips";
+import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useLeadOptions } from "@/hooks/use-lead-options";
+import { splitFollowUp } from "@/lib/leads-format";
+import { NEXT_ACTIONS, minutesFromNow } from "@/lib/quick-times";
+import {
+  DirectionChips,
+  DurationField,
+  FollowUpWhenFields,
+  OutcomeChips,
+  RecordingField,
+  SuggestionChips,
+} from "./call-form-fields";
+import { type CallDraft, EMPTY_CALL, useLogCall } from "./use-log-call";
+
+/** When the call was, in one tap (Add call). */
+const CALLED_AT = [
+  { label: "Now", minutes: 0 },
+  { label: "15 min ago", minutes: 15 },
+  { label: "30 min ago", minutes: 30 },
+  { label: "1 hour ago", minutes: 60 },
+];
+
+export interface LogCallLead {
+  apiId?: number;
+  fullName?: string;
+  primaryPhone?: string | null;
+}
+
+/**
+ * Log a call: direction, outcome, the recording, notes and the next follow-up.
+ * With `pickLead` the lead and the call's time are chosen in the form (the Calls page).
+ */
+export function LogCallDialog({
+  open,
+  onClose,
+  lead,
+  pickLead = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  lead?: LogCallLead | null;
+  pickLead?: boolean;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <LogCallForm lead={lead ?? null} pickLead={pickLead} onClose={onClose} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pickLead: boolean; onClose: () => void }) {
+  const now = splitFollowUp(new Date().toISOString());
+  const [call, setCall] = useState<CallDraft>(() =>
+    pickLead ? { ...EMPTY_CALL, callDate: now.date, callTime: now.time } : EMPTY_CALL,
+  );
+  const [recording, setRecording] = useState(false);
+  const [pickedLead, setPickedLead] = useState("");
+  const [leadSearch, setLeadSearch] = useState("");
+  const leadOptionsQ = useLeadOptions(pickLead ? leadSearch : "");
+  const [pickedPhone, setPickedPhone] = useState<string | null>(null);
+  const target: LogCallLead | null = pickLead
+    ? pickedLead
+      ? { apiId: Number(pickedLead), primaryPhone: pickedPhone }
+      : null
+    : lead;
+  const logCall = useLogCall(target);
+  const set = <K extends keyof CallDraft>(k: K, v: CallDraft[K]) => setCall((c) => ({ ...c, [k]: v }));
+
+  async function submit() {
+    if (await logCall.log(call)) onClose();
+  }
+
+  const saving = logCall.saving;
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{pickLead ? "Add call" : `Log a call — ${lead?.fullName ?? "lead"}`}</DialogTitle>
+        <DialogDescription className="sr-only">Call details</DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-4 py-2">
+        {pickLead && (
+          <>
+            <div className="grid gap-2">
+              <Label required>Lead</Label>
+              <Combobox
+                value={pickedLead}
+                onChange={(v) => {
+                  setPickedLead(v);
+                  setPickedPhone(leadOptionsQ.leads.find((l) => String(l.id) === v)?.phone ?? null);
+                }}
+                onSearchChange={setLeadSearch}
+                options={leadOptionsQ.options}
+                loading={leadOptionsQ.isLoading && !!leadSearch}
+                placeholder="Search leads by name or phone…"
+                searchPlaceholder="Type to search…"
+                emptyText="No leads match."
+              />
+            </div>
+            <div className="grid gap-2">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label required>Date</Label>
+                  <Input type="date" value={call.callDate ?? ""} onChange={(e) => set("callDate", e.target.value)} />
+                </div>
+                <div className="grid gap-2">
+                  <Label>Time</Label>
+                  <Input type="time" value={call.callTime ?? ""} onChange={(e) => set("callTime", e.target.value)} />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {CALLED_AT.map((c) => {
+                  const at = minutesFromNow(-c.minutes);
+                  return (
+                    <Chip
+                      key={c.label}
+                      active={call.callDate === at.date && call.callTime === at.time}
+                      onClick={() => setCall((d) => ({ ...d, callDate: at.date, callTime: at.time }))}
+                    >
+                      {c.label}
+                    </Chip>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+        <div className="grid gap-2">
+          <Label>Direction</Label>
+          <DirectionChips value={call.direction} onChange={(v) => set("direction", v)} />
+        </div>
+        <div className="grid gap-2">
+          <Label>Outcome</Label>
+          <OutcomeChips value={call.outcome} onChange={(v) => set("outcome", v)} />
+        </div>
+        <RecordingField
+          value={call.recording}
+          onChange={(r) => setCall((c) => ({ ...c, recording: r }))}
+          onBusyChange={setRecording}
+          disabled={saving}
+        />
+        <DurationField value={call.duration} onChange={(v) => set("duration", v)} />
+        <div className="grid gap-2">
+          <Label>Notes</Label>
+          <Textarea
+            rows={3}
+            placeholder="What did the caller say?"
+            value={call.notes}
+            onChange={(e) => set("notes", e.target.value)}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <FollowUpWhenFields
+            dateLabel="Next follow-up"
+            date={call.nextDate}
+            time={call.nextTime}
+            onDate={(v) => set("nextDate", v)}
+            onTime={(v) => set("nextTime", v)}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label>Next action</Label>
+          <Input
+            placeholder="e.g. Send fee plan on WhatsApp"
+            value={call.nextAction}
+            onChange={(e) => set("nextAction", e.target.value)}
+          />
+          <SuggestionChips options={NEXT_ACTIONS} value={call.nextAction} onChange={(v) => set("nextAction", v)} />
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose} disabled={saving}>
+          Cancel
+        </Button>
+        <Button
+          loading={saving}
+          variant="brand"
+          onClick={() => void submit()}
+          disabled={saving || recording || target?.apiId == null || (pickLead && !call.callDate)}
+        >
+          {pickLead ? "Add call" : "Log call"}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
