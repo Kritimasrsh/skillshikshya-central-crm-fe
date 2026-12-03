@@ -238,7 +238,7 @@ export default function DashboardPage() {
     .filter((r) => r.leads_assigned > 0 || r.converted > 0 || Number(r.revenue_collected) > 0)
     .slice(0, 6);
 
-  const kpiCount = (seesLeads ? 3 : 0) + (seesFollowups ? 1 : 0) + (seesMoney ? 1 : 0);
+  const kpiCount = (seesLeads ? 2 : 0) + (seesFollowups ? 1 : 0) + (seesMoney ? 1 : 0);
   const fuRows = fuToday.data?.results ?? [];
   const leadRows = recent.data?.results ?? [];
   const overdue = fuCounts.data?.overdue ?? 0;
@@ -284,9 +284,6 @@ export default function DashboardPage() {
         )}
         {seesLeads && (
           <>
-            <Stat to="/enrollments" label="Pending enrollment" loading={summary.isLoading}>
-              {s?.pending_enrollment ?? 0}
-            </Stat>
             <Stat
               to="/students"
               label="Enrolled this month"
