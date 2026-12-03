@@ -16,7 +16,7 @@ import { useAuth } from "@/context/auth";
 import { useRemoveCallRecording, useUpdateCall, useUploadCallRecording } from "@/hooks/use-leads";
 import { followUpIso, splitFollowUp } from "@/lib/leads-format";
 import type { Activity } from "@/types/leads";
-import { FollowUpWhenFields, OutcomeChips, RecordingField } from "./call-form-fields";
+import { FollowUpWhenFields, OutcomeSelect, RecordingField } from "./call-form-fields";
 import { type CallRecording, recordingUpload } from "./use-log-call";
 import { CallRecordingPlayer } from "./voice-notes";
 
@@ -119,7 +119,7 @@ export function EditCallDialog({
         <div className="grid gap-4 py-2">
           <div className="grid gap-2">
             <Label>Outcome</Label>
-            <OutcomeChips value={form.outcome} onChange={(v) => set("outcome", v)} />
+            <OutcomeSelect value={form.outcome} onChange={(v) => set("outcome", v)} />
           </div>
           <div className="grid gap-2">
             <Label>Notes</Label>

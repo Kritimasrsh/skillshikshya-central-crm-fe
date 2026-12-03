@@ -13,12 +13,7 @@ export function minutesFromNow(minutes: number) {
 }
 
 /** The days people pick most for a follow-up. */
-export const DAY_CHIPS = [
-  { label: "Today", days: 0 },
-  { label: "Tomorrow", days: 1 },
-  { label: "In 3 days", days: 3 },
-  { label: "Next week", days: 7 },
-];
+export const DAY_CHIPS = [{ label: "Tomorrow", days: 1 }];
 
 /** Office hours, every two hours. */
 export const TIME_CHIPS = [

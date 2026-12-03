@@ -19,7 +19,7 @@ import {
   DirectionChips,
   DurationField,
   FollowUpWhenFields,
-  OutcomeChips,
+  OutcomeSelect,
   RecordingField,
   SuggestionChips,
 } from "./call-form-fields";
@@ -168,7 +168,7 @@ function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pi
           </div>
           <div className="grid gap-2">
             <Label>Outcome</Label>
-            <OutcomeChips value={call.outcome} onChange={(v) => set("outcome", v)} />
+            <OutcomeSelect value={call.outcome} onChange={(v) => set("outcome", v)} />
           </div>
           <RecordingField
             value={call.recording}
