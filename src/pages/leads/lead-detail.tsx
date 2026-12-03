@@ -53,7 +53,6 @@ import { formatDate, formatDateTime, formatDue, formatDuration, formatPhone, ini
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { Activity, LeadCustomData } from "@/types/leads";
-import { ActivityComposer } from "./components/lead-activity";
 import { LeadTimeline } from "./components/lead-timeline";
 import { CallRecordingPlayer } from "./components/voice-notes";
 import { EditCallDialog } from "./components/edit-call-dialog";
@@ -602,14 +601,7 @@ export default function LeadDetailPage() {
 
             {/* Activity: everything about the person, newest first */}
             <TabsContent value="activity" className="space-y-6">
-              {lead.apiId != null && (
-                <>
-                  <div className="max-w-2xl">
-                    <ActivityComposer lead={lead} />
-                  </div>
-                  <LeadTimeline leadId={lead.apiId} />
-                </>
-              )}
+              {lead.apiId != null && <LeadTimeline leadId={lead.apiId} />}
             </TabsContent>
 
             {/* Follow-ups */}

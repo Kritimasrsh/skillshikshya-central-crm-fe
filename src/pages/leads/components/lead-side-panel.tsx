@@ -36,7 +36,7 @@ import {
 } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
-import { ActivityComposer, RecentActivity } from "./lead-activity";
+import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge } from "./lead-badges";
 
@@ -265,10 +265,7 @@ export function LeadSidePanel({
                       View all
                     </Link>
                   </div>
-                  <div className="space-y-4">
-                    <ActivityComposer lead={lead} />
-                    <RecentActivity leadId={lead.apiId} />
-                  </div>
+                  <RecentActivity leadId={lead.apiId} />
                 </section>
               )}
 
