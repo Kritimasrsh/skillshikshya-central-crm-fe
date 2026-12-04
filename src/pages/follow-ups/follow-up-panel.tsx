@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { CopyText } from "@/components/copy-text";
 import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
 import { Badge } from "@/components/ui/badge";
@@ -345,14 +346,20 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
       </Button>
 
       <SheetHeader className="gap-2 pr-24">
-        <SheetTitle className="truncate">{lead?.fullName ?? "Follow-up"}</SheetTitle>
+        {/* No name: the title is blank; the username shows below. */}
+        <SheetTitle className={cn("truncate", lead && !lead.name && "sr-only")}>
+          {lead ? lead.name || lead.fullName : "Follow-up"}
+        </SheetTitle>
         {lead && (
           <>
             <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
               <SourceIcon name={lead.sourceName} campaign={lead.campaign} />
-              <span className="truncate">
-                {[lead.primaryPhone ? formatPhone(lead.primaryPhone) : null, course].filter(Boolean).join(" · ") || "—"}
-              </span>
+              {lead.primaryPhone && <span className="shrink-0">{formatPhone(lead.primaryPhone)}</span>}
+              {lead.primaryPhone && lead.username && <span>·</span>}
+              {lead.username && <CopyText text={lead.username} label="Username" />}
+              {course && (lead.primaryPhone || lead.username) && <span>·</span>}
+              {course && <span className="truncate">{course}</span>}
+              {!lead.primaryPhone && !lead.username && !course && <span>—</span>}
             </div>
             {(lead.statusName || lead.origin) && (
               <div className="flex flex-wrap items-center gap-1.5">

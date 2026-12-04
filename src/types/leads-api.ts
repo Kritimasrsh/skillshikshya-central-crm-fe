@@ -686,7 +686,11 @@ export interface ApiCity {
 export interface ApiFollowupListRow {
   id: number;
   lead: number;
+  /** The name to show: the name, else the username, phone or reference. */
   lead_name: string;
+  /** The name as saved (blank when there is none) and the username. */
+  lead_full_name?: string;
+  lead_username?: string | null;
   lead_phone?: string;
   assigned_to: number | null;
   assigned_to_name?: string;
