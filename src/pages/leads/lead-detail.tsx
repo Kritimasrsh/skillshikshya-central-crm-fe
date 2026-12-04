@@ -13,11 +13,13 @@ import {
   Skull,
   Undo2,
   UserPlus,
+  UserRound,
   Wallet,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { CopyText } from "@/components/copy-text";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -315,18 +317,18 @@ export default function LeadDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex items-start gap-4">
             <span className="bg-brand-fixed-dim/25 text-brand-container flex size-16 shrink-0 items-center justify-center rounded-xl text-xl font-bold">
-              {initialsOf(lead.fullName)}
+              {lead.name ? initialsOf(lead.name) : <UserRound className="size-7" />}
             </span>
             <div className="space-y-2">
-              <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{lead.fullName}</h1>
+              {/* No name: the heading is blank; the username shows below. */}
+              <h1 className={cn("text-2xl leading-8 font-semibold tracking-[-0.48px]", !lead.name && "sr-only")}>
+                {lead.name || lead.fullName}
+              </h1>
               <p className="text-muted-foreground text-sm">
-                {[
-                  lead.primaryPhone ? formatPhone(lead.primaryPhone) : null,
-                  lead.name && lead.username ? lead.username : null,
-                  primary?.courseName,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {lead.primaryPhone && formatPhone(lead.primaryPhone)}
+                {lead.primaryPhone && lead.username && " · "}
+                {lead.username && <CopyText text={lead.username} label="Username" className="align-bottom" />}
+                {primary?.courseName && (lead.primaryPhone || lead.username ? " · " : "") + primary.courseName}
                 {lead.assignedTo && (
                   <>
                     {" "}

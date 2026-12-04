@@ -58,6 +58,7 @@ import { cn } from "@/lib/utils";
 import { leadsService } from "@/services/leads.service";
 import type { LeadListItem } from "@/types/leads";
 import type { ApiLeadFileType } from "@/types/leads-api";
+import { ACTIVITY_ORDERING, useActivityView } from "./components/activity-view";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
 import {
   DEFAULT_FILTERS,
@@ -122,8 +123,11 @@ export default function LeadsPage() {
     [statusesQ.data, sourcesQ.data, prioritiesQ.data, coursesQ.data, usersQ.data],
   );
 
+  // Responded: newest first by the Last activity column (Call or Other).
+  const [view, pickView] = useActivityView();
+  const ordering = tab === "responded" ? ACTIVITY_ORDERING[view] : "-created_at";
   // What each person sees is decided by the backend.
-  const { items, count, isLoading } = useLeadsList(filters, page, pageSize, "-created_at", tab);
+  const { items, count, isLoading } = useLeadsList(filters, page, pageSize, ordering, tab);
   // The other tabs' counts; the open tab's comes with its list.
   const newCount = useLeadCount(filters, "new", tab !== "new");
   const respondedCount = useLeadCount(filters, "responded", tab !== "responded");
@@ -376,6 +380,11 @@ export default function LeadsPage() {
             onAction={(a, id) => {
               setActionId(id);
               setAction(a);
+            }}
+            view={view}
+            onView={(v) => {
+              pickView(v);
+              setPage(1);
             }}
             can={{
               edit: can("leads.edit"),

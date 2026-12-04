@@ -211,7 +211,8 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
         {showMissing && (
           <p className="text-destructive -mt-2 text-xs sm:col-span-2">Add a name, username or phone number.</p>
         )}
-        <div className="grid gap-2">
+        {/* One column: a long chip truncates instead of pushing into the next field. */}
+        <div className="grid min-w-0 grid-cols-1 content-start gap-2">
           <Label>Course of interest</Label>
           <Combobox
             value={form.primary_course}
@@ -239,7 +240,7 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
             </div>
           )}
         </div>
-        <div className="grid gap-2">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-2">
           <Label>Source</Label>
           {!fewSources && (
             <Combobox
