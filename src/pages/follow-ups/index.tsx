@@ -2,6 +2,7 @@ import { CalendarClock, Check, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Chip } from "@/components/chips";
+import { CopyText } from "@/components/copy-text";
 import { OriginBadge } from "@/components/origin-badge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -62,20 +63,33 @@ function FollowUpItem({
       {key && row.origin && (
         <span className={cn("absolute inset-y-0 left-0 w-1", ORIGINS[row.origin].accent)} aria-hidden />
       )}
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
-        <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-            <span className="min-w-0 truncate">{row.leadName}</span>
-            <OriginBadge origin={row.origin} sourceName={row.sourceName} />
-            {row.payment && <Badge variant="warning">Payment</Badge>}
-          </p>
-          <p className="text-muted-foreground truncate text-xs">
+      {/* The whole area opens the follow-up; the username's copy button sits above it. */}
+      <div className="relative min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Open ${row.leadName}`}
+          className="absolute inset-0 cursor-pointer"
+        />
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+          {row.name && <span className="min-w-0 truncate">{row.name}</span>}
+          <OriginBadge origin={row.origin} sourceName={row.sourceName} />
+          {row.payment && <Badge variant="warning">Payment</Badge>}
+        </p>
+        <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
+          <span className="truncate">
             {[row.purpose ?? "Follow-up", row.courseName, row.phone ? formatPhone(row.phone) : null]
               .filter(Boolean)
               .join(" · ")}
-          </p>
+          </span>
+          {row.username && (
+            <>
+              <span>·</span>
+              <CopyText text={row.username} label="Username" className="relative" />
+            </>
+          )}
         </div>
-      </button>
+      </div>
       <div className="shrink-0 text-right">
         <p className={cn("text-sm font-medium", overdue && "text-destructive")}>
           {relativeToToday(row.dueAt)}

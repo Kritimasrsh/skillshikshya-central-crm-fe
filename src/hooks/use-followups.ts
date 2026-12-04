@@ -21,7 +21,11 @@ export interface FollowUpRow {
   leadId: string;
   leadApiId?: number;
   followupId?: number;
+  /** The name to show: the name, else the username, phone or reference. */
   leadName: string;
+  /** The name as saved (may be blank) and the username. */
+  name: string;
+  username?: string;
   phone: string;
   purpose?: string;
   dueAt: string;
@@ -99,6 +103,8 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course, 
     leadApiId: f.lead,
     followupId: f.id,
     leadName: f.lead_name,
+    name: f.lead_full_name ?? f.lead_name,
+    username: f.lead_username || undefined,
     phone: f.lead_phone ?? "",
     purpose: f.purpose ?? undefined,
     dueAt: f.scheduled_at,
