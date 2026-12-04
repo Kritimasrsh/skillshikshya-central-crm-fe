@@ -164,6 +164,11 @@ export const leadsService = {
     const { data } = await api.post<ApiLead>(`/leads/${id}/bring-back/`, {});
     return data;
   },
+  /** Make the signed-in user the lead's counselor (needed to log its calls). */
+  async assignMe(id: number) {
+    const { data } = await api.post<ApiLead>(`/leads/${id}/assign-me/`, {});
+    return data;
+  },
   async purge(id: number) {
     await api.post(`/leads/${id}/purge/`, {});
   },

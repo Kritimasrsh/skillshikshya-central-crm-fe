@@ -49,6 +49,8 @@ import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge } from "./lead-badges";
 import { LeadNotes } from "./lead-notes";
+import { AssignYourselfDialog } from "./assign-yourself";
+import { useCounselorCheck } from "./use-counselor-check";
 import { useCallNotReceived } from "./use-call-not-received";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -116,6 +118,9 @@ export function LeadSidePanel({
   const { lead, isLoading, notFound } = useLead(leadId ?? undefined);
   const [completing, setCompleting] = useState(false);
   const notReceived = useCallNotReceived(lead ?? null, open);
+  // Only the counselor logs a call: anyone else assigns themselves first.
+  const counselor = useCounselorCheck(lead);
+  const [askAssign, setAskAssign] = useState(false);
   const bringBack = useBringBack();
 
   const nextFollowUp = lead?.followUps
@@ -241,7 +246,10 @@ export function LeadSidePanel({
                       <CalendarPlus /> Follow-up
                     </Button>
                     <div className="col-span-2 flex flex-wrap gap-1.5">
-                      <Chip onClick={() => void notReceived.record()} disabled={notReceived.pending}>
+                      <Chip
+                        onClick={() => (counselor.needed ? setAskAssign(true) : void notReceived.record())}
+                        disabled={notReceived.pending}
+                      >
                         <PhoneMissed /> Call not received
                       </Chip>
                       {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
@@ -374,6 +382,16 @@ export function LeadSidePanel({
               }
             : null
         }
+      />
+      <AssignYourselfDialog
+        lead={lead}
+        open={askAssign}
+        onCancel={() => setAskAssign(false)}
+        onAssigned={() => {
+          setAskAssign(false);
+          counselor.assigned();
+          void notReceived.record();
+        }}
       />
     </Sheet>
   );
