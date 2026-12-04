@@ -99,8 +99,9 @@ export function useLeadSummary(enabled = true) {
 }
 
 /** The list filter for a lead tab (students are in none of them); no tab: every lead. */
-function tabParams(tab?: LeadTab): Pick<LeadListParams, "responded" | "dead"> {
+export function tabParams(tab?: LeadTab): Pick<LeadListParams, "responded" | "dead" | "parked"> {
   if (tab === "dead") return { dead: true };
+  if (tab === "not_interested" || tab === "next_batch") return { parked: tab };
   if (tab === "responded") return { responded: true };
   if (tab === "new") return { responded: false };
   return {};

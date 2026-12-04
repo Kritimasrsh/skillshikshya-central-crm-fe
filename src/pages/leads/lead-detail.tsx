@@ -65,6 +65,7 @@ import {
 } from "@/lib/leads-format";
 import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
 import { telHref, whatsappHref } from "@/lib/phone";
+import { PARKED_LABEL } from "@/lib/lead-parked";
 import { cn } from "@/lib/utils";
 import type { Activity, LeadCustomData } from "@/types/leads";
 import { LeadTimeline } from "./components/lead-timeline";
@@ -352,6 +353,14 @@ export default function LeadDetailPage() {
                     <Skull /> Dead lead · {lead.deadReason}
                   </Badge>
                 )}
+                {lead.parkedAs && !lead.deadAt && (
+                  <Badge
+                    variant="warning"
+                    title={[lead.parkedByName, lead.parkedAt && formatDateTime(lead.parkedAt)].filter(Boolean).join(" · ")}
+                  >
+                    {PARKED_LABEL[lead.parkedAs]}
+                  </Badge>
+                )}
                 <ScoreBar score={lead.score} />
               </div>
             </div>
@@ -402,7 +411,7 @@ export default function LeadDetailPage() {
                     <GraduationCap /> Convert to student
                   </Button>
                 )}
-            {lead.deadAt && can("leads.edit") && lead.apiId != null && (
+            {(lead.deadAt || lead.parkedAs) && can("leads.edit") && lead.apiId != null && (
               <Button variant="outline" loading={bringBack.isPending} onClick={() => bringBack.mutate(lead.apiId as number)}>
                 <Undo2 /> Bring back
               </Button>

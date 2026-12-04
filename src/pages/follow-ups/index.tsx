@@ -77,11 +77,18 @@ function FollowUpItem({
           {row.payment && <Badge variant="warning">Payment</Badge>}
         </p>
         <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
-          <span className="truncate">
-            {[row.purpose ?? "Follow-up", row.courseName, row.phone ? formatPhone(row.phone) : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+          <span className="truncate">{[row.purpose ?? "Follow-up", row.courseName].filter(Boolean).join(" · ")}</span>
+          {row.phone && (
+            <>
+              <span>·</span>
+              <CopyText
+                text={row.phone}
+                display={formatPhone(row.phone)}
+                label="Phone"
+                className="relative shrink-0"
+              />
+            </>
+          )}
           {row.username && (
             <>
               <span>·</span>

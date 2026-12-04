@@ -1,4 +1,4 @@
-import type { ApiLeadOrigin } from "@/types/leads-api";
+import type { ApiLeadOrigin, ApiLeadParked } from "@/types/leads-api";
 
 /**
  * Lead-management domain types: the UI shape of a lead (camelCase, resolved
@@ -254,6 +254,10 @@ export interface Lead {
   deadAt?: string;
   deadReason?: string;
   deadByName?: string;
+  /** Not interested or Interested in next batch: which, when and by whom. */
+  parkedAs?: ApiLeadParked;
+  parkedAt?: string;
+  parkedByName?: string;
 
   /** Numeric backend id when this lead came from the API (else undefined). */
   apiId?: number;
@@ -308,6 +312,9 @@ export interface LeadListItem {
   respondedAt?: string;
   deadAt?: string;
   deadReason?: string;
+  parkedAs?: ApiLeadParked;
+  parkedAt?: string;
+  parkedByName?: string;
   lastCallAt?: string;
   lastCallOutcome?: string;
   callsCount?: number;
@@ -335,4 +342,4 @@ export interface LeadListItem {
 }
 
 /** The lead list tabs: nobody answered yet, answered, and marked dead. */
-export type LeadTab = "new" | "responded" | "dead";
+export type LeadTab = "new" | "responded" | ApiLeadParked | "dead";

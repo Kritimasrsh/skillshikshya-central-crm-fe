@@ -43,6 +43,7 @@ import {
   splitFollowUp,
 } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
+import { PARKED_LABEL } from "@/lib/lead-parked";
 import { cn } from "@/lib/utils";
 import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
 import { RecentActivity } from "./lead-activity";
@@ -171,13 +172,20 @@ export function LeadSidePanel({
                 <SheetTitle className={cn("truncate", !lead.name && "sr-only")}>{lead.name || lead.fullName}</SheetTitle>
                 <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
                   <SourceIcon name={lead.sourceName} campaign={lead.campaign} />
-                  {lead.primaryPhone && <span className="shrink-0">{formatPhone(lead.primaryPhone)}</span>}
+                  {lead.primaryPhone && (
+                <CopyText
+                  text={lead.primaryPhone}
+                  display={formatPhone(lead.primaryPhone)}
+                  label="Phone"
+                  className="shrink-0"
+                />
+              )}
                   {lead.primaryPhone && lead.username && <span>·</span>}
                   {lead.username && <CopyText text={lead.username} label="Username" />}
                   {!lead.primaryPhone && !lead.username && <span>—</span>}
                 </div>
               </div>
-              {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt) && (
+              {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt || lead.parkedAs) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <OriginBadge origin={lead.origin} sourceName={lead.sourceName} />
                 {lead.statusName && <StatusBadge name={lead.statusName} color={lead.statusColor} />}
@@ -197,6 +205,7 @@ export function LeadSidePanel({
                     <Skull /> Dead lead
                   </Badge>
                 )}
+                {lead.parkedAs && !lead.deadAt && <Badge variant="warning">{PARKED_LABEL[lead.parkedAs]}</Badge>}
               </div>
               )}
             </SheetHeader>
@@ -208,6 +217,26 @@ export function LeadSidePanel({
                     <p className="font-medium">{lead.deadReason}</p>
                     <p className="text-muted-foreground text-xs">
                       {[lead.deadByName, formatDateTime(lead.deadAt)].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  {can("leads.edit") && lead.apiId != null && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      loading={bringBack.isPending}
+                      onClick={() => bringBack.mutate(lead.apiId as number)}
+                    >
+                      <Undo2 /> Bring back
+                    </Button>
+                  )}
+                </div>
+              )}
+              {lead.parkedAs && !lead.deadAt && (
+                <div className="flex items-start justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+                  <div className="min-w-0 text-sm">
+                    <p className="font-medium">{PARKED_LABEL[lead.parkedAs]}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {[lead.parkedByName, lead.parkedAt && formatDateTime(lead.parkedAt)].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   {can("leads.edit") && lead.apiId != null && (

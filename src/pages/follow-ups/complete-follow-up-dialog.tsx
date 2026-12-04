@@ -1,6 +1,5 @@
-import { CalendarPlus, CheckCircle2, GraduationCap, Skull, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, CheckCircle2, ThumbsDown, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { Chip } from "@/components/chips";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,16 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useRole } from "@/context/role";
 import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
-import { DEAD_REASONS } from "@/lib/dead-reasons";
 import { followUpIso, formatDateToNepalIso, morningOf } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import { SuggestionChips } from "@/pages/leads/components/call-form-fields";
-import { EnrollDialog } from "@/pages/leads/components/enroll-dialog";
-import type { ApiFollowup, ApiFollowupNext } from "@/types/leads-api";
+import type { ApiFollowup } from "@/types/leads-api";
 import { type When, WhenPicker } from "./when-picker";
 
 const HOUR = 60 * 60_000;
@@ -40,8 +38,11 @@ export interface CompleteTarget {
   courseId?: number | null;
 }
 
+/** What comes next. Not interested and Interested in next batch move the lead to that tab. */
+type Next = "follow_up" | "not_interested" | "next_batch" | "done";
+
 interface Choice {
-  key: ApiFollowupNext;
+  key: Next;
   label: string;
   icon: LucideIcon;
   tone: string;
@@ -49,22 +50,21 @@ interface Choice {
 
 const CHOICES: Choice[] = [
   { key: "follow_up", label: "Next follow-up", icon: CalendarPlus, tone: "text-brand" },
-  { key: "student", label: "Convert to student", icon: GraduationCap, tone: "text-emerald-600 dark:text-emerald-400" },
-  { key: "dead", label: "Move to Dead leads", icon: Skull, tone: "text-destructive" },
+  { key: "not_interested", label: "Not interested", icon: ThumbsDown, tone: "text-destructive" },
+  { key: "next_batch", label: "Interested in next batch", icon: CalendarClock, tone: "text-amber-600 dark:text-amber-400" },
   { key: "done", label: "Nothing more", icon: CheckCircle2, tone: "text-muted-foreground" },
 ];
 
-const SAVE_LABEL: Record<ApiFollowupNext, string> = {
+const SAVE_LABEL: Record<Next, string> = {
   follow_up: "Complete and set next",
-  student: "Complete and convert",
-  dead: "Complete and move",
+  not_interested: "Complete and move",
+  next_batch: "Complete and move",
   done: "Complete",
 };
 
 /**
  * Complete a follow-up: what happened, the lead's status, and what comes
- * next — another follow-up, Convert to student, Dead leads, or nothing.
- * Convert to student opens right after.
+ * next — another follow-up, Not interested, Interested in next batch, or nothing.
  */
 export function CompleteFollowUpDialog({
   open,
@@ -78,35 +78,22 @@ export function CompleteFollowUpDialog({
   /** After saving, with the new follow-up when one was set. */
   onDone?: (next: ApiFollowup | null) => void;
 }) {
-  const [converting, setConverting] = useState<CompleteTarget | null>(null);
   return (
-    <>
-      <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-          {target && (
-            <CompleteForm
-              key={target.followupId}
-              target={target}
-              onCancel={onClose}
-              onSaved={(next, followup) => {
-                onClose();
-                onDone?.(followup);
-                if (next === "student") setConverting(target);
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <EnrollDialog
-        open={converting != null}
-        onClose={() => setConverting(null)}
-        leadId={converting?.leadApiId}
-        leadName={converting?.leadName}
-        primaryCourseId={converting?.courseId ?? null}
-        usePending
-      />
-    </>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        {target && (
+          <CompleteForm
+            key={target.followupId}
+            target={target}
+            onCancel={onClose}
+            onSaved={(followup) => {
+              onClose();
+              onDone?.(followup);
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -118,27 +105,27 @@ function CompleteForm({
 }: {
   target: CompleteTarget;
   onCancel: () => void;
-  onSaved: (next: ApiFollowupNext, followup: ApiFollowup | null) => void;
+  onSaved: (followup: ApiFollowup | null) => void;
 }) {
   const { can } = useRole();
   const complete = useCompleteFollowup();
   const statusesQ = useLeadStatuses(true);
   const [notes, setNotes] = useState("");
-  const [status, setStatus] = useState<number | null>(null);
-  const [next, setNext] = useState<ApiFollowupNext>(() => (can("followups.add") ? "follow_up" : "done"));
+  // Starts on the lead's status; only a different one is sent.
+  const [statusId, setStatusId] = useState(target.statusId != null ? String(target.statusId) : "");
+  const [next, setNext] = useState<Next>(() => (can("followups.add") ? "follow_up" : "done"));
   const [when, setWhen] = useState<When | null>(null);
   const [purpose, setPurpose] = useState(target.purpose ?? "");
-  const [reason, setReason] = useState("");
 
   const choices = CHOICES.filter((c) => {
     if (c.key === "follow_up") return can("followups.add");
-    if (c.key === "student") return !target.isConverted && (can("enrollment.create") || can("enrollment.manage"));
-    if (c.key === "dead") return !target.isConverted && can("leads.edit");
+    if (c.key === "not_interested" || c.key === "next_batch") return !target.isConverted && can("leads.edit");
     return true;
   });
 
-  const statuses = (statusesQ.data?.results ?? []).filter((s) => s.is_active);
-  const ready = next === "follow_up" ? !!when?.date : next === "dead" ? !!reason.trim() : true;
+  const statuses = (statusesQ.data?.results ?? []).filter((s) => s.is_active || String(s.id) === statusId);
+  const status = statusId && Number(statusId) !== target.statusId ? Number(statusId) : null;
+  const ready = next === "follow_up" ? !!when?.date : true;
 
   function save() {
     if (!ready) return;
@@ -157,10 +144,9 @@ function CompleteForm({
               reminder_at: when.time ? formatDateToNepalIso(new Date(new Date(at).getTime() - HOUR)) : morningOf(when.date),
               purpose: purpose.trim() || null,
             }),
-          ...(next === "dead" && { dead_reason: reason.trim() }),
         },
       },
-      { onSuccess: (data) => onSaved(next, data.next_followup) },
+      { onSuccess: (data) => onSaved(data.next_followup) },
     );
   }
 
@@ -195,23 +181,19 @@ function CompleteForm({
         {statuses.length > 0 && (
           <div className="grid gap-2">
             <Label>Status</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {statuses.map((s) => {
-                const current = s.id === target.statusId;
-                return (
-                  <Chip
-                    key={s.id}
-                    active={status === s.id}
-                    disabled={current}
-                    title={current ? "Current status" : undefined}
-                    onClick={() => setStatus(status === s.id ? null : s.id)}
-                  >
+            <Select value={statusId} onValueChange={setStatusId}>
+              <SelectTrigger aria-label="Status" className="w-full">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                {statuses.map((s) => (
+                  <SelectItem key={s.id} value={String(s.id)}>
                     <span className="size-2 rounded-full" style={{ backgroundColor: s.color || "#64748b" }} />
                     {s.name}
-                  </Chip>
-                );
-              })}
-            </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
 
@@ -261,27 +243,6 @@ function CompleteForm({
           </div>
         )}
 
-        {next === "dead" && (
-          <div className="grid gap-2 rounded-lg border p-3">
-            <Label htmlFor="followup-dead-reason" required>
-              Reason
-            </Label>
-            <div className="flex flex-wrap gap-1.5">
-              {DEAD_REASONS.map((r) => (
-                <Chip key={r} active={reason.trim() === r} onClick={() => setReason(r)}>
-                  {r}
-                </Chip>
-              ))}
-            </div>
-            <Input
-              id="followup-dead-reason"
-              value={reason}
-              maxLength={255}
-              placeholder="Reason"
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </div>
-        )}
       </form>
 
       <DialogFooter>
@@ -291,7 +252,7 @@ function CompleteForm({
         <Button
           type="submit"
           form="complete-follow-up"
-          variant={next === "dead" ? "destructive" : "brand"}
+          variant="brand"
           disabled={!ready}
           loading={complete.isPending}
         >

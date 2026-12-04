@@ -69,6 +69,14 @@ interface Props {
   };
 }
 
+const EMPTY: Record<LeadTab, string> = {
+  new: "No new leads",
+  responded: "No responded leads",
+  not_interested: "No leads marked Not interested",
+  next_batch: "No leads for the next batch",
+  dead: "No dead leads",
+};
+
 function copyPhone(phone: string) {
   void navigator.clipboard.writeText(phone).then(
     () => toast.success("Phone copied"),
@@ -244,8 +252,11 @@ function NextFollowUp({ at, done }: { at?: string; done: boolean }) {
   );
 }
 
-/** A dead lead: name, source, contact, when it came in and why it is dead. */
-function DeadRow({
+/**
+ * A lead in Dead leads, Not interested or Interested in next batch: name,
+ * source, contact, when it came in, and why it is dead or when it was moved.
+ */
+function AsideRow({
   lead,
   selected,
   open,
@@ -318,10 +329,19 @@ function DeadRow({
         <Arrived at={lead.createdAt} />
       </TableCell>
       <TableCell className="whitespace-normal">
-        <p className="line-clamp-2 max-w-[14rem] text-sm" title={lead.deadReason}>
-          {lead.deadReason ?? "—"}
-        </p>
-        {lead.deadAt && <p className="text-muted-foreground text-xs">{ago(lead.deadAt)}</p>}
+        {lead.deadAt ? (
+          <>
+            <p className="line-clamp-2 max-w-[14rem] text-sm" title={lead.deadReason}>
+              {lead.deadReason ?? "—"}
+            </p>
+            <p className="text-muted-foreground text-xs">{ago(lead.deadAt)}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm">{lead.parkedAt ? ago(lead.parkedAt) : "—"}</p>
+            {lead.parkedByName && <p className="text-muted-foreground text-xs">{lead.parkedByName}</p>}
+          </>
+        )}
       </TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>
         {canBringBack && lead.apiId != null && (
@@ -356,6 +376,8 @@ export function LeadTable({
   const navigate = useNavigate();
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
   const columns = tab === "new" ? 6 : 7;
+  // Off New and Responded until brought back.
+  const aside = tab === "dead" || tab === "not_interested" || tab === "next_batch";
   const counselorsQ = useCounselors("", can.assign);
   const counselorOptions = useMemo(
     () => (counselorsQ.data?.results ?? []).map((u) => ({ value: String(u.id), label: u.name })),
@@ -377,13 +399,13 @@ export function LeadTable({
             <TableHead className="w-10">
               <Checkbox checked={allSelected} onCheckedChange={onToggleAll} aria-label="Select all" />
             </TableHead>
-            {tab === "dead" ? (
+            {aside ? (
               <>
                 <TableHead>Name</TableHead>
                 <TableHead>Source</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Arrived</TableHead>
-                <TableHead>Reason</TableHead>
+                <TableHead>{tab === "dead" ? "Reason" : "Moved"}</TableHead>
               </>
             ) : (
               <>
@@ -406,14 +428,14 @@ export function LeadTable({
             <TableRow>
               <TableCell colSpan={columns} className="py-16 text-center">
                 <p className="font-headline text-base font-semibold">
-                  {tab === "new" ? "No new leads" : tab === "dead" ? "No dead leads" : "No responded leads"}
+                  {EMPTY[tab]}
                 </p>
               </TableCell>
             </TableRow>
           )}
-          {tab === "dead" &&
+          {aside &&
             leads.map((lead) => (
-              <DeadRow
+              <AsideRow
                 key={lead.id}
                 lead={lead}
                 selected={selected.has(lead.id)}
@@ -423,7 +445,7 @@ export function LeadTable({
                 onOpen={onOpen}
               />
             ))}
-          {tab !== "dead" && leads.map((lead) => {
+          {!aside && leads.map((lead) => {
             const followUpDone = lead.status === "enrolled" || !!lead.isConverted;
             const overdue = !!lead.nextFollowUpAt && isOverdue(lead.nextFollowUpAt) && !followUpDone;
             const isSelected = selected.has(lead.id);
