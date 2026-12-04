@@ -24,7 +24,7 @@ export function Chip({
       disabled={disabled}
       title={title}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5",
+        "inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5",
         active
           ? "border-brand-container bg-brand-fixed-dim/20 text-brand-container"
           : "text-muted-foreground hover:text-foreground hover:border-foreground/30",

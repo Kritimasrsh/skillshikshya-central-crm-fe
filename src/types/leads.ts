@@ -1,3 +1,5 @@
+import type { ApiLeadOrigin } from "@/types/leads-api";
+
 /**
  * Lead-management domain types: the UI shape of a lead (camelCase, resolved
  * lookup labels). `data/lead-adapters.ts` maps the API rows into it.
@@ -218,6 +220,10 @@ export interface Lead {
   heardFrom?: string;
   /** Came to the office (a walk-in, or filled the website form there). */
   visitedOffice?: boolean;
+  /** Where the lead came from (the server's grouping). */
+  origin?: ApiLeadOrigin;
+  /** Who added the lead in the CRM (none for the website, chat or an import). */
+  createdByName?: string;
   /** Location FK ids + labels (live API path). */
   provinceId?: number | null;
   provinceName?: string;
@@ -313,6 +319,8 @@ export interface LeadListItem {
   statusId?: number | null;
   /** Typed in by someone in the CRM (not the website, chat or an import). */
   manual?: boolean;
+  /** Where the lead came from (the server's grouping). */
+  origin?: ApiLeadOrigin;
 
   /** Numeric backend id when from the API. */
   apiId?: number;

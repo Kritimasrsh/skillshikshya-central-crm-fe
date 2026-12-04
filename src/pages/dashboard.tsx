@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { DailyBarChart, MeterList, type DailyDatum, type MeterRow } from "@/components/charts";
 import { NewLeadsBanner } from "@/components/new-leads-banner";
+import { OriginBadge } from "@/components/origin-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRole } from "@/context/role";
@@ -18,6 +19,7 @@ import {
 } from "@/hooks/use-reports";
 import { formatDueTime, initialsOf, relativeToToday } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
+import { OriginCards } from "@/pages/dashboard-origins";
 import { StatusBadge } from "@/pages/leads/components/lead-badges";
 import { globalListsService } from "@/services/global-lists.service";
 import { leadsService } from "@/services/leads.service";
@@ -315,6 +317,9 @@ export default function DashboardPage() {
         )}
       </div>
 
+      {/* Walk-in, online counseling and social leads, set apart */}
+      {seesLeads && <OriginCards byOrigin={s?.by_origin} loading={summary.isLoading} />}
+
       {/* Lead flow + conversion */}
       {seesReports && (
         <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
@@ -370,7 +375,10 @@ export default function DashboardPage() {
                       {formatDueTime(f.scheduled_at)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{f.lead_name}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-sm font-medium">{f.lead_name}</span>
+                        <OriginBadge origin={f.lead_origin} sourceName={f.lead_source_name} />
+                      </span>
                       <span className="text-muted-foreground block truncate text-xs">
                         {f.enrollment_course_name ? `Payment · ${f.enrollment_course_name}` : f.purpose || "Follow-up"}
                       </span>
@@ -413,6 +421,7 @@ export default function DashboardPage() {
                           .join(" · ")}
                       </span>
                     </span>
+                    <OriginBadge origin={l.origin} sourceName={l.source_name} className="hidden sm:inline-flex" />
                     {l.status_name && <StatusBadge name={l.status_name} color={l.status_color} />}
                   </Link>
                 </li>

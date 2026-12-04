@@ -1,6 +1,8 @@
 import { CalendarClock, Check, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { Chip } from "@/components/chips";
+import { OriginBadge } from "@/components/origin-badge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -18,8 +20,10 @@ import { type FollowUpRow, useCompleteFollowup, useFollowUps } from "@/hooks/use
 import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { FilterDate, FilterSelect } from "@/pages/leads/components/lead-filters";
+import { KEY_ORIGINS, ORIGINS } from "@/lib/lead-origin";
 import { formatDue, formatPhone, relativeToToday } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
+import type { ApiLeadOrigin } from "@/types/leads-api";
 import { type FollowUpTarget, FollowUpPanel } from "./follow-up-panel";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
 
@@ -45,17 +49,22 @@ function FollowUpItem({
   const overdue = row.bucket === "overdue";
   const complete = useCompleteFollowup();
   const canAct = canComplete && row.leadApiId != null && row.followupId != null;
+  const key = row.origin && KEY_ORIGINS.includes(row.origin);
   return (
     <div
       className={cn(
-        "hover:bg-accent/50 flex items-center gap-3 px-4 py-3 transition-colors",
+        "hover:bg-accent/50 relative flex items-center gap-3 px-4 py-3 transition-colors",
         active && "bg-brand-fixed-dim/10",
       )}
     >
+      {key && row.origin && (
+        <span className={cn("absolute inset-y-0 left-0 w-1", ORIGINS[row.origin].accent)} aria-hidden />
+      )}
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 font-semibold">
-            {row.leadName}
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+            <span className="min-w-0 truncate">{row.leadName}</span>
+            <OriginBadge origin={row.origin} sourceName={row.sourceName} />
             {row.payment && <Badge variant="warning">Payment</Badge>}
           </p>
           <p className="text-muted-foreground truncate text-xs">
@@ -100,6 +109,7 @@ export default function FollowUpsPage() {
   const [kind, setKind] = useState<"all" | "payment" | "other">("all");
   const [date, setDate] = useState("");
   const [course, setCourse] = useState("all");
+  const [origin, setOrigin] = useState<ApiLeadOrigin | "">("");
   const coursesQ = useCourses(1, 100, "");
   const courseOptions = (coursesQ.data?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }));
   const [page, setPage] = useState(1);
@@ -138,6 +148,7 @@ export default function FollowUpsPage() {
     kind: kind === "all" ? undefined : kind,
     date,
     course: course === "all" ? undefined : course,
+    origin: origin || undefined,
   });
 
   // This page's rows, grouped; the section counts are for every page.
@@ -234,6 +245,29 @@ export default function FollowUpsPage() {
         </div>
       </div>
 
+      <div className="-mt-2 flex flex-wrap items-center gap-1.5">
+        <Chip active={!origin} onClick={() => { setOrigin(""); setPage(1); }}>
+          All leads
+        </Chip>
+        {KEY_ORIGINS.map((o) => {
+          const Icon = ORIGINS[o].icon;
+          return (
+            <Chip
+              key={o}
+              active={origin === o}
+              className={cn(origin === o && ORIGINS[o].badge)}
+              onClick={() => {
+                setOrigin(origin === o ? "" : o);
+                setPage(1);
+              }}
+            >
+              <span className={cn("size-2 rounded-full", ORIGINS[o].accent)} aria-hidden />
+              <Icon /> {ORIGINS[o].label}
+            </Chip>
+          );
+        })}
+      </div>
+
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -244,7 +278,7 @@ export default function FollowUpsPage() {
         <div className="text-muted-foreground rounded-xl border border-dashed py-16 text-center">
           <CalendarClock className="mx-auto size-8 opacity-40" />
           <p className="mt-2 text-sm">
-            {view === "all" && !date && course === "all" ? "No follow-ups scheduled." : "No follow-ups found."}
+            {view === "all" && !date && course === "all" && !origin ? "No follow-ups scheduled." : "No follow-ups found."}
           </p>
         </div>
       ) : (

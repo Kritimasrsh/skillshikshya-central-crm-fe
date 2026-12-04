@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Chip } from "@/components/chips";
+import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge } from "./lead-badges";
+import { LeadNotes } from "./lead-notes";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -192,8 +194,9 @@ export function LeadSidePanel({
                   </span>
                 </div>
               </div>
-              {(lead.statusName || lead.priorityName || lead.visitedOffice || lead.isConverted || lead.deadAt) && (
+              {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt) && (
               <div className="flex flex-wrap items-center gap-1.5">
+                <OriginBadge origin={lead.origin} sourceName={lead.sourceName} />
                 {lead.statusName && <StatusBadge name={lead.statusName} color={lead.statusColor} />}
                 {lead.priorityName && <PriorityBadge name={lead.priorityName} color={lead.priorityColor} />}
                 {lead.visitedOffice && (
@@ -322,6 +325,8 @@ export function LeadSidePanel({
                 </section>
               )}
 
+              <LeadNotes lead={lead} />
+
               {lead.apiId != null && (
                 <section>
                   <div className="mb-2 flex items-center justify-between gap-2">
@@ -365,12 +370,6 @@ export function LeadSidePanel({
                 </div>
               </section>
 
-              {lead.generalNotes && (
-                <section>
-                  <Heading>Notes</Heading>
-                  <p className="text-sm whitespace-pre-wrap">{lead.generalNotes}</p>
-                </section>
-              )}
             </SheetBody>
 
             <SheetFooter>

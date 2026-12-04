@@ -5,7 +5,7 @@ import { isDueToday, isOverdue } from "@/lib/leads-format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { globalListsService } from "@/services/global-lists.service";
 import { leadsService } from "@/services/leads.service";
-import type { ApiFollowup, ApiFollowupDue, ApiFollowupSummary } from "@/types/leads-api";
+import type { ApiFollowup, ApiFollowupDue, ApiFollowupSummary, ApiLeadOrigin } from "@/types/leads-api";
 
 export type FollowUpBucket = ApiFollowupDue;
 
@@ -22,6 +22,9 @@ export interface FollowUpRow {
   /** A payment follow-up made by the reminder job, and its course. */
   payment?: boolean;
   courseName?: string;
+  /** Where the lead came from, and its source's name. */
+  origin?: ApiLeadOrigin;
+  sourceName?: string;
   bucket: FollowUpBucket;
 }
 
@@ -42,6 +45,8 @@ export interface FollowUpListParams {
   date?: string;
   /** Course id: leads asking about it, and its payment follow-ups. */
   course?: string;
+  /** Leads from there only. */
+  origin?: ApiLeadOrigin;
 }
 
 /**
@@ -49,7 +54,7 @@ export interface FollowUpListParams {
  * one page at a time, with overdue / today / upcoming counts across every page.
  * Filtered and paged by `GET /api/followups/`.
  */
-export function useFollowUps({ page, pageSize, search, due, kind, date, course }: FollowUpListParams) {
+export function useFollowUps({ page, pageSize, search, due, kind, date, course, origin }: FollowUpListParams) {
   const q = useDebouncedValue(search.trim(), 300);
   const filters = {
     open: true,
@@ -57,6 +62,7 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course }
     payment: kind ? kind === "payment" : undefined,
     date: date || undefined,
     course: course || undefined,
+    origin: origin || undefined,
   };
 
   const query = useQuery({
@@ -89,6 +95,8 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course }
     assignedToName: f.assigned_to_name,
     payment: f.enrollment != null,
     courseName: f.enrollment_course_name ?? f.lead_course_name ?? undefined,
+    origin: f.lead_origin,
+    sourceName: f.lead_source_name ?? undefined,
     bucket: f.due ?? bucketOf(f.scheduled_at),
   }));
   const count = query.data?.count ?? 0;

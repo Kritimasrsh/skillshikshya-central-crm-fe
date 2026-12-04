@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
 import { useAssignLead, useBringBack } from "@/hooks/use-leads";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
@@ -451,7 +452,12 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
 
                 <TableCell className="whitespace-normal">
                   <div className="max-w-[15rem] min-w-[9rem]">
-                    <p className="text-base leading-6 font-semibold">{lead.fullName}</p>
+                    <p className="text-base leading-6 font-semibold">
+                      {lead.fullName}
+                      {(lead.origin === "walk_in" || lead.origin === "counseling") && (
+                        <OriginBadge origin={lead.origin} className="ml-1.5 align-[2px]" />
+                      )}
+                    </p>
                     <div className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
                       {lead.manual ? (
                         <span

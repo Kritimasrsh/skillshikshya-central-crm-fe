@@ -9,6 +9,7 @@ import {
   Store,
   Tag,
   Users,
+  Video,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -100,6 +101,7 @@ const RULES: [RegExp, Glyph][] = [
   [/you ?tube|\byt\b/i, YouTube],
   [/linked ?in/i, LinkedIn],
   [/google|gmb|\bseo\b/i, Google],
+  [/counsel/i, plain(Video)],
   [/orbit|chat|inbox/i, plain(MessagesSquare)],
   [/web|site|online|form|landing/i, plain(Globe)],
   [/walk|office|visit|branch/i, plain(Store)],

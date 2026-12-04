@@ -231,8 +231,9 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
                   key={p.value}
                   active={form.primary_course === p.value}
                   onClick={() => onPickCourse(form.primary_course === p.value ? "" : p.value, p.label)}
+                  title={p.label}
                 >
-                  {p.label}
+                  <span className="truncate">{p.label}</span>
                 </Chip>
               ))}
             </div>
@@ -259,7 +260,7 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
                   active={form.source === p.value}
                   onClick={() => onPickSource(form.source === p.value ? "" : p.value, p.label)}
                 >
-                  <SourceIcon name={p.label} /> {p.label}
+                  <SourceIcon name={p.label} /> <span className="truncate">{p.label}</span>
                 </Chip>
               ))}
             </div>
