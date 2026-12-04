@@ -55,6 +55,7 @@ import { SourceDeleteDialog } from "./source-delete-dialog";
 import { OrganisationSettingsPanel } from "./organisation-settings";
 import { StorageSettingsPanel } from "./storage-settings";
 import { TidyCalSettingsPanel } from "./tidycal-settings";
+import { WorkspacesSettingsPanel } from "./workspaces-settings";
 
 type Section =
   | "sources"
@@ -69,6 +70,7 @@ type Section =
   | "email"
   | "tidycal"
   | "orbitchat"
+  | "workspaces"
   | "organisation";
 
 const SECTIONS: { key: Section; label: string }[] = [
@@ -84,6 +86,7 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "email", label: "Email" },
   { key: "tidycal", label: "TidyCal" },
   { key: "orbitchat", label: "Orbit chat" },
+  { key: "workspaces", label: "Workspaces" },
   { key: "organisation", label: "Organisation" },
 ];
 
@@ -448,18 +451,19 @@ export default function SettingsPage() {
     }
   }
 
-  // Cloud storage, Email, TidyCal, Orbit chat and Organisation have their own panels, not the list + editor.
+  // Cloud storage, Email, TidyCal, Orbit chat, Workspaces and Organisation have their own panels, not the list + editor.
   const isSystem =
     section === "storage" ||
     section === "email" ||
     section === "tidycal" ||
     section === "orbitchat" ||
+    section === "workspaces" ||
     section === "organisation";
   const { user } = useAuth();
   const canManageIntegrations = !!user?.is_staff;
-  // Cloud storage and Organisation are shared; every other section is the open workspace's own.
+  // Cloud storage, Workspaces and Organisation are shared; every other section is the open workspace's own.
   const { workspace, workspaces } = useWorkspace();
-  const shared = section === "storage" || section === "organisation";
+  const shared = section === "storage" || section === "workspaces" || section === "organisation";
 
   return (
     <div className="space-y-6">
@@ -505,6 +509,8 @@ export default function SettingsPage() {
               <StorageSettingsPanel />
             ) : section === "organisation" ? (
               <OrganisationSettingsPanel />
+            ) : section === "workspaces" ? (
+              <WorkspacesSettingsPanel />
             ) : section === "tidycal" ? (
               <TidyCalSettingsPanel />
             ) : section === "orbitchat" ? (
