@@ -39,6 +39,8 @@ type QuickFields = Pick<
 
 /** Show every source as a chip when there are this many or fewer. */
 const SOURCE_CHIPS_UP_TO = 10;
+/** Course chips: the most picked courses. */
+const COURSE_CHIPS = 3;
 
 const EMPTY: QuickFields = {
   full_name: "",
@@ -98,8 +100,8 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
     set("source", v);
     setLabels((l) => ({ ...l, source: label ?? sourceOptions.find((o) => o.value === v)?.label ?? l.source }));
   };
-  // Chips: the courses and sources picked lately here; every source when there are only a few.
-  const recentCourses = useRecentPicks("lead.course");
+  // Chips: the courses and sources picked most here; every source when there are only a few.
+  const recentCourses = useRecentPicks("lead.course", COURSE_CHIPS);
   const recentSources = useRecentPicks("lead.source");
   const fewSources = sourceOptions.length > 0 && sourceOptions.length <= SOURCE_CHIPS_UP_TO;
   const sourceChips = fewSources
