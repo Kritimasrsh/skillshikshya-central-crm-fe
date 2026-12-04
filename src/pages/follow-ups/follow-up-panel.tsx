@@ -354,7 +354,14 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
           <>
             <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
               <SourceIcon name={lead.sourceName} campaign={lead.campaign} />
-              {lead.primaryPhone && <span className="shrink-0">{formatPhone(lead.primaryPhone)}</span>}
+              {lead.primaryPhone && (
+                <CopyText
+                  text={lead.primaryPhone}
+                  display={formatPhone(lead.primaryPhone)}
+                  label="Phone"
+                  className="shrink-0"
+                />
+              )}
               {lead.primaryPhone && lead.username && <span>·</span>}
               {lead.username && <CopyText text={lead.username} label="Username" />}
               {course && (lead.primaryPhone || lead.username) && <span>·</span>}

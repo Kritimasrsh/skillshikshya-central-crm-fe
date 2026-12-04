@@ -122,6 +122,10 @@ export interface ApiLead {
   dead_reason?: string;
   dead_by?: number | null;
   dead_by_name?: string | null;
+  /** Not interested or Interested in next batch ("" otherwise), until brought back. */
+  parked_as?: ApiLeadParked | "";
+  parked_at?: string | null;
+  parked_by_name?: string | null;
   /** Lead list only: the newest call and how many there are. */
   last_call_at?: string | null;
   last_call_outcome?: string | null;
@@ -288,8 +292,11 @@ export interface ApiFollowup {
   created_at?: string;
 }
 
+/** The lead tabs beside Dead leads. */
+export type ApiLeadParked = "not_interested" | "next_batch";
+
 /** What comes after a follow-up is completed. */
-export type ApiFollowupNext = "follow_up" | "student" | "dead" | "done";
+export type ApiFollowupNext = "follow_up" | "student" | "dead" | ApiLeadParked | "done";
 
 /** POST /api/leads/{lead}/followups/{id}/complete/ */
 export interface ApiCompleteFollowupBody {
@@ -309,7 +316,13 @@ export interface ApiCompleteFollowupBody {
 export interface ApiCompleteFollowupResult {
   followup: ApiFollowup;
   next_followup: ApiFollowup | null;
-  lead: { id: number; status: number | null; dead_at: string | null; is_converted: boolean };
+  lead: {
+    id: number;
+    status: number | null;
+    dead_at: string | null;
+    parked_as: ApiLeadParked | "";
+    is_converted: boolean;
+  };
 }
 
 export interface ApiLeadDocument {

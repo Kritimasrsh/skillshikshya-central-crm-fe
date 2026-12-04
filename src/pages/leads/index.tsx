@@ -51,6 +51,7 @@ import {
   useLeadCount,
   useLeadSummary,
   useLeadsList,
+  tabParams,
 } from "@/hooks/use-leads";
 import { useUsers } from "@/hooks/use-users";
 import { apiErrorMessage } from "@/lib/api";
@@ -75,8 +76,11 @@ import { QuickAddLeadDialog } from "./components/quick-add-lead-dialog";
 const TABS: { key: LeadTab; label: string }[] = [
   { key: "new", label: "New" },
   { key: "responded", label: "Responded" },
+  { key: "not_interested", label: "Not interested" },
+  { key: "next_batch", label: "Interested in next batch" },
   { key: "dead", label: "Dead leads" },
 ];
+const isTab = (v: string | null): v is LeadTab => TABS.some((t) => t.key === v);
 
 export default function LeadsPage() {
   const navigate = useNavigate();
@@ -85,7 +89,7 @@ export default function LeadsPage() {
   // New: leads nobody has called, set a follow-up for or added an enquiry to yet.
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const tab: LeadTab = tabParam === "responded" || tabParam === "dead" ? tabParam : "new";
+  const tab: LeadTab = isTab(tabParam) ? tabParam : "new";
   // ?origin=walk_in (from the dashboard cards) opens the list on those leads.
   const [filters, setFilters] = useState<LeadFilterState>(() => {
     const origin = searchParams.get("origin");
@@ -125,17 +129,28 @@ export default function LeadsPage() {
 
   // Responded: newest first by the Last activity column (Call or Other).
   const [view, pickView] = useActivityView();
-  const ordering = tab === "responded" ? ACTIVITY_ORDERING[view] : "-created_at";
+  // Not interested / next batch: the newest moved first.
+  const ordering =
+    tab === "responded"
+      ? ACTIVITY_ORDERING[view]
+      : tab === "not_interested" || tab === "next_batch"
+        ? "-parked_at"
+        : "-created_at";
   // What each person sees is decided by the backend.
   const { items, count, isLoading } = useLeadsList(filters, page, pageSize, ordering, tab);
   // The other tabs' counts; the open tab's comes with its list.
   const newCount = useLeadCount(filters, "new", tab !== "new");
   const respondedCount = useLeadCount(filters, "responded", tab !== "responded");
+  const notInterestedCount = useLeadCount(filters, "not_interested", tab !== "not_interested");
+  const nextBatchCount = useLeadCount(filters, "next_batch", tab !== "next_batch");
   const deadCount = useLeadCount(filters, "dead", tab !== "dead");
+  const openCount = isLoading ? undefined : count;
   const tabCounts: Record<LeadTab, number | undefined> = {
-    new: tab === "new" ? (isLoading ? undefined : count) : newCount,
-    responded: tab === "responded" ? (isLoading ? undefined : count) : respondedCount,
-    dead: tab === "dead" ? (isLoading ? undefined : count) : deadCount,
+    new: tab === "new" ? openCount : newCount,
+    responded: tab === "responded" ? openCount : respondedCount,
+    not_interested: tab === "not_interested" ? openCount : notInterestedCount,
+    next_batch: tab === "next_batch" ? openCount : nextBatchCount,
+    dead: tab === "dead" ? openCount : deadCount,
   };
 
   function changeTab(next: LeadTab) {
@@ -221,7 +236,7 @@ export default function LeadsPage() {
       await leadsService.exportLeads(
         {
           ...buildApiParams(filters, 1, pageSize, "-created_at"),
-          ...(tab === "dead" ? { dead: true } : { responded: tab === "responded" }),
+          ...tabParams(tab),
         },
         fileType,
         ids,

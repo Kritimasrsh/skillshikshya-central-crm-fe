@@ -4,6 +4,7 @@ import type { Paginated } from "@/types";
 import type {
   ApiAdjustment,
   ApiAdjustmentKind,
+  ApiLeadParked,
   ApiCourseInterest,
   ApiPhoneMatch,
   ApiEnrollment,
@@ -58,6 +59,8 @@ export interface LeadListParams {
   responded?: boolean;
   /** true: the Dead leads tab. */
   dead?: boolean;
+  /** The Not interested or Interested in next batch tab. */
+  parked?: ApiLeadParked;
   is_converted?: boolean;
   is_archived?: boolean;
   include_archived?: boolean;

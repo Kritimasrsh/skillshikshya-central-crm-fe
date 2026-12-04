@@ -128,6 +128,8 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course, 
 const NEXT_TOAST: Record<ApiFollowupNext, string> = {
   follow_up: "Completed · next follow-up set",
   dead: "Completed · moved to Dead leads",
+  not_interested: "Completed · moved to Not interested",
+  next_batch: "Completed · moved to Interested in next batch",
   student: "Follow-up completed",
   done: "Follow-up completed",
 };
