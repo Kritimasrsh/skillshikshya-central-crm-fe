@@ -63,8 +63,7 @@ export function QuickAddLeadDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* overflow-visible: the course and source lists open below the dialog instead of inside it. */}
-      <DialogContent className="sm:max-w-xl sm:overflow-visible" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-xl" aria-describedby={undefined}>
         {/* Mounted only while open, so each New lead starts empty. */}
         <QuickAddLeadForm onClose={() => onOpenChange(false)} />
       </DialogContent>
