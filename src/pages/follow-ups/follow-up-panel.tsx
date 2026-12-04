@@ -485,7 +485,14 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
       <LogCallDialog
         open={dialog === "log_call"}
         onClose={() => setDialog(null)}
-        lead={{ apiId: target.leadApiId, fullName: lead?.fullName, primaryPhone: lead?.primaryPhone }}
+        lead={{
+          apiId: target.leadApiId,
+          fullName: lead?.fullName,
+          primaryPhone: lead?.primaryPhone,
+          // Unknown until the lead loads; the server still checks.
+          assignedTo: lead ? lead.assignedTo : undefined,
+          assignedToName: lead?.assignedToName,
+        }}
       />
       <ScheduleFollowUpDialog
         open={dialog === "add"}

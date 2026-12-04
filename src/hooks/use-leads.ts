@@ -387,7 +387,27 @@ export function useAddCall(leadId?: number, done = "Call logged") {
       // A next follow-up on the call becomes a follow-up.
       void qc.invalidateQueries({ queryKey: ["followups"] });
     },
-    onError: (e) => toast.error(apiErrorMessage(e, "Could not log call")),
+    onError: (e) => {
+      toast.error(apiErrorMessage(e, "Could not log call"));
+      // Someone else may have become the counselor: the next try asks again.
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+    },
+  });
+}
+
+/** Make the signed-in user the lead's counselor, before logging a call. */
+export function useAssignMe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => leadsService.assignMe(id),
+    onSuccess: () => {
+      toast.success("You're the counselor now");
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["followups"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not assign you")),
   });
 }
 
