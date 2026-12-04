@@ -13,6 +13,21 @@ export interface Workspace {
   is_default: boolean;
 }
 
+/** What a workspace holds; only the kinds it has any of. */
+export type WorkspaceCounts = Partial<
+  Record<"leads" | "courses" | "batches" | "students" | "teams_licences" | "call_minutes", number>
+>;
+
+/** A workspace on Settings › Workspaces (admins only). */
+export interface ManagedWorkspace extends Workspace {
+  position: number;
+  counts: WorkspaceCounts;
+  /** People who can open it. */
+  users_count: number;
+  /** Why it can't be deleted; blank when it can. */
+  blocked_reason: string;
+}
+
 export interface User {
   id: number;
   name: string;
