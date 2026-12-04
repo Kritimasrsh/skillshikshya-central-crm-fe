@@ -44,7 +44,7 @@ import {
   relativeToToday,
   splitFollowUp,
 } from "@/lib/leads-format";
-import { dayFromNow } from "@/lib/quick-times";
+import { dayFromNow, tomorrowLabel } from "@/lib/quick-times";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
@@ -118,14 +118,18 @@ export function LeadSidePanel({
   const { lead, isLoading, notFound } = useLead(leadId ?? undefined);
   const [completing, setCompleting] = useState(false);
   const { user } = useAuth();
-  const notReceived = useAddCall(lead?.apiId, "Recorded, follow-up for tomorrow");
+  const notReceived = useAddCall(
+    lead?.apiId,
+    `Recorded, follow-up for ${tomorrowLabel() === "Sunday" ? "Sunday" : "tomorrow"}`,
+  );
   const bringBack = useBringBack();
   const statusesQ = useLeadStatuses(open);
   const notReceivedStatus = statusesQ.data?.results.find(
     (s) => s.is_active && s.name.trim().toLowerCase() === "call not received",
   );
 
-  // One tap: an outbound call nobody picked up, with a follow-up for tomorrow.
+  // One tap: an outbound call nobody picked up, with a follow-up for tomorrow
+  // (Sunday when tomorrow is a Saturday).
   // Its outcome is the Call not received status, which the lead takes too.
   function callNotReceived() {
     if (!lead) return;

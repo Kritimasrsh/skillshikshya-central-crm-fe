@@ -179,14 +179,14 @@ export function FollowUpWhenFields({
             const day = dayFromNow(c.days);
             return (
               <Chip
-                key={c.label}
+                key={c.days}
                 active={date === day}
                 onClick={() => {
                   onDate(date === day && !required ? "" : day);
                   if (date === day && !required) onTime("");
                 }}
               >
-                {c.label}
+                {c.label()}
               </Chip>
             );
           })}
