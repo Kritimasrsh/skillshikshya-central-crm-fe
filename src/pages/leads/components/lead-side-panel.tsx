@@ -30,12 +30,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
-import { useLeadStatuses } from "@/hooks/use-lead-config";
-import { useAddCall, useBringBack, useLead, useLeadEnrollments } from "@/hooks/use-leads";
+import { useBringBack, useLead, useLeadEnrollments } from "@/hooks/use-leads";
 import {
-  followUpIso,
   formatDate,
   formatDateTime,
   formatDue,
@@ -45,7 +42,6 @@ import {
   relativeToToday,
   splitFollowUp,
 } from "@/lib/leads-format";
-import { dayFromNow, tomorrowLabel } from "@/lib/quick-times";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
@@ -53,6 +49,7 @@ import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge } from "./lead-badges";
 import { LeadNotes } from "./lead-notes";
+import { useCallNotReceived } from "./use-call-not-received";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -118,34 +115,8 @@ export function LeadSidePanel({
   const { can } = useRole();
   const { lead, isLoading, notFound } = useLead(leadId ?? undefined);
   const [completing, setCompleting] = useState(false);
-  const { user } = useAuth();
-  const notReceived = useAddCall(
-    lead?.apiId,
-    `Recorded, follow-up for ${tomorrowLabel() === "Sunday" ? "Sunday" : "tomorrow"}`,
-  );
+  const notReceived = useCallNotReceived(lead ?? null, open);
   const bringBack = useBringBack();
-  const statusesQ = useLeadStatuses(open);
-  const notReceivedStatus = statusesQ.data?.results.find(
-    (s) => s.is_active && s.name.trim().toLowerCase() === "call not received",
-  );
-
-  // One tap: an outbound call nobody picked up, with a follow-up for tomorrow
-  // (Sunday when tomorrow is a Saturday).
-  // Its outcome is the Call not received status, which the lead takes too.
-  function callNotReceived() {
-    if (!lead) return;
-    notReceived.mutate({
-      call_timestamp: new Date().toISOString(),
-      caller: user?.id ?? null,
-      direction: "outbound",
-      outcome: "Call not received",
-      status: notReceivedStatus?.id ?? null,
-      duration_seconds: 0,
-      notes: "Call not received",
-      next_followup_at: followUpIso(dayFromNow(1), ""),
-      phone_number: lead.primaryPhone ?? null,
-    });
-  }
 
   const nextFollowUp = lead?.followUps
     .filter((f) => f.status === "pending" || f.status === "overdue")
@@ -270,7 +241,7 @@ export function LeadSidePanel({
                       <CalendarPlus /> Follow-up
                     </Button>
                     <div className="col-span-2 flex flex-wrap gap-1.5">
-                      <Chip onClick={callNotReceived} disabled={notReceived.isPending}>
+                      <Chip onClick={() => void notReceived.record()} disabled={notReceived.pending}>
                         <PhoneMissed /> Call not received
                       </Chip>
                       {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
