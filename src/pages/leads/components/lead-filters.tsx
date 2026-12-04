@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ORIGIN_OPTIONS } from "@/lib/lead-origin";
 import { cn } from "@/lib/utils";
 
 export interface LeadFilterState {
@@ -17,6 +18,8 @@ export interface LeadFilterState {
   course: string;
   assignedTo: string;
   priority: string;
+  /** Where the lead came from ("all" = anywhere) — maps to `?origin=`. */
+  origin: string;
   /** Enrollment status ("all" = any) — maps to `?enrollment_status=`. */
   enrollment: string;
   overdueOnly: boolean;
@@ -35,6 +38,7 @@ export const DEFAULT_FILTERS: LeadFilterState = {
   course: "all",
   assignedTo: "all",
   priority: "all",
+  origin: "all",
   enrollment: "all",
   overdueOnly: false,
   createdDate: "",
@@ -208,6 +212,7 @@ export function LeadFilters({ value, onChange, options }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <FilterSelect label="Status" value={value.status} onChange={(v) => set("status", v)} allLabel="All statuses" options={options.statuses} />
         <FilterSelect label="Enrollment" value={value.enrollment} onChange={(v) => set("enrollment", v)} allLabel="All enrollments" options={ENROLLMENT_STATUSES} />
+        <FilterSelect label="Origin" value={value.origin} onChange={(v) => set("origin", v)} allLabel="All origins" options={ORIGIN_OPTIONS} />
         <FilterSelect label="Source" value={value.source} onChange={(v) => set("source", v)} allLabel="All sources" options={options.sources} />
         <FilterSelect label="Course" value={value.course} onChange={(v) => set("course", v)} allLabel="All courses" options={options.courses} />
         <FilterSelect

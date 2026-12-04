@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/auth";
 import { apiErrorMessage } from "@/lib/api";
+import { isOrigin } from "@/lib/lead-origin";
 import { phoneMatchOf } from "@/lib/phone-match";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import {
@@ -74,6 +75,7 @@ export function buildApiParams(
   if (f.dateFrom) p.from_date = f.dateFrom;
   if (f.dateTo) p.to_date = f.dateTo;
   if (f.enrollment !== "all") p.enrollment_status = f.enrollment;
+  if (isOrigin(f.origin)) p.origin = f.origin;
   return p;
 }
 

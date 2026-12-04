@@ -60,6 +60,7 @@ import { CallRecordingPlayer } from "./components/voice-notes";
 import { EditCallDialog } from "./components/edit-call-dialog";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
 import { OutcomeBadge, PriorityBadge, ScoreBar, StatusBadge } from "./components/lead-badges";
+import { LeadNotes } from "./components/lead-notes";
 
 /* --------------------------------------------- dynamic (JSONB) field render */
 
@@ -598,8 +599,8 @@ export default function LeadDetailPage() {
                 </Section>
                 )}
 
-                <Section title="General notes">
-                  <p className="text-sm whitespace-pre-wrap">{lead.generalNotes || "No notes recorded."}</p>
+                <Section title="Notes">
+                  <LeadNotes lead={lead} heading={false} />
                 </Section>
               </div>
               </div>

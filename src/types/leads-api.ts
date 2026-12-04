@@ -95,8 +95,13 @@ export interface ApiPrimaryCourse {
   price: string | null;
 }
 
+/** Where a lead came from (apps/lead/origin.py). */
+export type ApiLeadOrigin = "walk_in" | "counseling" | "social" | "website" | "other";
+
 export interface ApiLead {
   id: number;
+  /** Where the lead came from: Walk-in, Online counseling, Social, Website or Other. */
+  origin?: ApiLeadOrigin;
   /** Future — see lead-additional.md §6. */
   reference_number?: string | null;
   /** Blank when only a username or phone was given. */
@@ -670,6 +675,8 @@ export interface ApiFollowupListRow {
   enrollment_course_name?: string | null;
   /** The lead's primary course. */
   lead_course_name?: string | null;
+  lead_source_name?: string | null;
+  lead_origin?: ApiLeadOrigin;
 }
 
 export type ApiFollowupDue = "overdue" | "today" | "upcoming";

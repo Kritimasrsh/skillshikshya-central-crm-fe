@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Chip } from "@/components/chips";
+import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -458,9 +459,10 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
                 {[lead.primaryPhone ? formatPhone(lead.primaryPhone) : null, course].filter(Boolean).join(" · ") || "—"}
               </span>
             </div>
-            {lead.statusName && (
-              <div>
-                <StatusBadge name={lead.statusName} color={lead.statusColor} />
+            {(lead.statusName || lead.origin) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <OriginBadge origin={lead.origin} sourceName={lead.sourceName} />
+                {lead.statusName && <StatusBadge name={lead.statusName} color={lead.statusColor} />}
               </div>
             )}
           </>

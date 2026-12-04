@@ -196,6 +196,7 @@ export function adaptApiLeadToListItem(api: ApiLead): LeadListItem {
     lastActivityDetail: api.last_activity_detail ?? undefined,
     statusId: api.status,
     manual: api.created_by != null && !api.custom_data?.import_file,
+    origin: api.origin,
   };
 }
 
@@ -215,6 +216,8 @@ export function adaptApiLead(api: ApiLead): Lead {
     landmark: api.landmark ?? undefined,
     heardFrom: api.heard_from ?? undefined,
     visitedOffice: api.visited_office ?? false,
+    origin: api.origin,
+    createdByName: api.created_by_name ?? undefined,
     provinceId: api.province ?? null,
     provinceName: api.province_name,
     cityId: api.city ?? null,

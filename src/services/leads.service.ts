@@ -29,6 +29,7 @@ import type {
   ApiLeadImportOptions,
   ApiLeadImportPreview,
   ApiLeadImportResult,
+  ApiLeadOrigin,
 } from "@/types/leads-api";
 import type { ApiInvoice } from "@/types/invoices";
 
@@ -77,6 +78,7 @@ export interface LeadListParams {
   to_date?: string;
   /** Leads with an enrollment in this status, e.g. "pending". */
   enrollment_status?: string;
+  origin?: ApiLeadOrigin;
   ordering?: string;
 }
 
@@ -92,6 +94,15 @@ export interface LeadSummary {
   followups_overdue: number;
   enrolled_this_month: number;
   enrolled_last_month: number;
+  /** Per origin: arrived today, in 7 days and this month, and still on New. */
+  by_origin?: Record<ApiLeadOrigin, OriginCounts>;
+}
+
+export interface OriginCounts {
+  today: number;
+  week: number;
+  month: number;
+  new: number;
 }
 
 /** Query params accepted by GET /api/leads/{id}/calls/ (see lead_app_calls_api_guide.md). */

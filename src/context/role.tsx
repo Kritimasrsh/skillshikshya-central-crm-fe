@@ -18,6 +18,8 @@ export type Capability =
   | "leads.delete" // move to recycle bin
   | "leads.purge" // delete forever
   | "leads.log_activity"
+  | "notes.view"
+  | "notes.add"
   | "followups.complete"
   | "leads.import"
   | "enrollment.create"
@@ -60,6 +62,8 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "leads.delete": "lead.delete_lead",
   "leads.purge": "staff",
   "leads.log_activity": ["lead.add_leadcall", "lead.add_followup"],
+  "notes.view": "lead.view_leadactivity",
+  "notes.add": "lead.add_leadactivity",
   "followups.complete": "lead.change_followup",
   "leads.import": "lead.add_lead",
   "enrollment.create": "lead.add_enrollment",

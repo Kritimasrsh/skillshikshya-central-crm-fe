@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Plus, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { isOrigin } from "@/lib/lead-origin";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -84,7 +85,11 @@ export default function LeadsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tab: LeadTab = tabParam === "responded" || tabParam === "dead" ? tabParam : "new";
-  const [filters, setFilters] = useState<LeadFilterState>(DEFAULT_FILTERS);
+  // ?origin=walk_in (from the dashboard cards) opens the list on those leads.
+  const [filters, setFilters] = useState<LeadFilterState>(() => {
+    const origin = searchParams.get("origin");
+    return isOrigin(origin) ? { ...DEFAULT_FILTERS, origin } : DEFAULT_FILTERS;
+  });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [selected, setSelected] = useState<Set<string>>(new Set());
