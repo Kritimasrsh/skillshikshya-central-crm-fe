@@ -30,6 +30,8 @@ import type {
   ApiLeadImportPreview,
   ApiLeadImportResult,
   ApiLeadOrigin,
+  ApiCompleteFollowupBody,
+  ApiCompleteFollowupResult,
 } from "@/types/leads-api";
 import type { ApiInvoice } from "@/types/invoices";
 
@@ -430,6 +432,11 @@ export const leadsService = {
   },
   async addFollowup(leadId: number, payload: Partial<ApiFollowup>) {
     const { data } = await api.post<ApiFollowup>(`/leads/${leadId}/followups/`, payload);
+    return data;
+  },
+  /** Complete a follow-up and say what comes next, in one step. */
+  async completeFollowup(leadId: number, id: number, body: ApiCompleteFollowupBody) {
+    const { data } = await api.post<ApiCompleteFollowupResult>(`/leads/${leadId}/followups/${id}/complete/`, body);
     return data;
   },
   async updateFollowup(leadId: number, id: number, payload: Partial<ApiFollowup>) {

@@ -5,7 +5,14 @@ import { isDueToday, isOverdue } from "@/lib/leads-format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { globalListsService } from "@/services/global-lists.service";
 import { leadsService } from "@/services/leads.service";
-import type { ApiFollowup, ApiFollowupDue, ApiFollowupSummary, ApiLeadOrigin } from "@/types/leads-api";
+import type {
+  ApiCompleteFollowupBody,
+  ApiFollowup,
+  ApiFollowupDue,
+  ApiFollowupNext,
+  ApiFollowupSummary,
+  ApiLeadOrigin,
+} from "@/types/leads-api";
 
 export type FollowUpBucket = ApiFollowupDue;
 
@@ -25,6 +32,9 @@ export interface FollowUpRow {
   /** Where the lead came from, and its source's name. */
   origin?: ApiLeadOrigin;
   sourceName?: string;
+  isConverted?: boolean;
+  statusId?: number | null;
+  courseId?: number | null;
   bucket: FollowUpBucket;
 }
 
@@ -97,6 +107,9 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course, 
     courseName: f.enrollment_course_name ?? f.lead_course_name ?? undefined,
     origin: f.lead_origin,
     sourceName: f.lead_source_name ?? undefined,
+    isConverted: f.lead_is_converted ?? false,
+    statusId: f.lead_status ?? null,
+    courseId: f.lead_course ?? null,
     bucket: f.due ?? bucketOf(f.scheduled_at),
   }));
   const count = query.data?.count ?? 0;
@@ -106,21 +119,26 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course, 
 }
 
 /** Mark a follow-up completed (PATCH the nested endpoint). Recomputes lead_score BE-side. */
+const NEXT_TOAST: Record<ApiFollowupNext, string> = {
+  follow_up: "Completed · next follow-up set",
+  dead: "Completed · moved to Dead leads",
+  student: "Follow-up completed",
+  done: "Follow-up completed",
+};
+
+/** Complete a follow-up and what comes next (another follow-up, Dead leads...), in one step. */
 export function useCompleteFollowup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ leadApiId, followupId }: { leadApiId: number; followupId: number }) =>
-      leadsService.updateFollowup(leadApiId, followupId, {
-        status: "completed",
-        completed_at: new Date().toISOString(),
-      }),
-    onSuccess: () => {
-      toast.success("Follow-up completed");
+    mutationFn: ({ leadApiId, followupId, body }: { leadApiId: number; followupId: number; body: ApiCompleteFollowupBody }) =>
+      leadsService.completeFollowup(leadApiId, followupId, body),
+    onSuccess: (_data, { body }) => {
+      toast.success(NEXT_TOAST[body.next]);
       void qc.invalidateQueries({ queryKey: ["followups"] });
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
     },
-    onError: (e) => toast.error(apiErrorMessage(e, "Could not complete follow-up")),
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not complete the follow-up")),
   });
 }
 

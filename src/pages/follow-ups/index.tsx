@@ -16,14 +16,15 @@ import {
 import { ListPager } from "@/components/list-pager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { type FollowUpRow, useCompleteFollowup, useFollowUps } from "@/hooks/use-followups";
+import { type FollowUpRow, useFollowUps } from "@/hooks/use-followups";
 import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { FilterDate, FilterSelect } from "@/pages/leads/components/lead-filters";
 import { KEY_ORIGINS, ORIGINS } from "@/lib/lead-origin";
-import { formatDue, formatPhone, relativeToToday } from "@/lib/leads-format";
+import { formatDue, formatPhone, relativeToToday, splitFollowUp } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { ApiLeadOrigin } from "@/types/leads-api";
+import { type CompleteTarget, CompleteFollowUpDialog } from "./complete-follow-up-dialog";
 import { type FollowUpTarget, FollowUpPanel } from "./follow-up-panel";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
 
@@ -40,14 +41,15 @@ function FollowUpItem({
   canComplete,
   active,
   onOpen,
+  onComplete,
 }: {
   row: FollowUpRow;
   canComplete: boolean;
   active: boolean;
   onOpen: () => void;
+  onComplete: () => void;
 }) {
   const overdue = row.bucket === "overdue";
-  const complete = useCompleteFollowup();
   const canAct = canComplete && row.leadApiId != null && row.followupId != null;
   const key = row.origin && KEY_ORIGINS.includes(row.origin);
   return (
@@ -86,14 +88,7 @@ function FollowUpItem({
         </p>
       )}
       {canAct && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={complete.isPending}
-          onClick={() =>
-            complete.mutate({ leadApiId: row.leadApiId as number, followupId: row.followupId as number })
-          }
-        >
+        <Button size="sm" variant="outline" onClick={onComplete}>
           <Check /> Complete
         </Button>
       )}
@@ -131,6 +126,20 @@ export default function FollowUpsPage() {
     if (row.leadApiId == null || row.followupId == null) return;
     setPanel({ leadId: row.leadId, leadApiId: row.leadApiId, followupId: row.followupId });
     setPanelOpen(true);
+  }
+  const [completing, setCompleting] = useState<CompleteTarget | null>(null);
+  function completeRow(row: FollowUpRow) {
+    if (row.leadApiId == null || row.followupId == null) return;
+    setCompleting({
+      leadApiId: row.leadApiId,
+      followupId: row.followupId,
+      leadName: row.leadName,
+      purpose: row.purpose,
+      time: splitFollowUp(row.dueAt).time,
+      isConverted: row.isConverted,
+      statusId: row.statusId,
+      courseId: row.courseId,
+    });
   }
   function closePanel() {
     setPanelOpen(false);
@@ -303,6 +312,7 @@ export default function FollowUpsPage() {
                       canComplete={canComplete}
                       active={panelOpen && panel?.followupId === row.followupId}
                       onOpen={() => openPanel(row)}
+                      onComplete={() => completeRow(row)}
                     />
                   ))}
                 </div>
@@ -324,6 +334,8 @@ export default function FollowUpsPage() {
       )}
 
       <FollowUpPanel target={panel} open={panelOpen} onClose={closePanel} />
+
+      <CompleteFollowUpDialog open={completing != null} onClose={() => setCompleting(null)} target={completing} />
 
       <ScheduleFollowUpDialog
         open={pickerOpen}
