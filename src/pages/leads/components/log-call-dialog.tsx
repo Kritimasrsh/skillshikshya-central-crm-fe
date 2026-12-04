@@ -1,3 +1,4 @@
+import { PhoneMissed } from "lucide-react";
 import { useState } from "react";
 import { Chip } from "@/components/chips";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLeadOptions } from "@/hooks/use-lead-options";
-import { splitFollowUp } from "@/lib/leads-format";
+import { followUpIso, splitFollowUp } from "@/lib/leads-format";
 import { NEXT_ACTIONS, minutesFromNow } from "@/lib/quick-times";
 import {
   DirectionChips,
@@ -23,6 +24,7 @@ import {
   RecordingField,
   SuggestionChips,
 } from "./call-form-fields";
+import { useCallNotReceived } from "./use-call-not-received";
 import { type CallDraft, EMPTY_CALL, useLogCall } from "./use-log-call";
 
 /** When the call was, in one tap (Add call). */
@@ -79,13 +81,20 @@ function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pi
       : null
     : lead;
   const logCall = useLogCall(target);
+  const notReceived = useCallNotReceived(target);
   const set = <K extends keyof CallDraft>(k: K, v: CallDraft[K]) => setCall((c) => ({ ...c, [k]: v }));
 
   async function submit() {
     if (await logCall.log(call)) onClose();
   }
 
-  const saving = logCall.saving;
+  // Same as the side panel's chip: saved at once, at the picked time on Add call.
+  async function callNotReceived() {
+    const at = pickLead && call.callDate ? followUpIso(call.callDate, call.callTime || "12:00") : undefined;
+    if (await notReceived.record(at)) onClose();
+  }
+
+  const saving = logCall.saving || notReceived.pending;
 
   const actions = (
     <div className="flex shrink-0 items-center gap-2">
@@ -93,7 +102,7 @@ function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pi
         Cancel
       </Button>
       <Button
-        loading={saving}
+        loading={logCall.saving}
         variant="brand"
         onClick={() => void submit()}
         disabled={saving || recording || target?.apiId == null || (pickLead && !call.callDate)}
@@ -165,6 +174,17 @@ function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pi
           <div className="grid gap-2">
             <Label>Direction</Label>
             <DirectionChips value={call.direction} onChange={(v) => set("direction", v)} />
+          </div>
+          <div className="grid gap-2">
+            <Label>Action</Label>
+            <div className="flex flex-wrap gap-1.5">
+              <Chip
+                onClick={() => void callNotReceived()}
+                disabled={saving || recording || target?.apiId == null}
+              >
+                <PhoneMissed /> Call not received
+              </Chip>
+            </div>
           </div>
           <div className="grid gap-2">
             <Label>Outcome</Label>
