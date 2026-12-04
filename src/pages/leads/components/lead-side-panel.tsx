@@ -118,7 +118,10 @@ export function LeadSidePanel({
   const { lead, isLoading, notFound } = useLead(leadId ?? undefined);
   const [completing, setCompleting] = useState(false);
   const { user } = useAuth();
-  const notReceived = useAddCall(lead?.apiId, `Recorded, follow-up for ${tomorrowLabel().toLowerCase()}`);
+  const notReceived = useAddCall(
+    lead?.apiId,
+    `Recorded, follow-up for ${tomorrowLabel() === "Sunday" ? "Sunday" : "tomorrow"}`,
+  );
   const bringBack = useBringBack();
   const statusesQ = useLeadStatuses(open);
   const notReceivedStatus = statusesQ.data?.results.find(
