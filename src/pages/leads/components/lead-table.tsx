@@ -12,7 +12,7 @@ import {
   Undo2,
   Wallet,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CopyText } from "@/components/copy-text";
 import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
 import { useAssignLead, useBringBack } from "@/hooks/use-leads";
@@ -36,6 +37,7 @@ import { formatDate, formatDateTime, formatDue, formatPhone, formatTime, isDueTo
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { LeadListItem, LeadTab } from "@/types/leads";
+import type { ActivityView } from "./activity-view";
 import type { LeadAction } from "./lead-action-dialogs";
 import { StatusBadge } from "./lead-badges";
 
@@ -52,6 +54,9 @@ interface Props {
   onToggleAll: () => void;
   onOpen: (id: string) => void;
   onAction: (action: LeadAction, id: string) => void;
+  /** Responded: what the Last activity column shows, and the list's sort. */
+  view: ActivityView;
+  onView: (view: ActivityView) => void;
   can: {
     edit: boolean;
     delete: boolean;
@@ -82,18 +87,6 @@ function Arrived({ at }: { at: string }) {
 }
 
 const ago = (at: string) => (timeAgo(at) === "just now" ? "just now" : `${timeAgo(at)} ago`);
-
-export type ActivityView = "call" | "other";
-
-const VIEW_KEY = "leads.last-activity";
-
-function readView(): ActivityView {
-  try {
-    return localStorage.getItem(VIEW_KEY) === "other" ? "other" : "call";
-  } catch {
-    return "call";
-  }
-}
 
 /** Column header: Last activity, by call or by other changes. */
 function LastActivityHead({ view, onView }: { view: ActivityView; onView: (v: ActivityView) => void }) {
@@ -279,7 +272,10 @@ function DeadRow({
         <Checkbox checked={selected} onCheckedChange={() => onToggle(lead.id)} aria-label={`Select ${lead.fullName}`} />
       </TableCell>
       <TableCell className="whitespace-normal">
-        <p className="max-w-[15rem] min-w-[9rem] text-base leading-6 font-semibold">{lead.fullName}</p>
+        <div className="max-w-[15rem] min-w-[9rem]">
+          {lead.name && <p className="text-base leading-6 font-semibold">{lead.name}</p>}
+          {lead.username && <CopyText text={lead.username} label="Username" className="text-muted-foreground max-w-full text-sm" />}
+        </div>
       </TableCell>
       <TableCell>
         {lead.sourceName ? (
@@ -344,7 +340,19 @@ function DeadRow({
 }
 
 /** Leads with Call, WhatsApp, Log call and Convert or Payment on every row. A click opens the side panel. */
-export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll, onOpen, onAction, can }: Props) {
+export function LeadTable({
+  leads,
+  tab,
+  selected,
+  openId,
+  onToggle,
+  onToggleAll,
+  onOpen,
+  onAction,
+  can,
+  view,
+  onView,
+}: Props) {
   const navigate = useNavigate();
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
   const columns = tab === "new" ? 6 : 7;
@@ -361,16 +369,6 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
         .map((st) => ({ value: String(st.id), label: st.name, color: st.color })),
     [statusesQ.data],
   );
-  const [view, setView] = useState<ActivityView>(readView);
-  const pickView = (v: ActivityView) => {
-    setView(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      // Storage blocked: the pick lasts until reload.
-    }
-  };
-
   return (
     <div className="overflow-x-auto">
       <Table className="[&_td]:px-3 [&_th]:px-3">
@@ -394,7 +392,7 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
                 <TableHead>Counselor</TableHead>
                 {tab === "responded" && (
                   <TableHead>
-                    <LastActivityHead view={view} onView={pickView} />
+                    <LastActivityHead view={view} onView={onView} />
                   </TableHead>
                 )}
                 <TableHead>{tab === "new" ? "Arrived" : "Next follow-up"}</TableHead>
@@ -430,6 +428,7 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
             const overdue = !!lead.nextFollowUpAt && isOverdue(lead.nextFollowUpAt) && !followUpDone;
             const isSelected = selected.has(lead.id);
             const phone = lead.primaryPhone;
+            const badged = lead.origin === "walk_in" || lead.origin === "counseling";
             return (
               <TableRow
                 key={lead.id}
@@ -452,13 +451,20 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
 
                 <TableCell className="whitespace-normal">
                   <div className="max-w-[15rem] min-w-[9rem]">
-                    <p className="text-base leading-6 font-semibold">
-                      {lead.fullName}
-                      {(lead.origin === "walk_in" || lead.origin === "counseling") && (
-                        <OriginBadge origin={lead.origin} className="ml-1.5 align-[2px]" />
+                    {(lead.name || badged) && (
+                      <p className="text-base leading-6 font-semibold">
+                        {lead.name}
+                        {badged && (
+                          <OriginBadge origin={lead.origin} className={cn("align-[2px]", lead.name && "ml-1.5")} />
+                        )}
+                      </p>
+                    )}
+                    <div
+                      className={cn(
+                        "text-muted-foreground flex items-center gap-1.5 text-sm",
+                        (lead.name || badged) && "mt-1",
                       )}
-                    </p>
-                    <div className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
+                    >
                       {lead.manual ? (
                         <span
                           role="img"
@@ -485,9 +491,14 @@ export function LeadTable({ leads, tab, selected, openId, onToggle, onToggleAll,
                           <Copy className="size-3.5 opacity-0 transition-opacity group-hover:opacity-60" />
                         </button>
                       ) : (
-                        !lead.sourceName && <span>—</span>
+                        !lead.sourceName && !lead.username && <span>—</span>
                       )}
-                      {lead.name && lead.username && <span>· {lead.username}</span>}
+                      {lead.username && (
+                        <>
+                          {phone && <span>·</span>}
+                          <CopyText text={lead.username} label="Username" />
+                        </>
+                      )}
                     </div>
                     {lead.primaryCourse && (
                       <p className="mt-0.5 line-clamp-1 text-sm" title={[lead.primaryCourse, lead.campaign].filter(Boolean).join(" · ")}>

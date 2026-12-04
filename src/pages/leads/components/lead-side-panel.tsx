@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Chip } from "@/components/chips";
+import { CopyText } from "@/components/copy-text";
 import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
 import { Badge } from "@/components/ui/badge";
@@ -190,14 +191,14 @@ export function LeadSidePanel({
           <>
             <SheetHeader className="gap-3 pr-24">
               <div className="min-w-0">
-                <SheetTitle className="truncate">{lead.fullName}</SheetTitle>
+                {/* No name: the title is blank; the username shows below. */}
+                <SheetTitle className={cn("truncate", !lead.name && "sr-only")}>{lead.name || lead.fullName}</SheetTitle>
                 <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
                   <SourceIcon name={lead.sourceName} campaign={lead.campaign} />
-                  <span className="truncate">
-                    {[lead.primaryPhone ? formatPhone(lead.primaryPhone) : null, lead.name ? lead.username : null]
-                      .filter(Boolean)
-                      .join(" · ") || "—"}
-                  </span>
+                  {lead.primaryPhone && <span className="shrink-0">{formatPhone(lead.primaryPhone)}</span>}
+                  {lead.primaryPhone && lead.username && <span>·</span>}
+                  {lead.username && <CopyText text={lead.username} label="Username" />}
+                  {!lead.primaryPhone && !lead.username && <span>—</span>}
                 </div>
               </div>
               {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt) && (
