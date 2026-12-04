@@ -3,7 +3,7 @@ import type { ApiLeadOrigin } from "@/types/leads-api";
 
 /**
  * Where a lead came from, as the server works it out (apps/lead/origin.py):
- * marked Visited office or typed in by staff = Walk-in; an online counseling
+ * only a lead marked Visited office is a Walk-in; then an online counseling
  * source; a social or chat source; the website; anything else.
  */
 export interface OriginStyle {
