@@ -12,15 +12,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useMarkDead } from "@/hooks/use-leads";
+import { DEAD_REASONS as REASONS } from "@/lib/dead-reasons";
 
-const REASONS = [
-  "Not interested",
-  "Not reachable",
-  "Wrong number",
-  "Enrolled elsewhere",
-  "Too expensive",
-  "Duplicate",
-];
 
 /** Move a lead to Dead leads: pick a reason chip or type one. */
 export function MarkDeadDialog({

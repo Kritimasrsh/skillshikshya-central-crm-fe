@@ -13,6 +13,7 @@ import {
   UserPlus,
   Wallet,
 } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Chip } from "@/components/chips";
 import { OriginBadge } from "@/components/origin-badge";
@@ -30,7 +31,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
-import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { useAddCall, useBringBack, useLead, useLeadEnrollments } from "@/hooks/use-leads";
 import {
@@ -42,10 +42,12 @@ import {
   formatPhone,
   isOverdue,
   relativeToToday,
+  splitFollowUp,
 } from "@/lib/leads-format";
 import { dayFromNow } from "@/lib/quick-times";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
+import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
 import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge } from "./lead-badges";
@@ -114,7 +116,7 @@ export function LeadSidePanel({
 }) {
   const { can } = useRole();
   const { lead, isLoading, notFound } = useLead(leadId ?? undefined);
-  const complete = useCompleteFollowup();
+  const [completing, setCompleting] = useState(false);
   const { user } = useAuth();
   const notReceived = useAddCall(lead?.apiId, "Recorded, follow-up for tomorrow");
   const bringBack = useBringBack();
@@ -303,17 +305,7 @@ export function LeadSidePanel({
                           {nextFollowUp.purpose && <p className="mt-1 text-sm">{nextFollowUp.purpose}</p>}
                         </div>
                         {canLog && can("followups.complete") && lead.apiId != null && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={complete.isPending}
-                            onClick={() =>
-                              complete.mutate({
-                                leadApiId: lead.apiId as number,
-                                followupId: Number(nextFollowUp.id.replace(/\D/g, "")),
-                              })
-                            }
-                          >
+                          <Button size="sm" variant="outline" onClick={() => setCompleting(true)}>
                             Complete
                           </Button>
                         )}
@@ -389,6 +381,24 @@ export function LeadSidePanel({
           </>
         )}
       </SheetContent>
+      <CompleteFollowUpDialog
+        open={completing && nextFollowUp != null}
+        onClose={() => setCompleting(false)}
+        target={
+          lead?.apiId != null && nextFollowUp
+            ? {
+                leadApiId: lead.apiId,
+                followupId: Number(nextFollowUp.id.replace(/\D/g, "")),
+                leadName: lead.fullName,
+                purpose: nextFollowUp.purpose,
+                time: splitFollowUp(nextFollowUp.dueAt).time,
+                isConverted: lead.isConverted,
+                statusId: lead.statusId,
+                courseId: lead.primaryCourseId,
+              }
+            : null
+        }
+      />
     </Sheet>
   );
 }

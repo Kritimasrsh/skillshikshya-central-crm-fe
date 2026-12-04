@@ -288,6 +288,30 @@ export interface ApiFollowup {
   created_at?: string;
 }
 
+/** What comes after a follow-up is completed. */
+export type ApiFollowupNext = "follow_up" | "student" | "dead" | "done";
+
+/** POST /api/leads/{lead}/followups/{id}/complete/ */
+export interface ApiCompleteFollowupBody {
+  next: ApiFollowupNext;
+  /** What happened. */
+  notes?: string;
+  /** The lead's new status id, if it changes. */
+  status?: number | null;
+  /** next = follow_up */
+  scheduled_at?: string;
+  reminder_at?: string | null;
+  purpose?: string | null;
+  /** next = dead */
+  dead_reason?: string;
+}
+
+export interface ApiCompleteFollowupResult {
+  followup: ApiFollowup;
+  next_followup: ApiFollowup | null;
+  lead: { id: number; status: number | null; dead_at: string | null; is_converted: boolean };
+}
+
 export interface ApiLeadDocument {
   id: number;
   lead: number;
@@ -677,6 +701,9 @@ export interface ApiFollowupListRow {
   lead_course_name?: string | null;
   lead_source_name?: string | null;
   lead_origin?: ApiLeadOrigin;
+  lead_is_converted?: boolean;
+  lead_status?: number | null;
+  lead_course?: number | null;
 }
 
 export type ApiFollowupDue = "overdue" | "today" | "upcoming";

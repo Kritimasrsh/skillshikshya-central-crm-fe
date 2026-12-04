@@ -47,11 +47,21 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useBringBack, useDeleteLead, useLead } from "@/hooks/use-leads";
 import { EnquiriesPanel } from "@/pages/leads/components/enquiries-panel";
 import { EnrollmentsPanel, LeadPaymentsPanel } from "@/pages/leads/components/enrollments-panel";
-import { formatDate, formatDateTime, formatDue, formatDuration, formatPhone, initialsOf, isOverdue, relativeToToday } from "@/lib/leads-format";
+import {
+  formatDate,
+  formatDateTime,
+  formatDue,
+  formatDuration,
+  formatPhone,
+  initialsOf,
+  isOverdue,
+  relativeToToday,
+  splitFollowUp,
+} from "@/lib/leads-format";
+import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { Activity, LeadCustomData } from "@/types/leads";
@@ -241,7 +251,7 @@ export default function LeadDetailPage() {
   const [editingCall, setEditingCall] = useState<Activity | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deleteLead = useDeleteLead();
-  const completeFollowup = useCompleteFollowup();
+  const [completing, setCompleting] = useState(false);
 
   if (isLoading) {
     return (
@@ -572,18 +582,7 @@ export default function LeadDetailPage() {
                       {can("leads.log_activity") && (
                         <div className="mt-3 flex gap-1.5">
                           {can("followups.complete") && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={completeFollowup.isPending}
-                              onClick={() => {
-                                if (lead.apiId == null) return;
-                                completeFollowup.mutate({
-                                  leadApiId: lead.apiId,
-                                  followupId: Number(nextFollowUp.id.replace(/\D/g, "")),
-                                });
-                              }}
-                            >
+                            <Button size="sm" variant="outline" onClick={() => setCompleting(true)}>
                               Complete
                             </Button>
                           )}
@@ -700,6 +699,24 @@ export default function LeadDetailPage() {
       </Card>
 
       <LeadActionDialogs action={action} lead={lead} onClose={() => setAction(null)} />
+      <CompleteFollowUpDialog
+        open={completing && nextFollowUp != null}
+        onClose={() => setCompleting(false)}
+        target={
+          lead.apiId != null && nextFollowUp
+            ? {
+                leadApiId: lead.apiId,
+                followupId: Number(nextFollowUp.id.replace(/\D/g, "")),
+                leadName: lead.fullName,
+                purpose: nextFollowUp.purpose,
+                time: splitFollowUp(nextFollowUp.dueAt).time,
+                isConverted: lead.isConverted,
+                statusId: lead.statusId,
+                courseId: lead.primaryCourseId,
+              }
+            : null
+        }
+      />
       {lead.apiId != null && (
         <EditCallDialog
           leadId={lead.apiId}

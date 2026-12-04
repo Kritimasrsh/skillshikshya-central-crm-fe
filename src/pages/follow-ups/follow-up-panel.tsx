@@ -13,36 +13,30 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Chip } from "@/components/chips";
 import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { useRole } from "@/context/role";
 import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
 import { useLeadFollowups, useUpdateFollowup } from "@/hooks/use-followups";
-import { useAddFollowup, useLead } from "@/hooks/use-leads";
+import { useLead } from "@/hooks/use-leads";
 import {
   followUpIso,
   formatDateTime,
-  formatDateToNepalIso,
   formatDue,
   formatDuration,
   formatPhone,
   isAnyTime,
   isDueToday,
   isOverdue,
-  morningOf,
   relativeToToday,
   splitFollowUp,
 } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
-import { dayFromNow, minutesFromNow } from "@/lib/quick-times";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/pages/leads/components/lead-badges";
 import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
@@ -50,15 +44,15 @@ import { PaymentDialog } from "@/pages/leads/components/enrollment-dialogs";
 import { CallRecordingPlayer } from "@/pages/leads/components/voice-notes";
 import type { Activity } from "@/types/leads";
 import type { ApiFollowup } from "@/types/leads-api";
+import { CompleteFollowUpDialog } from "./complete-follow-up-dialog";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
+import { type When, WhenPicker } from "./when-picker";
 
 export interface FollowUpTarget {
   leadId: string;
   leadApiId: number;
   followupId: number;
 }
-
-const HOUR = 60 * 60_000;
 
 function Heading({ children, count }: { children: React.ReactNode; count?: number }) {
   return (
@@ -79,106 +73,27 @@ function stateOf(f: ApiFollowup): { label: string; tone: string } {
   return { label: "Upcoming", tone: "text-brand" };
 }
 
-type When = { date: string; time: string };
-const CHIPS: { key: string; label: string; when: (time: string) => When }[] = [
-  { key: "hour", label: "In 1 hour", when: () => minutesFromNow(60) },
-  { key: "tomorrow", label: "Tomorrow", when: (time) => ({ date: dayFromNow(1), time }) },
-  { key: "3days", label: "In 3 days", when: (time) => ({ date: dayFromNow(3), time }) },
-  { key: "week", label: "Next week", when: (time) => ({ date: dayFromNow(7), time }) },
-];
-
-/** One-tap times, or a day and time picked by hand. `time` is kept for the day chips. */
-function WhenPicker({
-  value,
-  onChange,
-  time,
-  withHour = true,
-}: {
-  value: When | null;
-  onChange: (when: When | null) => void;
-  time: string;
-  withHour?: boolean;
-}) {
-  const [chip, setChip] = useState<string | null>(null);
-  const chips = withHour ? CHIPS : CHIPS.filter((c) => c.key !== "hour");
-  const pick = (key: string, when: When | null) => {
-    setChip(key === chip ? null : key);
-    onChange(key === chip ? null : when);
-  };
-  return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap gap-1.5">
-        {chips.map((c) => (
-          <Chip key={c.key} active={chip === c.key} onClick={() => pick(c.key, c.when(time))}>
-            {c.label}
-          </Chip>
-        ))}
-        <Chip active={chip === "pick"} onClick={() => pick("pick", { date: dayFromNow(1), time })}>
-          Pick a day
-        </Chip>
-      </div>
-      {chip === "pick" && value && (
-        <div className="grid grid-cols-2 gap-2">
-          <Input type="date" value={value.date} onChange={(e) => onChange({ ...value, date: e.target.value })} />
-          <Input type="time" value={value.time} onChange={(e) => onChange({ ...value, time: e.target.value })} />
-        </div>
-      )}
-      {chip && chip !== "pick" && value && (
-        <p className="text-muted-foreground text-xs">{formatDue(followUpIso(value.date, value.time))}</p>
-      )}
-    </div>
-  );
-}
-
 /** The follow-up that was clicked: when, what for, and Complete / Move / Cancel. */
 function ThisFollowUp({
   f,
   leadApiId,
   canAct,
   onPay,
-  onSelect,
+  onComplete,
 }: {
   f: ApiFollowup;
   leadApiId: number;
   canAct: boolean;
   onPay?: () => void;
-  onSelect: (id: number) => void;
+  onComplete: () => void;
 }) {
-  const [mode, setMode] = useState<"complete" | "move" | null>(null);
-  const [notes, setNotes] = useState(f.notes ?? "");
-  const [next, setNext] = useState<When | null>(null);
+  const [mode, setMode] = useState<"move" | null>(null);
   const [moveTo, setMoveTo] = useState<When | null>(null);
   const update = useUpdateFollowup();
-  const add = useAddFollowup(leadApiId);
   const state = stateOf(f);
   const pending = f.status === "pending";
   const time = isAnyTime(f.scheduled_at) ? "" : splitFollowUp(f.scheduled_at).time;
-  const busy = update.isPending || add.isPending;
-
-  async function complete() {
-    try {
-      await update.mutateAsync({
-        leadApiId,
-        followupId: f.id,
-        payload: { status: "completed", completed_at: formatDateToNepalIso(new Date()), notes: notes.trim() || null },
-        done: "Follow-up completed",
-      });
-      if (next) {
-        const at = followUpIso(next.date, next.time);
-        const created = await add.mutateAsync({
-          scheduled_at: at,
-          assigned_to: f.assigned_to,
-          purpose: f.purpose,
-          reminder_at: next.time ? formatDateToNepalIso(new Date(new Date(at).getTime() - HOUR)) : morningOf(next.date),
-          status: "pending",
-        });
-        onSelect(created.id);
-      }
-      setMode(null);
-    } catch {
-      // the hooks show the error
-    }
-  }
+  const busy = update.isPending;
 
   function move() {
     if (!moveTo) return;
@@ -246,7 +161,7 @@ function ThisFollowUp({
 
       {pending && canAct && mode === null && (
         <div className="flex flex-wrap items-center gap-2 border-t p-3">
-          <Button size="sm" variant="brand" onClick={() => setMode("complete")}>
+          <Button size="sm" variant="brand" onClick={onComplete}>
             <CheckCircle2 /> Complete
           </Button>
           <Button size="sm" variant="outline" onClick={() => setMode("move")}>
@@ -273,27 +188,6 @@ function ThisFollowUp({
           >
             <Ban /> Cancel
           </Button>
-        </div>
-      )}
-
-      {pending && canAct && mode === "complete" && (
-        <div className="grid gap-3 border-t p-3">
-          <div className="grid gap-2">
-            <Label>Outcome</Label>
-            <Textarea rows={3} placeholder="What happened?" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
-          <div className="grid gap-2">
-            <Label>Next follow-up</Label>
-            <WhenPicker value={next} onChange={setNext} time={time} withHour={false} />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => setMode(null)}>
-              Back
-            </Button>
-            <Button size="sm" variant="brand" loading={busy} disabled={busy} onClick={() => void complete()}>
-              Complete
-            </Button>
-          </div>
         </div>
       )}
 
@@ -400,6 +294,7 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
   const [selectedId, setSelectedId] = useState(target.followupId);
   const [dialog, setDialog] = useState<"log_call" | "payment" | "add" | null>(null);
   const [allHistory, setAllHistory] = useState(false);
+  const [completing, setCompleting] = useState(false);
 
   const all = followupsQ.data?.results ?? [];
   const current = all.find((f) => f.id === selectedId);
@@ -503,7 +398,7 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
               leadApiId={target.leadApiId}
               canAct={canAct}
               onPay={current.enrollment != null && can("payment.record") ? () => setDialog("payment") : undefined}
-              onSelect={setSelectedId}
+              onComplete={() => setCompleting(true)}
             />
           ) : (
             <p className="text-muted-foreground text-sm">This follow-up is no longer there.</p>
@@ -601,6 +496,25 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
           enrollmentApiId={current.enrollment}
         />
       )}
+      <CompleteFollowUpDialog
+        open={completing && current != null}
+        onClose={() => setCompleting(false)}
+        target={
+          current
+            ? {
+                leadApiId: target.leadApiId,
+                followupId: current.id,
+                leadName: lead?.fullName ?? "",
+                purpose: current.purpose,
+                time: splitFollowUp(current.scheduled_at).time,
+                isConverted: lead?.isConverted,
+                statusId: lead?.statusId,
+                courseId: lead?.primaryCourseId,
+              }
+            : null
+        }
+        onDone={(next) => next && setSelectedId(next.id)}
+      />
     </>
   );
 }

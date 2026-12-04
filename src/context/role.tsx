@@ -21,6 +21,7 @@ export type Capability =
   | "notes.view"
   | "notes.add"
   | "followups.complete"
+  | "followups.add"
   | "leads.import"
   | "enrollment.create"
   | "enrollment.manage"
@@ -65,6 +66,7 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "notes.view": "lead.view_leadactivity",
   "notes.add": "lead.add_leadactivity",
   "followups.complete": "lead.change_followup",
+  "followups.add": "lead.add_followup",
   "leads.import": "lead.add_lead",
   "enrollment.create": "lead.add_enrollment",
   "enrollment.manage": "lead.change_enrollment",
