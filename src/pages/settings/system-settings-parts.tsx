@@ -33,7 +33,7 @@ export function ResultLine({ ok, children }: { ok: boolean; children: React.Reac
       className={cn(
         "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm",
         ok
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
           : "border-destructive/30 bg-destructive/10 text-destructive",
       )}
     >

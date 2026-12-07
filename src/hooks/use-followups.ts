@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
+import { counselorNeededIn } from "@/lib/counselor-needed";
 import { isDueToday, isOverdue } from "@/lib/leads-format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { globalListsService } from "@/services/global-lists.service";
@@ -145,8 +146,14 @@ export function useCompleteFollowup() {
       void qc.invalidateQueries({ queryKey: ["followups"] });
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
+      // Talk time logged a call.
+      if (body.talk_seconds) void qc.invalidateQueries({ queryKey: ["calls"] });
     },
-    onError: (e) => toast.error(apiErrorMessage(e, "Could not complete the follow-up")),
+    onError: (e) => {
+      // Not the lead's counselor: the dialog asks them to assign themselves.
+      if (counselorNeededIn(e)) return;
+      toast.error(apiErrorMessage(e, "Could not complete the follow-up"));
+    },
   });
 }
 

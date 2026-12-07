@@ -52,7 +52,7 @@ export function LeadSummaryCards({
       label: "New leads",
       value: shown((c) => c.newLeads),
       icon: Sparkles,
-      tone: "text-sky-600 dark:text-sky-400",
+      tone: "text-sky-600",
       delta: newLeadsDelta,
       deltaTone: "up" as const,
     },
@@ -76,15 +76,15 @@ export function LeadSummaryCards({
       label: "Enrolled this month",
       value: shown((c) => c.enrolled),
       icon: GraduationCap,
-      tone: "text-emerald-600 dark:text-emerald-400",
+      tone: "text-emerald-600",
       delta: enrolledDelta,
       deltaTone: "up" as const,
     },
   ];
 
   const deltaClass = {
-    up: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-    warn: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    up: "bg-emerald-500/10 text-emerald-700",
+    warn: "bg-amber-500/10 text-amber-700",
   };
 
   return (

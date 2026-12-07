@@ -38,8 +38,8 @@ import { InvoiceEmailConfigDialog } from "./email-config-dialog";
 const PAGE_SIZE = 25;
 
 const TYPE_TONE: Record<InvoiceType, string> = {
-  enrollment: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  payment: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  enrollment: "bg-sky-500/15 text-sky-700",
+  payment: "bg-emerald-500/15 text-emerald-700",
 };
 
 /**

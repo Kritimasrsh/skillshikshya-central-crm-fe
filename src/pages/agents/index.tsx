@@ -295,7 +295,7 @@ function AgentsTable({
               <TableRow key={key} className="cursor-pointer" onClick={() => onOpen(key)}>
                 <TableCell className="pl-6">
                   <div className="flex items-center gap-2">
-                    <span className={cn("font-semibold", !r.agent && "text-amber-600 dark:text-amber-400")}>
+                    <span className={cn("font-semibold", !r.agent && "text-amber-600")}>
                       {agentName(r)}
                     </span>
                     {r.agent && !r.agent.is_active && <Badge variant="outline">Inactive</Badge>}

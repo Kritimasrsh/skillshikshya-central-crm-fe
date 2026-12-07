@@ -56,7 +56,7 @@ export function NewLeadsBanner() {
               to={`/leads/${lead.id}?workspace=${lead.workspace}`}
               className="hover:bg-accent/60 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors"
             >
-              <span className="bg-brand-fixed-dim/30 text-brand-container dark:text-brand-fixed flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+              <span className="bg-brand-fixed-dim/30 text-brand-container flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold">
                 {initialsOf(lead.name)}
               </span>
               <span className="min-w-0 flex-1">

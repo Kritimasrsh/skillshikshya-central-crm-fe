@@ -66,10 +66,10 @@ function Heading({ children, count }: { children: React.ReactNode; count?: numbe
 
 /** Where a follow-up stands: its word and colour. */
 function stateOf(f: ApiFollowup): { label: string; tone: string } {
-  if (f.status === "completed") return { label: "Completed", tone: "text-emerald-600 dark:text-emerald-400" };
+  if (f.status === "completed") return { label: "Completed", tone: "text-emerald-600" };
   if (f.status === "cancelled") return { label: "Cancelled", tone: "text-muted-foreground" };
   if (f.status === "missed") return { label: "Missed", tone: "text-destructive" };
-  if (isDueToday(f.scheduled_at)) return { label: "Due today", tone: "text-amber-600 dark:text-amber-400" };
+  if (isDueToday(f.scheduled_at)) return { label: "Due today", tone: "text-amber-600" };
   if (isOverdue(f.scheduled_at)) return { label: "Overdue", tone: "text-destructive" };
   return { label: "Upcoming", tone: "text-brand" };
 }

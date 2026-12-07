@@ -36,6 +36,7 @@ import {
 } from "@/hooks/use-online-counseling";
 import { apiErrorMessage } from "@/lib/api";
 import { formatPhone, initialsOf } from "@/lib/leads-format";
+import { phoneMatchesSearch } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { HostFilter } from "@/services/online-counseling.service";
 import type {
@@ -162,7 +163,7 @@ function copy(text: string) {
 /* ------------------------------------------------------------ small parts */
 
 const STATUS: Record<BookingStatus, { label: string; className: string }> = {
-  live: { label: "Now", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  live: { label: "Now", className: "bg-emerald-500/15 text-emerald-700" },
   upcoming: { label: "Upcoming", className: "bg-brand-fixed-dim/20 text-brand-container" },
   done: { label: "Done", className: "bg-muted text-muted-foreground" },
   cancelled: { label: "Cancelled", className: "bg-destructive/10 text-destructive" },
@@ -196,7 +197,7 @@ function Stat({
         <span
           className={cn(
             "text-xl font-semibold tabular-nums",
-            tone === "warn" && (value ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
+            tone === "warn" && (value ?? 0) > 0 && "text-amber-600",
           )}
         >
           {value ?? 0}
@@ -215,7 +216,7 @@ function Stats({ counts }: { counts: CounselingSummary["counts"] | undefined }) 
         value={counts?.today}
         hint={
           !!counts?.live && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
               <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
               {counts.live} now
             </span>
@@ -247,14 +248,14 @@ const DefaultHost = createContext("");
 
 /** One colour per counselor, the same everywhere on the page. Not purple: that is the booker. */
 const COUNSELOR_TONES = [
-  { avatar: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300", dot: "bg-sky-500" },
-  { avatar: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300", dot: "bg-amber-500" },
-  { avatar: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300", dot: "bg-rose-500" },
-  { avatar: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300", dot: "bg-teal-500" },
-  { avatar: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300", dot: "bg-orange-500" },
-  { avatar: "bg-slate-200 text-slate-700 dark:bg-slate-500/25 dark:text-slate-300", dot: "bg-slate-500" },
-  { avatar: "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300", dot: "bg-pink-500" },
-  { avatar: "bg-lime-100 text-lime-800 dark:bg-lime-500/20 dark:text-lime-300", dot: "bg-lime-600" },
+  { avatar: "bg-sky-100 text-sky-700", dot: "bg-sky-500" },
+  { avatar: "bg-amber-100 text-amber-800", dot: "bg-amber-500" },
+  { avatar: "bg-rose-100 text-rose-700", dot: "bg-rose-500" },
+  { avatar: "bg-teal-100 text-teal-700", dot: "bg-teal-500" },
+  { avatar: "bg-orange-100 text-orange-700", dot: "bg-orange-500" },
+  { avatar: "bg-slate-200 text-slate-700", dot: "bg-slate-500" },
+  { avatar: "bg-pink-100 text-pink-700", dot: "bg-pink-500" },
+  { avatar: "bg-lime-100 text-lime-800", dot: "bg-lime-600" },
 ];
 
 function toneFor(key: number | string) {
@@ -496,10 +497,12 @@ function BookingList({ view, search, host }: { view: CounselingView; search: str
     const all = query.data?.pages.flatMap((p) => p.results) ?? [];
     const q = search.trim().toLowerCase();
     if (!q) return all;
-    return all.filter((b) =>
-      [b.name, b.email, b.phone, b.booking_type?.title, b.lead?.reference_number, ...b.hosts.map((h) => h.name)]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q)),
+    return all.filter(
+      (b) =>
+        phoneMatchesSearch(b.phone, search) ||
+        [b.name, b.email, b.phone, b.booking_type?.title, b.lead?.reference_number, ...b.hosts.map((h) => h.name)]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q)),
     );
   }, [query.data, search]);
 
@@ -580,7 +583,7 @@ function BookingList({ view, search, host }: { view: CounselingView; search: str
 /* ------------------------------------------------------------ the calendar */
 
 const CHIP: Record<BookingStatus, string> = {
-  live: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
+  live: "bg-emerald-500/15 text-emerald-800",
   upcoming: "bg-brand-fixed-dim/20 text-brand-container",
   done: "bg-muted text-muted-foreground",
   cancelled: "text-muted-foreground line-through",
@@ -1016,7 +1019,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
           onClick={() => onChange(value)}
           className={cn(
             "text-foreground/60 hover:text-foreground focus-visible:ring-ring/50 inline-flex h-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-3",
-            mode === value && "bg-utility-static-white text-foreground shadow-sm",
+            mode === value && "bg-card text-foreground shadow-sm",
           )}
         >
           <Icon className="size-4" />

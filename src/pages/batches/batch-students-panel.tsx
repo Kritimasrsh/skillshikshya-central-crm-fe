@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth";
 import { useBatchPending, useBatchStudents } from "@/hooks/use-batches";
-import { formatDate, formatNPR } from "@/lib/leads-format";
+import { formatDate, formatNPR, formatPhone } from "@/lib/leads-format";
 import type { BatchStudentRow } from "@/types";
 import type { ApiEnrollmentListRow } from "@/types/leads-api";
 
@@ -25,7 +25,7 @@ function StudentRow({ row, paused = false }: { row: BatchStudentRow; paused?: bo
         </Link>
         <p className="text-muted-foreground text-xs">
           {row.student_id ? <span className="font-mono">{row.student_id}</span> : "—"}
-          {row.phone ? ` · ${row.phone}` : ""}
+          {row.phone ? ` · ${formatPhone(row.phone)}` : ""}
           {row.moved_in && row.money_batch_name ? ` · Fees on ${row.money_batch_name}` : ""}
         </p>
       </div>
@@ -57,7 +57,7 @@ function MovedOutRow({ row, batchId }: { row: BatchStudentRow; batchId: number }
         </Link>
         <p className="text-muted-foreground text-xs">
           {row.student_id ? <span className="font-mono">{row.student_id}</span> : "—"}
-          {row.phone ? ` · ${row.phone}` : ""}
+          {row.phone ? ` · ${formatPhone(row.phone)}` : ""}
           {row.money_batch !== batchId && row.money_batch_name
             ? ` · Fees on ${row.money_batch_name}`
             : ""}

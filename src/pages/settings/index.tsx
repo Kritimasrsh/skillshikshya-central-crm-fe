@@ -353,7 +353,7 @@ function RowItem({
       </div>
       <div className="flex items-center gap-1">
         {locked && (
-          <span className="bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
+          <span className="bg-amber-500/10 text-amber-700 flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
             <Lock className="size-3" /> Protected
           </span>
         )}
@@ -362,7 +362,7 @@ function RowItem({
             "rounded-full px-2 py-0.5 text-xs font-semibold",
             row.is_active === false
               ? "bg-muted text-muted-foreground"
-              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+              : "bg-emerald-500/10 text-emerald-700",
           )}
         >
           {row.is_active === false ? "Inactive" : "Active"}

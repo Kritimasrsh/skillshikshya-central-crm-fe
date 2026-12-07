@@ -92,7 +92,7 @@ function dynamicRows(data: LeadCustomData): { label: string; value: string }[] {
   if (data.emergencyContact)
     push(
       "Emergency contact",
-      `${data.emergencyContact.name} (${data.emergencyContact.relationship}) · ${data.emergencyContact.phone}`,
+      `${data.emergencyContact.name} (${data.emergencyContact.relationship}) · ${formatPhone(data.emergencyContact.phone)}`,
     );
   if (data.referral) push("Referral code", data.referral.code);
   if (data.referral?.referredByName) push("Referred by", data.referral.referredByName);

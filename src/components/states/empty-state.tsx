@@ -25,7 +25,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "bg-utility-static-white flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center",
+        "bg-card flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center",
         className,
       )}
     >

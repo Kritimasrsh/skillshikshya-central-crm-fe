@@ -21,6 +21,7 @@ import {
 import { sourceHooks, useReassignSource } from "@/hooks/use-lead-config";
 import { leadSourcesService, type SourceMove } from "@/services/lead-config.service";
 import type { ApiLeadSource } from "@/types/leads-api";
+import { formatPhone } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 100;
@@ -39,7 +40,7 @@ function toValue(target: Target | undefined): string {
 }
 
 function leadLabel(lead: { full_name: string; username: string | null; phone: string | null; reference_number: string | null }) {
-  return lead.full_name || lead.username || lead.phone || lead.reference_number || "Unnamed lead";
+  return lead.full_name || lead.username || (lead.phone && formatPhone(lead.phone)) || lead.reference_number || "Unnamed lead";
 }
 
 /**
@@ -148,7 +149,7 @@ export function SourceDeleteDialog({
           </div>
         ) : inUse ? (
           <div className="space-y-3">
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               <p>
                 <span className="font-semibold">{total}</span> lead{total === 1 ? "" : "s"} use this

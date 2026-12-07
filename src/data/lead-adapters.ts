@@ -8,6 +8,7 @@
  * multi-course, enrollment, payments) come back empty — see lead-additional.md.
  */
 
+import { formatPhone } from "@/lib/leads-format";
 import type {
   Activity,
   ActivityType,
@@ -154,7 +155,7 @@ export function adaptApiPayment(p: ApiPayment): Payment {
 
 /** A lead needs one of name, username and phone; show the first one it has. */
 export function leadDisplayName(api: Pick<ApiLead, "id" | "full_name" | "username" | "phone" | "reference_number">) {
-  return api.full_name || api.username || api.phone || api.reference_number || `#${api.id}`;
+  return api.full_name || api.username || (api.phone && formatPhone(api.phone)) || api.reference_number || `#${api.id}`;
 }
 
 export function adaptApiLeadToListItem(api: ApiLead): LeadListItem {

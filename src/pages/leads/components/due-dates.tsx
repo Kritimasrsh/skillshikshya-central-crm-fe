@@ -42,8 +42,8 @@ const STATUS_TEXT: Record<ApiDueStatus, string> = {
 };
 
 const STATUS_TONE: Record<ApiDueStatus, string> = {
-  paid: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  part_paid: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  paid: "bg-emerald-500/15 text-emerald-700",
+  part_paid: "bg-sky-500/15 text-sky-700",
   due: "bg-muted text-muted-foreground",
   late: "bg-destructive/10 text-destructive",
 };
@@ -99,10 +99,10 @@ export function DueDatesList({ rows }: { rows: ApiDueRow[] }) {
 /* ------------------------------------------------------------ reminders */
 
 const REMINDER_TONE: Record<ApiReminderLog["status"], string> = {
-  sent: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  sent: "bg-emerald-500/15 text-emerald-700",
   sending: "bg-muted text-muted-foreground",
   failed: "bg-destructive/10 text-destructive",
-  skipped: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  skipped: "bg-amber-500/15 text-amber-700",
 };
 
 /** Payment reminders sent for an enrollment, newest first. */

@@ -34,9 +34,9 @@ import type { ApiEnrollment, ApiTeamsState } from "@/types/leads-api";
 
 const STATE_STYLE: Record<ApiTeamsState, string> = {
   ready: "bg-secondary text-secondary-foreground",
-  in_use: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  safe_to_remove: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  action_required: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  in_use: "bg-emerald-500/15 text-emerald-700",
+  safe_to_remove: "bg-sky-500/10 text-sky-700",
+  action_required: "bg-amber-500/10 text-amber-700",
   retired: "text-muted-foreground border-border",
 };
 

@@ -184,12 +184,19 @@ export function initialsOf(name: string | null | undefined): string {
   );
 }
 
-/** Mask a phone lightly for compact display while keeping it recognizable. */
+/**
+ * A Nepali number the standard way: mobiles 98X-XXXXXXX (with or without
+ * +977 saved), landlines 01-XXXXXXX or 0XX-XXXXXX. Other numbers as saved.
+ */
 export function formatPhone(phone: string | null | undefined): string {
   if (phone == null) return "—";
-  const digits = phone.replace(/[^0-9]/g, "");
-  if (digits.startsWith("977") && digits.length === 13) {
-    return `+977 ${digits.slice(3, 7)}-${digits.slice(7)}`;
-  }
+  let digits = phone.replace(/[^0-9]/g, "");
+  if (digits.startsWith("00977")) digits = digits.slice(5);
+  else if (digits.startsWith("977") && digits.length > 10) digits = digits.slice(3);
+  else if (phone.trim().startsWith("+")) return phone;
+  if (digits.length === 10 && digits.startsWith("9")) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  if (digits.length === 8 && /^[1-8]/.test(digits)) digits = `0${digits}`; // landline saved after +977
+  if (digits.length === 9 && digits.startsWith("01")) return `01-${digits.slice(2)}`;
+  if (digits.length === 9 && digits.startsWith("0")) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
   return phone;
 }

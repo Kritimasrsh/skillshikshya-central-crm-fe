@@ -51,10 +51,10 @@ const MAX_SHOWN = 300;
 const MAX_BYTES = 5 * 1024 * 1024;
 
 const ROW_TONE: Record<string, string> = {
-  ready: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  created: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  duplicate: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  skipped: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  ready: "bg-emerald-500/15 text-emerald-700",
+  created: "bg-emerald-500/15 text-emerald-700",
+  duplicate: "bg-amber-500/15 text-amber-700",
+  skipped: "bg-amber-500/15 text-amber-700",
   error: "bg-destructive/10 text-destructive",
   failed: "bg-destructive/10 text-destructive",
 };
@@ -407,8 +407,8 @@ export function LeadImportDialog({
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat label="All" value={preview.total} active={filter === "all"} onClick={() => setFilter("all")} />
-              <Stat label="Ready" value={preview.ready} tone="text-emerald-600 dark:text-emerald-400" active={filter === "ready"} onClick={() => setFilter("ready")} />
-              <Stat label="Duplicates" value={preview.duplicates} tone="text-amber-600 dark:text-amber-400" active={filter === "duplicate"} onClick={() => setFilter("duplicate")} />
+              <Stat label="Ready" value={preview.ready} tone="text-emerald-600" active={filter === "ready"} onClick={() => setFilter("ready")} />
+              <Stat label="Duplicates" value={preview.duplicates} tone="text-amber-600" active={filter === "duplicate"} onClick={() => setFilter("duplicate")} />
               <Stat label="Errors" value={preview.errors} tone="text-destructive" active={filter === "error"} onClick={() => setFilter("error")} />
             </div>
 
@@ -511,8 +511,8 @@ export function LeadImportDialog({
               <DialogDescription>{result.file_name}</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-3 gap-2">
-              <Stat label="Imported" value={result.created} tone="text-emerald-600 dark:text-emerald-400" />
-              <Stat label="Skipped" value={result.skipped} tone="text-amber-600 dark:text-amber-400" />
+              <Stat label="Imported" value={result.created} tone="text-emerald-600" />
+              <Stat label="Skipped" value={result.skipped} tone="text-amber-600" />
               <Stat label="Failed" value={result.failed} tone="text-destructive" />
             </div>
             {notImported.length > 0 && (

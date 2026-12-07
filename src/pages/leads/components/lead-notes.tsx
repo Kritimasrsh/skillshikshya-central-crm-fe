@@ -79,7 +79,7 @@ export function LeadNotes({ lead, heading = true }: { lead: Lead; heading?: bool
           {notes.map((n) => {
             const titled = n.title && n.title !== "Note";
             return (
-              <li key={n.id} className="rounded-lg border bg-amber-50/50 px-3 py-2.5 dark:bg-amber-950/10">
+              <li key={n.id} className="rounded-lg border bg-amber-50/50 px-3 py-2.5">
                 {titled && <p className="text-sm font-medium">{n.title}</p>}
                 {n.notes && <p className="text-sm break-words whitespace-pre-wrap">{n.notes}</p>}
                 <p className="text-muted-foreground mt-1 text-xs">

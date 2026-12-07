@@ -87,7 +87,7 @@ function Delta({ now, before, period }: { now: number; before: number; period: s
     <span
       className={cn(
         "inline-flex items-center gap-1 font-medium",
-        up ? "text-emerald-700 dark:text-emerald-400" : "text-destructive",
+        up ? "text-emerald-700" : "text-destructive",
       )}
     >
       <Icon className="size-3.5" />
@@ -303,7 +303,7 @@ export default function DashboardPage() {
             loading={revenue.isLoading}
             foot={
               Number(revenue.data?.summary.outstanding_to_collect ?? 0) > 0 ? (
-                <span className="font-medium text-amber-700 dark:text-amber-400">
+                <span className="font-medium text-amber-700">
                   NPR {money(revenue.data?.summary.outstanding_to_collect)} to collect
                 </span>
               ) : (
@@ -410,7 +410,7 @@ export default function DashboardPage() {
                     to={`/leads/${l.id}`}
                     className="hover:bg-accent/60 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors"
                   >
-                    <span className="bg-brand-fixed-dim/30 text-brand-container dark:text-brand-fixed flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                    <span className="bg-brand-fixed-dim/30 text-brand-container flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold">
                       {initialsOf(leadDisplayName(l))}
                     </span>
                     <span className="min-w-0 flex-1">

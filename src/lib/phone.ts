@@ -30,3 +30,20 @@ export function whatsappHref(phone: string | null | undefined): string {
   if (!phone.trim().startsWith("+") && !d.startsWith("977") && d.length === 10) d = `977${d}`;
   return `https://wa.me/${d}`;
 }
+
+/** The digits of a number, without a leading 977: "+977 980-029" → "980029". */
+function numberDigits(text: string): string {
+  const t = text.trim();
+  const digits = t.replace(/\D/g, "");
+  if (t.startsWith("+977")) return digits.slice(3);
+  if (digits.startsWith("00977")) return digits.slice(5);
+  if (digits.length > 10 && digits.startsWith("977")) return digits.slice(3);
+  return digits;
+}
+
+/** A search that is only a number finds the phone however either was typed: 980029 finds 980-0290000. */
+export function phoneMatchesSearch(phone: string | null | undefined, search: string): boolean {
+  if (!phone || !/^\+?[\d\s\-().]+$/.test(search.trim())) return false;
+  const wanted = numberDigits(search);
+  return wanted.length >= 3 && numberDigits(phone).includes(wanted);
+}

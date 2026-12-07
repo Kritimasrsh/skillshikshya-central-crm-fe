@@ -31,12 +31,12 @@ export const ICONS: Record<ApiTimelineKind, React.ComponentType<{ className?: st
 };
 
 export const TONES: Partial<Record<ApiTimelineKind, string>> = {
-  enquiry: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-  call: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  enquiry: "bg-violet-500/10 text-violet-600",
+  call: "bg-sky-500/10 text-sky-600",
   follow_up: "bg-brand-fixed-dim/25 text-brand-container",
-  voice_note: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-  enrollment: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  batch: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  money: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  teams: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  voice_note: "bg-rose-500/10 text-rose-600",
+  enrollment: "bg-emerald-500/10 text-emerald-600",
+  batch: "bg-amber-500/10 text-amber-600",
+  money: "bg-emerald-500/10 text-emerald-600",
+  teams: "bg-indigo-500/10 text-indigo-600",
 };
