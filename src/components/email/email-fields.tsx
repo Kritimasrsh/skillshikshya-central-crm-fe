@@ -56,6 +56,13 @@ interface Props {
   onChange: (value: EmailValue, reset: boolean) => void;
   /** The lead's own values, shown next to each variable. */
   values?: Record<string, string>;
+  /** Variables of this email only; the lead variables when left out. */
+  variables?: EmailVariable[];
+  /** Only the body (the subject is not shown). */
+  hideSubject?: boolean;
+  placeholder?: string;
+  /** Classes of the body box (its height). */
+  bodyClassName?: string;
   className?: string;
 }
 
@@ -237,7 +244,17 @@ function LinkButton({ editor }: { editor: Editor }) {
   );
 }
 
-function Fields({ value, resetKey, onChange, values, variables, className }: Props & { variables: EmailVariable[] }) {
+function Fields({
+  value,
+  resetKey,
+  onChange,
+  values,
+  variables,
+  hideSubject,
+  placeholder = "Write your email",
+  bodyClassName,
+  className,
+}: Props & { variables: EmailVariable[] }) {
   const latest = useRef<EmailValue>(value);
   const changed = useRef(onChange);
   changed.current = onChange;
@@ -277,12 +294,12 @@ function Fields({ value, resetKey, onChange, values, variables, className }: Pro
         link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
       }),
       Variable,
-      Placeholder.configure({ placeholder: "Write your email" }),
+      Placeholder.configure({ placeholder }),
     ],
     content: bodyToEditor(value.body),
     shouldRerenderOnTransaction: true,
     editorProps: {
-      attributes: { class: "email-body min-h-full outline-none", "aria-label": "Email" },
+      attributes: { class: "email-body min-h-full outline-none", "aria-label": hideSubject ? placeholder : "Email" },
     },
     onUpdate: ({ editor }) => emit({ body: editorToBody(editor.getHTML()) }),
   });
@@ -309,7 +326,12 @@ function Fields({ value, resetKey, onChange, values, variables, className }: Pro
 
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", className)}>
-      <div className="focus-within:border-ring focus-within:ring-ring/50 flex items-center gap-1 rounded-md border pr-1 pl-3 focus-within:ring-3">
+      <div
+        className={cn(
+          "focus-within:border-ring focus-within:ring-ring/50 flex items-center gap-1 rounded-md border pr-1 pl-3 focus-within:ring-3",
+          hideSubject && "hidden",
+        )}
+      >
         <EditorContent editor={subject} className="min-w-0 flex-1 py-2 text-sm font-medium" />
         <VariableMenu variables={variables} values={values} onPick={(k) => insert(subject, k)}>
           <Button
@@ -325,7 +347,12 @@ function Fields({ value, resetKey, onChange, values, variables, className }: Pro
         </VariableMenu>
       </div>
 
-      <div className="focus-within:border-ring focus-within:ring-ring/50 flex min-h-64 flex-1 flex-col rounded-md border focus-within:ring-3">
+      <div
+        className={cn(
+          "focus-within:border-ring focus-within:ring-ring/50 flex min-h-64 flex-1 flex-col rounded-md border focus-within:ring-3",
+          bodyClassName,
+        )}
+      >
         <div className="flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1">
           <ToolButton label="Bold" active={body.isActive("bold")} onClick={() => body.chain().focus().toggleBold().run()}>
             <Bold />
@@ -383,8 +410,9 @@ function Fields({ value, resetKey, onChange, values, variables, className }: Pro
 
 /** Subject and body with {{variables}}. Waits for the variable list, so saved {{keys}} show as chips. */
 export function EmailFields(props: Props) {
-  const variablesQ = useEmailVariables();
-  if (!variablesQ.data) return <Skeleton className={cn("h-72 w-full rounded-lg", props.className)} />;
-  setVariableLabels(variablesQ.data);
-  return <Fields {...props} variables={variablesQ.data} />;
+  const variablesQ = useEmailVariables(!props.variables);
+  const variables = props.variables ?? variablesQ.data;
+  if (!variables) return <Skeleton className={cn("h-72 w-full rounded-lg", props.className)} />;
+  setVariableLabels(variables);
+  return <Fields {...props} variables={variables} />;
 }

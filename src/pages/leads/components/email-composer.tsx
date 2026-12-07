@@ -380,7 +380,7 @@ function Composer({ leads, onClose, onSent }: { leads: ComposeLead[]; onClose: (
                     templates={templates}
                     current={templateId}
                     onPick={pick}
-                    onManage={can("email.templates.view") ? () => guard(() => navigate("/leads/email-templates")) : undefined}
+                    onManage={can("email.templates.view") ? () => guard(() => navigate("/email-templates")) : undefined}
                   />
                 </div>
               )}

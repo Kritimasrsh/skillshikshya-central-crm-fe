@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { invoicesService } from "@/services/invoices.service";
-import type { InvoiceEmailConfigPayload, InvoiceListParams } from "@/types/invoices";
+import type { InvoiceListParams } from "@/types/invoices";
 
 /** Flat invoice register. */
 export function useInvoices(params: InvoiceListParams = {}) {
@@ -59,27 +59,6 @@ export function useCancelInvoice() {
       void qc.invalidateQueries({ queryKey: ["lead"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not cancel the invoice")),
-  });
-}
-
-/** Admin only — global invoice-email CC config. */
-export function useInvoiceEmailConfig(enabled = true) {
-  return useQuery({
-    queryKey: ["invoices", "email-config"],
-    enabled,
-    queryFn: () => invoicesService.emailConfig(),
-  });
-}
-
-export function useUpdateInvoiceEmailConfig() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: InvoiceEmailConfigPayload) => invoicesService.updateEmailConfig(payload),
-    onSuccess: () => {
-      toast.success("Email settings saved");
-      void qc.invalidateQueries({ queryKey: ["invoices", "email-config"] });
-    },
-    onError: (e) => toast.error(apiErrorMessage(e, "Could not save the email settings")),
   });
 }
 
