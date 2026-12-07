@@ -1,4 +1,4 @@
-import { Download, GraduationCap, Plus, Search } from "lucide-react";
+import { Download, GraduationCap, Pencil, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,14 @@ import {
 import { ListPager } from "@/components/list-pager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAuth } from "@/context/auth";
 import { useStudents } from "@/hooks/use-students";
 import { apiErrorMessage } from "@/lib/api";
 import { formatDate, formatPhone, initialsOf } from "@/lib/leads-format";
 import { studentsService } from "@/services/students.service";
 import type { ApiStudentStatus } from "@/types/leads-api";
 import { StudentDetailSheet } from "./student-detail-sheet";
-import { StudentFormDialog } from "./student-form-dialog";
+import { EditStudentDialog, StudentFormDialog } from "./student-form-dialog";
 
 const STATUS_TONE: Record<ApiStudentStatus, string> = {
   active: "bg-emerald-500/10 text-emerald-700",
@@ -39,6 +40,9 @@ const STATUS_FILTERS: { value: string; label: string }[] = [
 ];
 
 export default function StudentsPage() {
+  const { hasPerm } = useAuth();
+  const canEdit = hasPerm("student.change_student");
+  const [editId, setEditId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState("all");
@@ -95,9 +99,11 @@ export default function StudentsPage() {
           <Button loading={exporting} variant="outline" onClick={handleExport} disabled={exporting}>
             <Download /> Export CSV
           </Button>
-          <Button variant="brand" onClick={() => setFormOpen(true)}>
-            <Plus /> New student
-          </Button>
+          {hasPerm("student.add_student") && (
+            <Button variant="brand" onClick={() => setFormOpen(true)}>
+              <Plus /> New student
+            </Button>
+          )}
         </div>
       </div>
 
@@ -142,20 +148,21 @@ export default function StudentsPage() {
               <TableHead>Phone</TableHead>
               <TableHead>Enrolled</TableHead>
               <TableHead>Status</TableHead>
+              {canEdit && <TableHead className="w-12" />}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading &&
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={5}>
+                  <TableCell colSpan={canEdit ? 6 : 5}>
                     <Skeleton className="h-6 w-full" />
                   </TableCell>
                 </TableRow>
               ))}
             {!isLoading && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="py-12 text-center">
+                <TableCell colSpan={canEdit ? 6 : 5} className="py-12 text-center">
                   <GraduationCap className="text-muted-foreground mx-auto size-6" />
                   <p className="mt-2 text-sm font-semibold">No students yet</p>
                 </TableCell>
@@ -184,6 +191,22 @@ export default function StudentsPage() {
                     {s.status}
                   </span>
                 </TableCell>
+                {canEdit && (
+                  <TableCell className="pr-4 text-right">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Edit ${s.full_name}`}
+                      title="Edit"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditId(s.id);
+                      }}
+                    >
+                      <Pencil />
+                    </Button>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -202,6 +225,7 @@ export default function StudentsPage() {
       </div>
 
       <StudentFormDialog open={formOpen} onClose={() => setFormOpen(false)} />
+      <EditStudentDialog studentId={editId} onClose={() => setEditId(null)} />
 
       <StudentDetailSheet studentId={detailId} onClose={() => setDetailId(null)} />
     </div>

@@ -1,4 +1,4 @@
-import { CalendarCheck, ExternalLink, FileText, History, Send, Trash2 } from "lucide-react";
+import { CalendarCheck, ExternalLink, FileText, History, Pencil, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,7 @@ import { localToday } from "@/lib/seats";
 import { cn } from "@/lib/utils";
 import type { ApiAttendanceStatus, ApiStudentStatus } from "@/types/leads-api";
 import { TeamsStateBadge } from "../leads/components/teams-licence";
+import { StudentFormDialog } from "./student-form-dialog";
 
 const STATUS_TONE: Record<ApiStudentStatus, string> = {
   active: "bg-emerald-500/15 text-emerald-700",
@@ -373,6 +374,7 @@ export function StudentDetailSheet({
 }) {
   const { data: student, isLoading } = useStudent(studentId);
   const { hasPerm } = useAuth();
+  const [editing, setEditing] = useState(false);
   const { can } = useRole();
   const sees = {
     invoices: hasPerm("invoices.view_invoice"),
@@ -400,6 +402,11 @@ export function StudentDetailSheet({
                 <span className="font-mono">{student.student_id}</span> · {student.phone ? formatPhone(student.phone) : ""}
               </SheetDescription>
               <div className="flex flex-wrap gap-2">
+                {hasPerm("student.change_student") && (
+                  <Button size="sm" variant="outline" className="w-fit" onClick={() => setEditing(true)}>
+                    <Pencil /> Edit
+                  </Button>
+                )}
                 {student.lead != null && can("leads.view") && (
                   <Button size="sm" variant="outline" className="w-fit" asChild>
                     <Link to={`/leads/${student.lead}?tab=activity`}>
@@ -525,6 +532,7 @@ export function StudentDetailSheet({
           )}
         </SheetBody>
       </SheetContent>
+      <StudentFormDialog open={editing && student != null} student={student} onClose={() => setEditing(false)} />
     </Sheet>
   );
 }
