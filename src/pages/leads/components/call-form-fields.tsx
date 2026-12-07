@@ -29,11 +29,29 @@ function sizeText(bytes: number) {
 }
 
 /** Call length in minutes, with one-tap lengths. */
-export function DurationField({ value, onChange }: { value: string; onChange: (minutes: string) => void }) {
+export function DurationField({
+  value,
+  onChange,
+  label = "Duration (minutes)",
+  id,
+}: {
+  value: string;
+  onChange: (minutes: string) => void;
+  label?: string;
+  id?: string;
+}) {
   return (
     <div className="grid gap-2">
-      <Label>Duration (minutes)</Label>
-      <Input type="number" min={0} step={0.5} placeholder="e.g. 4" value={value} onChange={(e) => onChange(e.target.value)} />
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        min={0}
+        step={0.5}
+        placeholder="e.g. 4"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
       <div className="flex flex-wrap gap-1.5">
         {DURATION_CHIPS.map((c) => (
           <Chip key={c.label} active={value === c.minutes} onClick={() => onChange(value === c.minutes ? "" : c.minutes)}>

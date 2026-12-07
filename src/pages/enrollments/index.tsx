@@ -24,9 +24,9 @@ import type { ApiEnrollmentStatus, ApiSeatState } from "@/types/leads-api";
 
 const STATUS_TONE: Record<string, string> = {
   active: "bg-brand-fixed-dim/20 text-brand-container",
-  confirmed: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  completed: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  confirmed: "bg-emerald-500/15 text-emerald-700",
+  completed: "bg-emerald-500/15 text-emerald-700",
+  pending: "bg-amber-500/10 text-amber-600",
   cancelled: "bg-destructive/10 text-destructive",
   dropped_out: "bg-destructive/10 text-destructive",
   transferred: "bg-muted text-muted-foreground",
@@ -234,7 +234,7 @@ export default function EnrollmentsPage() {
                   <TableCell
                     className={cn(
                       "text-right tabular-nums font-medium",
-                      e.remaining > 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400",
+                      e.remaining > 0 ? "text-destructive" : "text-emerald-600",
                     )}
                   >
                     {e.isFullPaid ? "Paid" : formatNPR(e.remaining)}

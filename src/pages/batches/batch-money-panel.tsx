@@ -308,7 +308,7 @@ export function BatchMoneyPanel({
                   </p>
                 )}
                 {c.checklist?.closed_anyway && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                  <p className="text-xs text-amber-600">
                     Closed anyway · {openItems(c.checklist)}
                   </p>
                 )}

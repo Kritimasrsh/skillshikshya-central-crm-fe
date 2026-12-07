@@ -1,4 +1,4 @@
-import { Plus, TextAlignStart } from "lucide-react";
+import { Moon, Plus, Sun, TextAlignStart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Logo } from "@/components/layout/logo";
@@ -6,6 +6,7 @@ import { NotificationBell } from "@/components/layout/notification-bell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
+import { useTheme } from "@/lib/use-theme";
 import { QuickAddLeadDialog } from "@/pages/leads/components/quick-add-lead-dialog";
 
 function greeting(hour: number) {
@@ -14,11 +15,12 @@ function greeting(hour: number) {
   return "Good evening";
 }
 
-/** Orbit header: 70px, white, the greeting on the left and the date and actions on the right. */
+/** Orbit header: 70px, the greeting on the left and the date and actions on the right. */
 export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const { user } = useAuth();
   const { can } = useRole();
   const { pathname } = useLocation();
+  const { theme, toggle } = useTheme();
   // The page the New lead dialog was opened on; leaving that page closes it.
   const [quickAddOn, setQuickAddOn] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -31,7 +33,7 @@ export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const firstName = user?.name?.split(" ")[0] ?? "";
 
   return (
-    <header className="bg-utility-static-white sticky top-0 z-30 flex h-[70px] shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-4 md:px-6 lg:pr-16">
+    <header className="bg-card sticky top-0 z-30 flex h-[70px] shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-4 md:px-6 lg:pr-16">
       <div className="flex min-w-0 items-center gap-3">
         <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenuClick} aria-label="Open navigation">
           <TextAlignStart />
@@ -60,6 +62,15 @@ export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
             />
           </>
         )}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggle}
+          aria-label={theme === "dark" ? "Light theme" : "Dark theme"}
+          title={theme === "dark" ? "Light theme" : "Dark theme"}
+        >
+          {theme === "dark" ? <Sun /> : <Moon />}
+        </Button>
         <NotificationBell />
       </div>
     </header>

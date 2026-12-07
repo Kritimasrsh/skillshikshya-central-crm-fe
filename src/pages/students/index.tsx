@@ -15,18 +15,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useStudents } from "@/hooks/use-students";
 import { apiErrorMessage } from "@/lib/api";
-import { formatDate, initialsOf } from "@/lib/leads-format";
+import { formatDate, formatPhone, initialsOf } from "@/lib/leads-format";
 import { studentsService } from "@/services/students.service";
 import type { ApiStudentStatus } from "@/types/leads-api";
 import { StudentDetailSheet } from "./student-detail-sheet";
 import { StudentFormDialog } from "./student-form-dialog";
 
 const STATUS_TONE: Record<ApiStudentStatus, string> = {
-  active: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  active: "bg-emerald-500/10 text-emerald-700",
   inactive: "bg-muted text-muted-foreground",
-  graduated: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  graduated: "bg-sky-500/10 text-sky-700",
   dropped: "bg-destructive/10 text-destructive",
-  transferred: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  transferred: "bg-amber-500/10 text-amber-700",
 };
 
 const STATUS_FILTERS: { value: string; label: string }[] = [
@@ -165,7 +165,7 @@ export default function StudentsPage() {
               <TableRow key={s.id} className="cursor-pointer" onClick={() => setDetailId(s.id)}>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <span className="bg-brand-fixed-dim/30 text-brand-container dark:text-brand-fixed flex size-9 items-center justify-center rounded-full text-xs font-bold">
+                    <span className="bg-brand-fixed-dim/30 text-brand-container flex size-9 items-center justify-center rounded-full text-xs font-bold">
                       {initialsOf(s.full_name)}
                     </span>
                     <div>
@@ -175,7 +175,7 @@ export default function StudentsPage() {
                   </div>
                 </TableCell>
                 <TableCell className="font-mono text-sm">{s.student_id}</TableCell>
-                <TableCell className="text-muted-foreground text-sm">{s.phone}</TableCell>
+                <TableCell className="text-muted-foreground text-sm">{s.phone ? formatPhone(s.phone) : ""}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">
                   {s.enrolled_at ? formatDate(s.enrolled_at) : "—"}
                 </TableCell>

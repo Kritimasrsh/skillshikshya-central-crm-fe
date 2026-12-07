@@ -212,7 +212,7 @@ function StorageForm({ settings }: { settings: StorageSettings }) {
                 {result.steps.map((s) => (
                   <li key={s.name} className="flex items-start gap-2 px-3 py-2">
                     {s.ok ? (
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
                     ) : (
                       <XCircle className="text-destructive mt-0.5 size-4 shrink-0" />
                     )}

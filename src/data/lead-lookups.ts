@@ -54,10 +54,10 @@ export function outcomeLabel(value: string): string {
 
 /** Old call outcome codes (before outcomes were lead statuses) and their pill colours. */
 export const CALL_OUTCOME_TONE: Record<string, string> = {
-  interested: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
-  requested_counseling: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  follow_up_required: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  call_back_later: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  interested: "bg-orange-500/10 text-orange-600",
+  requested_counseling: "bg-emerald-500/10 text-emerald-600",
+  follow_up_required: "bg-amber-500/10 text-amber-600",
+  call_back_later: "bg-amber-500/10 text-amber-600",
   no_answer: "bg-muted text-muted-foreground",
   busy: "bg-muted text-muted-foreground",
   not_interested: "bg-destructive/10 text-destructive",

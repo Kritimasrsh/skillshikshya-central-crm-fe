@@ -95,7 +95,7 @@ export function CategoryManagerDialog({
                   <span
                     className={
                       cat.is_active
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-full px-2 py-0.5 text-xs font-semibold"
+                        ? "bg-emerald-500/10 text-emerald-700 rounded-full px-2 py-0.5 text-xs font-semibold"
                         : "bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-semibold"
                     }
                   >

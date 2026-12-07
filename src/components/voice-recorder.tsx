@@ -343,7 +343,7 @@ export function VoiceRecorder({
           <span
             className={cn(
               "flex min-w-[4.5rem] items-center justify-end gap-1.5 font-mono text-sm tabular-nums",
-              mode === "recording" ? "text-red-600 dark:text-red-400" : "text-muted-foreground",
+              mode === "recording" ? "text-red-600" : "text-muted-foreground",
             )}
           >
             {mode === "recording" && <span className="size-2 rounded-full bg-red-500" />}

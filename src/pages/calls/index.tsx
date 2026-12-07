@@ -106,7 +106,7 @@ function CallRow({ call }: { call: ApiCall }) {
       <TableCell className="whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5">
           <DirectionIcon
-            className={cn("size-4", outbound ? "text-brand" : "text-emerald-600 dark:text-emerald-400")}
+            className={cn("size-4", outbound ? "text-brand" : "text-emerald-600")}
           />
           {outbound ? "Outbound" : "Inbound"}
         </span>

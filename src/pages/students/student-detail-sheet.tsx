@@ -35,18 +35,18 @@ import {
   useStudentAttendance,
   useStudentDocuments,
 } from "@/hooks/use-students";
-import { formatDate, formatDateTime, formatNPR } from "@/lib/leads-format";
+import { formatDate, formatDateTime, formatNPR, formatPhone } from "@/lib/leads-format";
 import { localToday } from "@/lib/seats";
 import { cn } from "@/lib/utils";
 import type { ApiAttendanceStatus, ApiStudentStatus } from "@/types/leads-api";
 import { TeamsStateBadge } from "../leads/components/teams-licence";
 
 const STATUS_TONE: Record<ApiStudentStatus, string> = {
-  active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  active: "bg-emerald-500/15 text-emerald-700",
   inactive: "bg-muted text-muted-foreground",
-  graduated: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  graduated: "bg-sky-500/15 text-sky-700",
   dropped: "bg-destructive/10 text-destructive",
-  transferred: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  transferred: "bg-amber-500/15 text-amber-700",
 };
 
 function Stat({ label, value }: { label: string; value: string | number }) {
@@ -306,7 +306,7 @@ function AttendanceTab({ studentId }: { studentId: number }) {
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
                       r.status === "present"
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        ? "bg-emerald-500/15 text-emerald-700"
                         : "bg-destructive/10 text-destructive",
                     )}
                   >
@@ -397,7 +397,7 @@ export function StudentDetailSheet({
                 </Badge>
               </SheetTitle>
               <SheetDescription>
-                <span className="font-mono">{student.student_id}</span> · {student.phone}
+                <span className="font-mono">{student.student_id}</span> · {student.phone ? formatPhone(student.phone) : ""}
               </SheetDescription>
               <div className="flex flex-wrap gap-2">
                 {student.lead != null && can("leads.view") && (
@@ -447,7 +447,7 @@ export function StudentDetailSheet({
                     label="Guardian"
                     value={
                       student.guardian_name
-                        ? `${student.guardian_name}${student.guardian_relation ? ` (${student.guardian_relation})` : ""}${student.guardian_phone ? ` · ${student.guardian_phone}` : ""}`
+                        ? `${student.guardian_name}${student.guardian_relation ? ` (${student.guardian_relation})` : ""}${student.guardian_phone ? ` · ${formatPhone(student.guardian_phone)}` : ""}`
                         : null
                     }
                   />
@@ -488,7 +488,7 @@ export function StudentDetailSheet({
                             className={cn(
                               "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
                               p.status === "successful"
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                ? "bg-emerald-500/15 text-emerald-700"
                                 : "bg-muted text-muted-foreground",
                             )}
                           >

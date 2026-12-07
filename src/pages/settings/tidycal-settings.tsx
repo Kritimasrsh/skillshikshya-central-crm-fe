@@ -74,7 +74,7 @@ export function AccountCard({ account, hint }: { account: TidyCalAccount; hint?:
         <p className="text-muted-foreground truncate text-xs">{account.email}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
           <span className="size-2 rounded-full bg-emerald-500" />
           Connected
         </span>

@@ -35,6 +35,7 @@ import { useGroups } from "@/hooks/use-groups";
 import { useDeleteUser, useUsers } from "@/hooks/use-users";
 import { apiErrorMessage } from "@/lib/api";
 import { minutesText } from "@/lib/call-minutes";
+import { formatPhone } from "@/lib/leads-format";
 import { usersService } from "@/services/users.service";
 import type { User } from "@/types";
 import { AddMinutesDialog } from "./call-minutes-dialog";
@@ -172,7 +173,7 @@ export default function UsersPage() {
               <TableRow key={u.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <span className="bg-brand-fixed-dim/30 text-brand-container dark:text-brand-fixed flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                    <span className="bg-brand-fixed-dim/30 text-brand-container flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold">
                       {u.name
                         .split(" ")
                         .map((p) => p[0])
@@ -201,7 +202,7 @@ export default function UsersPage() {
                     "—"
                   )}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{u.phone || "—"}</TableCell>
+                <TableCell className="text-muted-foreground">{u.phone ? formatPhone(u.phone) : "—"}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {u.shift_start && u.shift_end
                     ? `${u.shift_start.slice(0, 5)}–${u.shift_end.slice(0, 5)}`

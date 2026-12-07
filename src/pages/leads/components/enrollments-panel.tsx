@@ -77,20 +77,20 @@ import { TeamsLicenceLine } from "./teams-licence";
 /* ------------------------------------------------------------ status tones */
 
 const ENROLLMENT_TONE: Record<ApiEnrollmentStatus, string> = {
-  pending: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  confirmed: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  pending: "bg-amber-500/15 text-amber-700",
+  confirmed: "bg-sky-500/15 text-sky-700",
+  active: "bg-emerald-500/15 text-emerald-700",
   completed: "bg-brand-fixed-dim/25 text-brand-container",
   cancelled: "bg-muted text-muted-foreground",
   dropped_out: "bg-destructive/10 text-destructive",
-  transferred: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+  transferred: "bg-violet-500/15 text-violet-700",
 };
 
 const PAYMENT_TONE: Record<ApiPaymentStatus, string> = {
-  successful: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  pending: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  successful: "bg-emerald-500/15 text-emerald-700",
+  pending: "bg-amber-500/15 text-amber-700",
   failed: "bg-destructive/10 text-destructive",
-  refunded: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  refunded: "bg-sky-500/15 text-sky-700",
   voided: "bg-muted text-muted-foreground",
 };
 

@@ -311,6 +311,8 @@ export interface ApiCompleteFollowupBody {
   purpose?: string | null;
   /** next = dead */
   dead_reason?: string;
+  /** How long they talked: logs a call of that length. */
+  talk_seconds?: number;
 }
 
 export interface ApiCompleteFollowupResult {

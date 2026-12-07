@@ -500,7 +500,7 @@ export default function TeamsPage() {
           value={s?.safe_to_remove ?? 0}
           loading={summary.isLoading}
           active={tab === "safe_to_remove"}
-          tone={s?.safe_to_remove ? "text-sky-700 dark:text-sky-300" : undefined}
+          tone={s?.safe_to_remove ? "text-sky-700" : undefined}
           onClick={() => setTab("safe_to_remove")}
         />
         <Kpi
@@ -508,7 +508,7 @@ export default function TeamsPage() {
           value={s?.action_required ?? 0}
           loading={summary.isLoading}
           active={tab === "action_required"}
-          tone={s?.action_required ? "text-amber-700 dark:text-amber-400" : undefined}
+          tone={s?.action_required ? "text-amber-700" : undefined}
           onClick={() => setTab("action_required")}
         />
       </div>

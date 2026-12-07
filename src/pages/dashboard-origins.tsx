@@ -25,7 +25,7 @@ function Counts({ origin, counts }: { origin: ApiLeadOrigin; counts?: OriginCoun
       {(counts?.new ?? 0) > 0 && (
         <Link
           to={`/leads?tab=new&origin=${origin}`}
-          className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 hover:underline dark:bg-amber-950 dark:text-amber-300"
+          className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 hover:underline"
         >
           {counts?.new} not answered
         </Link>
@@ -82,7 +82,7 @@ function Sessions() {
         Sessions today <span className="font-semibold tabular-nums">{counts.today}</span>
       </span>
       {counts.no_lead > 0 ? (
-        <span className="font-medium text-violet-700 dark:text-violet-300">{counts.no_lead} not added as lead</span>
+        <span className="font-medium text-violet-700">{counts.no_lead} not added as lead</span>
       ) : (
         <span className="text-muted-foreground">Next 7 days {counts.next_7_days}</span>
       )}
@@ -122,7 +122,7 @@ export function OriginCards({
             className={cn(
               "relative flex flex-col gap-4 overflow-hidden rounded-xl border p-5 pt-6",
               featured
-                ? "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20"
+                ? "border-emerald-200 bg-emerald-50/60"
                 : "bg-card",
             )}
           >

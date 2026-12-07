@@ -397,7 +397,7 @@ export default function ReportsPage() {
                       <TableCell>{r.calls}</TableCell>
                       <TableCell>
                         {r.followups_pending > 0 ? (
-                          <span className="font-semibold text-amber-600 dark:text-amber-400">
+                          <span className="font-semibold text-amber-600">
                             {r.followups_pending}
                           </span>
                         ) : (

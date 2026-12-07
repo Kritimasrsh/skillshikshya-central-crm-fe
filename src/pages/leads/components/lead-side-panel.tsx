@@ -212,7 +212,7 @@ export function LeadSidePanel({
 
             <SheetBody className="space-y-6">
               {lead.deadAt && (
-                <div className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30">
+                <div className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3">
                   <div className="min-w-0 text-sm">
                     <p className="font-medium">{lead.deadReason}</p>
                     <p className="text-muted-foreground text-xs">
@@ -232,7 +232,7 @@ export function LeadSidePanel({
                 </div>
               )}
               {lead.parkedAs && !lead.deadAt && (
-                <div className="flex items-start justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+                <div className="flex items-start justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
                   <div className="min-w-0 text-sm">
                     <p className="font-medium">{PARKED_LABEL[lead.parkedAs]}</p>
                     <p className="text-muted-foreground text-xs">

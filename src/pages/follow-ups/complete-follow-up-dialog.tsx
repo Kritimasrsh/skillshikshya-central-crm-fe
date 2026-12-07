@@ -16,9 +16,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRole } from "@/context/role";
 import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
+import { counselorNeededIn } from "@/lib/counselor-needed";
 import { followUpIso, formatDateToNepalIso, morningOf } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
-import { SuggestionChips } from "@/pages/leads/components/call-form-fields";
+import { AssignYourselfDialog } from "@/pages/leads/components/assign-yourself";
+import { DurationField, SuggestionChips } from "@/pages/leads/components/call-form-fields";
 import type { ApiFollowup } from "@/types/leads-api";
 import { type When, WhenPicker } from "./when-picker";
 
@@ -51,7 +53,7 @@ interface Choice {
 const CHOICES: Choice[] = [
   { key: "follow_up", label: "Next follow-up", icon: CalendarPlus, tone: "text-brand" },
   { key: "not_interested", label: "Not interested", icon: ThumbsDown, tone: "text-destructive" },
-  { key: "next_batch", label: "Interested in next batch", icon: CalendarClock, tone: "text-amber-600 dark:text-amber-400" },
+  { key: "next_batch", label: "Interested in next batch", icon: CalendarClock, tone: "text-amber-600" },
   { key: "done", label: "Nothing more", icon: CheckCircle2, tone: "text-muted-foreground" },
 ];
 
@@ -116,6 +118,9 @@ function CompleteForm({
   const [next, setNext] = useState<Next>(() => (can("followups.add") ? "follow_up" : "done"));
   const [when, setWhen] = useState<When | null>(null);
   const [purpose, setPurpose] = useState(target.purpose ?? "");
+  const [talkMinutes, setTalkMinutes] = useState("");
+  // Talk time logs a call: only the lead's counselor does. Set when the server asks.
+  const [askCounselor, setAskCounselor] = useState<{ counselor: string | null } | null>(null);
 
   const choices = CHOICES.filter((c) => {
     if (c.key === "follow_up") return can("followups.add");
@@ -125,6 +130,7 @@ function CompleteForm({
 
   const statuses = (statusesQ.data?.results ?? []).filter((s) => s.is_active || String(s.id) === statusId);
   const status = statusId && Number(statusId) !== target.statusId ? Number(statusId) : null;
+  const talkSeconds = Math.max(0, Math.round(Number(talkMinutes || 0) * 60)) || 0;
   const ready = next === "follow_up" ? !!when?.date : true;
 
   function save() {
@@ -138,6 +144,7 @@ function CompleteForm({
           next,
           notes: notes.trim(),
           status,
+          ...(talkSeconds > 0 && { talk_seconds: talkSeconds }),
           ...(at &&
             when && {
               scheduled_at: at,
@@ -146,7 +153,13 @@ function CompleteForm({
             }),
         },
       },
-      { onSuccess: (data) => onSaved(data.next_followup) },
+      {
+        onSuccess: (data) => onSaved(data.next_followup),
+        onError: (e) => {
+          const needed = counselorNeededIn(e);
+          if (needed) setAskCounselor(needed);
+        },
+      },
     );
   }
 
@@ -177,6 +190,10 @@ function CompleteForm({
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
+
+        {can("calls.log") && (
+          <DurationField id="followup-talk-time" label="Talk time (minutes)" value={talkMinutes} onChange={setTalkMinutes} />
+        )}
 
         {statuses.length > 0 && (
           <div className="grid gap-2">
@@ -259,6 +276,20 @@ function CompleteForm({
           {SAVE_LABEL[next]}
         </Button>
       </DialogFooter>
+      <AssignYourselfDialog
+        lead={{
+          apiId: target.leadApiId,
+          fullName: target.leadName,
+          assignedTo: askCounselor?.counselor ? "other" : null,
+          assignedToName: askCounselor?.counselor,
+        }}
+        open={askCounselor != null}
+        onCancel={() => setAskCounselor(null)}
+        onAssigned={() => {
+          setAskCounselor(null);
+          save();
+        }}
+      />
     </>
   );
 }

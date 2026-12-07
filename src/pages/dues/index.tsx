@@ -18,7 +18,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDueInMonth, useWhoOwes } from "@/hooks/use-reports";
 import { daysText } from "@/lib/due-dates";
-import { formatDate, formatNPR } from "@/lib/leads-format";
+import { formatDate, formatNPR, formatPhone } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { DuesPerson, OwedGroup, WhoOwesReport } from "@/types/reports-api";
 
@@ -77,7 +77,7 @@ function Person({ row }: { row: DuesPerson }) {
       </Link>
       <p className="text-muted-foreground text-xs">
         {row.student_id ? <span className="font-mono">{row.student_id}</span> : "—"}
-        {row.phone ? ` · ${row.phone}` : ""}
+        {row.phone ? ` · ${formatPhone(row.phone)}` : ""}
       </p>
     </>
   );
@@ -204,7 +204,7 @@ function OwedGroups({
                     type="button"
                     className={cn(
                       "font-semibold hover:underline",
-                      g.filter.counselor === "none" && "text-amber-600 dark:text-amber-400",
+                      g.filter.counselor === "none" && "text-amber-600",
                     )}
                     onClick={() => g.filter && onPick(g.filter)}
                   >

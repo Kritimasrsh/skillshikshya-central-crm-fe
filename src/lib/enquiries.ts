@@ -26,9 +26,9 @@ export function stageLabel(stage?: ApiEnquiryStage | null) {
 
 export const STAGE_CLASS: Record<ApiEnquiryStage, string> = {
   new: "bg-muted text-muted-foreground",
-  contacted: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  interested: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  won: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  contacted: "bg-sky-500/10 text-sky-700",
+  interested: "bg-amber-500/10 text-amber-600",
+  won: "bg-emerald-500/15 text-emerald-700",
   lost: "bg-destructive/10 text-destructive",
 };
 

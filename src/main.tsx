@@ -2,16 +2,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { Toaster } from "sonner";
 import App from "@/App";
+import { ThemedToaster } from "@/components/themed-toaster";
 import { AuthProvider } from "@/context/auth";
 import { loadClarity } from "@/lib/clarity";
+import { applyTheme } from "@/lib/use-theme";
 import "./index.css";
 
 loadClarity();
 
-// Orbit is light only. Clear the old dark-mode choice.
-document.documentElement.classList.remove("dark");
+// The theme picked in the header (index.html applies it before the page draws).
+applyTheme();
+// The dark mode from before the Orbit look; the new one has its own setting.
 window.localStorage.removeItem("scc.theme");
 
 const queryClient = new QueryClient({
@@ -30,7 +32,7 @@ createRoot(document.getElementById("root")!).render(
         <BrowserRouter>
           <App />
         </BrowserRouter>
-        <Toaster richColors closeButton position="bottom-right" />
+        <ThemedToaster />
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

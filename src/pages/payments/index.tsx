@@ -24,8 +24,8 @@ import { usePaymentAccounts } from "@/hooks/use-lead-config";
 import type { ApiPaymentStatus } from "@/types/leads-api";
 
 const STATUS_TONE: Record<string, string> = {
-  successful: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  successful: "bg-emerald-500/15 text-emerald-700",
+  pending: "bg-amber-500/10 text-amber-600",
   failed: "bg-destructive/10 text-destructive",
   refunded: "bg-muted text-muted-foreground",
   voided: "bg-muted text-muted-foreground",

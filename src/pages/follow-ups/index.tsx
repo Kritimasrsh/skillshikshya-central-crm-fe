@@ -31,7 +31,7 @@ import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
 
 const BUCKETS = [
   { key: "overdue", label: "Overdue", tone: "text-destructive" },
-  { key: "today", label: "Due today", tone: "text-amber-600 dark:text-amber-400" },
+  { key: "today", label: "Due today", tone: "text-amber-600" },
   { key: "upcoming", label: "Upcoming", tone: "text-brand" },
 ] as const;
 
