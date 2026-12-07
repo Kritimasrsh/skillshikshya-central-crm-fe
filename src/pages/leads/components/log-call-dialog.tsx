@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRole } from "@/context/role";
 import { useLeadOptions } from "@/hooks/use-lead-options";
 import type { ApiLead, ApiLeadAction } from "@/types/leads-api";
+import { parseCallTime } from "@/lib/call-time";
 import { followUpIso, splitFollowUp } from "@/lib/leads-format";
 import { NEXT_ACTIONS, minutesFromNow } from "@/lib/quick-times";
 import {
@@ -168,7 +169,9 @@ function LogCallForm({
         loading={logCall.saving}
         variant="brand"
         onClick={() => void submit()}
-        disabled={saving || recording || target?.apiId == null || (pickLead && !call.callDate)}
+        disabled={
+          saving || recording || target?.apiId == null || (pickLead && !call.callDate) || parseCallTime(call.duration) == null
+        }
       >
         {pickLead ? "Add call" : "Log call"}
       </Button>

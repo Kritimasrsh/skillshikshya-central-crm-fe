@@ -16,6 +16,7 @@ import { useRole } from "@/context/role";
 import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { counselorNeededIn } from "@/lib/counselor-needed";
+import { parseCallTime } from "@/lib/call-time";
 import { followUpIso, formatDateToNepalIso, morningOf } from "@/lib/leads-format";
 import { ActionChips } from "@/pages/leads/components/action-chips";
 import { AssignYourselfDialog } from "@/pages/leads/components/assign-yourself";
@@ -114,13 +115,14 @@ function CompleteForm({
 
   const statuses = (statusesQ.data?.results ?? []).filter((s) => s.is_active || String(s.id) === statusId);
   const status = statusId && Number(statusId) !== target.statusId ? Number(statusId) : null;
-  const talkSeconds = Math.max(0, Math.round(Number(talkMinutes || 0) * 60)) || 0;
+  const talkSeconds = parseCallTime(talkMinutes);
   // A lead marked not interested gets no follow-up.
   const canFollowUp = can("followups.add") && action?.kind !== "not_interested";
   const next = canFollowUp && when?.date ? "follow_up" : "done";
   const convert = action?.kind === "enrolled" && (can("enrollment.create") || can("enrollment.manage"));
 
   function save() {
+    if (talkSeconds == null) return;
     const at = next === "follow_up" && when ? followUpIso(when.date, when.time) : undefined;
     complete.mutate(
       {
@@ -131,7 +133,7 @@ function CompleteForm({
           notes: notes.trim(),
           status,
           ...(action && { action: action.id }),
-          ...(talkSeconds > 0 && { talk_seconds: talkSeconds }),
+          ...(talkSeconds && { talk_seconds: talkSeconds }),
           ...(at &&
             when && {
               scheduled_at: at,
@@ -179,7 +181,7 @@ function CompleteForm({
         </div>
 
         {can("calls.log") && (
-          <DurationField id="followup-talk-time" label="Talk time (minutes)" value={talkMinutes} onChange={setTalkMinutes} />
+          <DurationField id="followup-talk-time" label="Talk time" value={talkMinutes} onChange={setTalkMinutes} />
         )}
 
         {statuses.length > 0 && (
@@ -236,6 +238,7 @@ function CompleteForm({
           type="submit"
           form="complete-follow-up"
           variant="brand"
+          disabled={talkSeconds == null}
           loading={complete.isPending}
         >
           {next === "follow_up" ? "Complete and set next" : "Complete"}

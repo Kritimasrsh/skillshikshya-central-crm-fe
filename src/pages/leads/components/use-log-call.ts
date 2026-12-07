@@ -2,6 +2,7 @@ import type { RecordedAudio } from "@/components/voice-recorder";
 import { useAuth } from "@/context/auth";
 import { useAddCall, useUploadCallRecording } from "@/hooks/use-leads";
 import { fileSeconds } from "@/lib/audio-waveform";
+import { parseCallTime } from "@/lib/call-time";
 import { followUpIso } from "@/lib/leads-format";
 import type { ApiCallDirection } from "@/types/leads-api";
 
@@ -24,7 +25,7 @@ export interface CallDraft {
   action: number | null;
   /** The lead status picked as the outcome (its id), or empty. */
   outcome: string;
-  /** Minutes, as typed ("0.5" for 30 seconds). */
+  /** As typed: "5" is 5 min, "1.5" or "1:5" is 1 min 50 sec (lib/call-time.ts). */
   duration: string;
   recording: CallRecording;
   /** When the call was made; empty means now. */
@@ -60,7 +61,8 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null 
 
   async function log(call: CallDraft): Promise<boolean> {
     if (lead?.apiId == null) return false;
-    const seconds = call.duration ? Math.round(Number(call.duration) * 60) : 0;
+    const seconds = parseCallTime(call.duration);
+    if (seconds == null) return false;
     let saved;
     try {
       saved = await addCall.mutateAsync({
