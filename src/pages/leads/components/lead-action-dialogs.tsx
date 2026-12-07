@@ -30,6 +30,7 @@ import {
 import { useAssignLead, useDeleteLead } from "@/hooks/use-leads";
 import { useCounselors } from "@/hooks/use-users";
 import { ScheduleFollowUpDialog } from "@/pages/follow-ups/schedule-follow-up-dialog";
+import { EmailComposer } from "./email-composer";
 import { EnrollDialog } from "./enroll-dialog";
 import { PaymentDialog } from "./enrollment-dialogs";
 import { LogCallDialog } from "./log-call-dialog";
@@ -43,6 +44,7 @@ export type LeadAction =
   | "payment"
   | "delete"
   | "mark_dead"
+  | "email"
   | null;
 
 /** Minimal shape the dialogs need — satisfied by both Lead and LeadListItem. */
@@ -53,6 +55,7 @@ export interface LeadActionTarget {
   /** Numeric backend id — required to persist actions on the live path. */
   apiId?: number;
   primaryPhone?: string;
+  email?: string;
   isConverted?: boolean;
   primaryCourseId?: number | string | null;
 }
@@ -65,7 +68,7 @@ interface Props {
   onDeleted?: (apiId: number) => void;
 }
 
-/** The lead quick actions: log a call, follow-up, assign, convert, payment, mark dead and delete. */
+/** The lead quick actions: log a call, follow-up, email, assign, convert, payment, mark dead and delete. */
 export function LeadActionDialogs({ action, lead, onClose, onDeleted }: Props) {
   const name = lead?.fullName ?? "lead";
   const assignLead = useAssignLead();
@@ -87,6 +90,11 @@ export function LeadActionDialogs({ action, lead, onClose, onDeleted }: Props) {
     <>
       <LogCallDialog open={action === "log_call"} onClose={onClose} lead={lead} />
       <MarkDeadDialog open={action === "mark_dead"} onClose={onClose} lead={lead} />
+      <EmailComposer
+        open={action === "email"}
+        onClose={onClose}
+        leads={lead?.apiId != null ? [{ id: lead.apiId, name: lead.fullName, email: lead.email }] : []}
+      />
 
       <AlertDialog open={action === "delete"} onOpenChange={(o) => !o && onClose()}>
         <AlertDialogContent>
