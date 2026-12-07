@@ -469,7 +469,12 @@ export interface ApiEnrollment {
     state: ApiTeamsState;
     state_label: string;
     reason: string;
+    /** The email has the VS Code guide. */
+    is_coding?: boolean;
+    has_password?: boolean;
   } | null;
+  /** The course is ticked Coding. */
+  course_is_coding?: boolean;
   enrollment_date: string | null;
   status: ApiEnrollmentStatus;
   listed_fee: string;
@@ -1017,6 +1022,12 @@ export interface ApiTeamsLicence {
   details_sent_to: string;
   /** Null once taken back. */
   state: { state: ApiTeamsState; label: string; reason: string } | null;
+  /** The student's own email (where the sign-in goes). */
+  student_email: string;
+  /** The email has the VS Code guide. */
+  is_coding: boolean;
+  /** The Teams password is saved (Resend uses it). */
+  has_password: boolean;
   /** Only when sign-in details were emailed with this request. */
   email?: { status: "sent" | "failed" | "skipped" | "queued"; to: string; error: string };
 }
@@ -1274,4 +1285,14 @@ export interface LedgerParams {
   sheet_call_status?: string;
   sheet_course?: string;
   ledger_year?: number;
+}
+
+/** A student in a batch with no Teams licence, for the Add form. */
+export interface ApiTeamsStudentOption {
+  enrollment: number;
+  name: string;
+  email: string;
+  course_name: string;
+  batch_name: string | null;
+  is_coding: boolean;
 }

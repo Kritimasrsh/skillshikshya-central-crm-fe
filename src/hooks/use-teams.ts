@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
-import { type GiveLicencePayload, teamsService } from "@/services/teams.service";
+import { type EditLicencePayload, type GiveLicencePayload, teamsService } from "@/services/teams.service";
 import type {
   ApiTeamsAccountParams,
   ApiTeamsLicence,
@@ -66,7 +66,7 @@ export function useGiveLicence() {
 export function useSendTeamsDetails() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, password }: { id: number; password: string }) =>
+    mutationFn: ({ id, password }: { id: number; password?: string }) =>
       teamsService.sendDetails(id, password),
     onSuccess: (licence) => {
       emailToast(licence);
@@ -123,5 +123,27 @@ export function useRestoreTeamsAccount() {
       refresh(qc);
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not restore the account")),
+  });
+}
+
+/** Students in a batch with no licence, for the Add form. */
+export function useTeamsStudents(search: string, enabled = true) {
+  return useQuery({
+    queryKey: ["teams", "students", search],
+    queryFn: () => teamsService.students(search),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useEditLicence() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: EditLicencePayload & { id: number }) => teamsService.edit(id, payload),
+    onSuccess: (licence) => {
+      toast.success("Teams licence saved", { description: licence.account });
+      refresh(qc);
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not save the licence")),
   });
 }

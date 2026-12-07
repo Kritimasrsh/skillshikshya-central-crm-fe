@@ -5,15 +5,27 @@ import type {
   ApiTeamsAccountParams,
   ApiTeamsLicence,
   ApiTeamsLicenceParams,
+  ApiTeamsStudentOption,
   ApiTeamsSummary,
 } from "@/types/leads-api";
 
 export interface GiveLicencePayload {
   enrollment: number;
-  teams_account: number;
-  /** Emailed to the student with the account when send_details is on. Not stored. */
+  /** A ready account, or a Teams email typed in (added to the accounts if new). */
+  teams_account?: number;
+  account_email?: string;
+  /** Saved encrypted on the licence and emailed when send_details is on. */
   password?: string;
+  /** Left out: as the course is ticked. */
+  is_coding?: boolean;
   send_details?: boolean;
+}
+
+export interface EditLicencePayload {
+  account_email?: string;
+  /** Blank keeps the saved password. */
+  password?: string;
+  is_coding?: boolean;
 }
 
 /** Microsoft Teams accounts and the licences given to students. */
@@ -55,9 +67,28 @@ export const teamsService = {
     return data;
   },
 
-  async sendDetails(id: number, password: string) {
+  /** Blank password: the saved one. */
+  async sendDetails(id: number, password = "") {
     const { data } = await api.post<ApiTeamsLicence>(`/teams-licences/${id}/send-details/`, {
       password,
+    });
+    return data;
+  },
+
+  async edit(id: number, payload: EditLicencePayload) {
+    const { data } = await api.post<ApiTeamsLicence>(`/teams-licences/${id}/edit/`, payload);
+    return data;
+  },
+
+  async password(id: number) {
+    const { data } = await api.get<{ password: string }>(`/teams-licences/${id}/password/`);
+    return data.password;
+  },
+
+  /** Students in a batch with no licence. */
+  async students(search = "") {
+    const { data } = await api.get<ApiTeamsStudentOption[]>("/teams-licences/students/", {
+      params: search ? { search } : undefined,
     });
     return data;
   },

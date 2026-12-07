@@ -3,8 +3,11 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
   Mail,
   MoreHorizontal,
+  Pencil,
   Plus,
   Search,
   Undo2,
@@ -30,6 +33,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -49,25 +53,28 @@ import {
   useTeamsLicences,
   useTeamsSummary,
 } from "@/hooks/use-teams";
-import { formatDate } from "@/lib/leads-format";
+import { formatDate, formatDateTime } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
-import type { ApiTeamsAccount, ApiTeamsState } from "@/types/leads-api";
+import { teamsService } from "@/services/teams.service";
+import type { ApiTeamsAccount, ApiTeamsLicence, ApiTeamsState } from "@/types/leads-api";
 import {
   FreeLicenceDialog,
   SendTeamsDetailsDialog,
+  TeamsLicenceDialog,
   TeamsStateBadge,
 } from "../leads/components/teams-licence";
+import { useResendTeamsEmail } from "../leads/components/use-resend-teams-email";
 
-type Tab = "all" | ApiTeamsState | "taken_back";
+type View = "students" | "accounts" | "taken_back";
+type AccountTab = "all" | ApiTeamsState;
 
-const TABS: { value: Tab; label: string }[] = [
+const ACCOUNT_TABS: { value: AccountTab; label: string }[] = [
   { value: "all", label: "All" },
   { value: "ready", label: "Ready to give" },
   { value: "in_use", label: "In use" },
   { value: "safe_to_remove", label: "Safe to remove" },
   { value: "action_required", label: "Action required" },
   { value: "retired", label: "Retired" },
-  { value: "taken_back", label: "Taken back" },
 ];
 
 const PAGE_SIZE = 20;
@@ -334,6 +341,177 @@ function AccountsTable({
   );
 }
 
+/** The saved password as dots, shown on a tap. */
+function PasswordCell({ licence }: { licence: ApiTeamsLicence }) {
+  const [shown, setShown] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  if (!licence.has_password) return <span className="text-muted-foreground text-xs">Not saved</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="font-mono text-sm">{shown ?? "••••••••"}</span>
+      <button
+        type="button"
+        aria-label={shown ? "Hide password" : "Show password"}
+        className="text-muted-foreground hover:text-foreground rounded p-1"
+        onClick={async () => {
+          if (shown) return setShown(null);
+          setLoading(true);
+          try {
+            setShown(await teamsService.password(licence.id));
+          } finally {
+            setLoading(false);
+          }
+        }}
+      >
+        {loading ? <Spinner className="size-4" /> : shown ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </span>
+  );
+}
+
+function StudentsTable({
+  search,
+  onEdit,
+  onTakeBack,
+}: {
+  search: string;
+  onEdit: (licence: ApiTeamsLicence) => void;
+  onTakeBack: (licence: ApiTeamsLicence) => void;
+}) {
+  const { hasPerm } = useAuth();
+  const canSend = hasPerm("lead.add_teamslicence");
+  const canChange = hasPerm("lead.change_teamslicence");
+  const { resend, pending, dialog } = useResendTeamsEmail();
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [search]);
+  const { data, isLoading } = useTeamsLicences({
+    page,
+    page_size: PAGE_SIZE,
+    search: search || undefined,
+    open: true,
+  });
+  const rows = data?.results ?? [];
+  const count = data?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+
+  return (
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="pl-6">ID</TableHead>
+            <TableHead>Created</TableHead>
+            <TableHead>Student</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Teams email</TableHead>
+            <TableHead>Password</TableHead>
+            <TableHead>Email sent</TableHead>
+            <TableHead className="pr-4" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading &&
+            Array.from({ length: 3 }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell colSpan={8} className="pl-6">
+                  <Skeleton className="h-5 w-full" />
+                </TableCell>
+              </TableRow>
+            ))}
+          {!isLoading && rows.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={8} className="text-muted-foreground py-10 text-center">
+                No Teams licences.
+              </TableCell>
+            </TableRow>
+          )}
+          {!isLoading &&
+            rows.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell className="text-muted-foreground pl-6 tabular-nums">{r.id}</TableCell>
+                <TableCell className="whitespace-nowrap">{formatDate(r.assigned_at)}</TableCell>
+                <TableCell className="max-w-52 min-w-28 whitespace-normal">
+                  <Link to={`/leads/${r.lead}`} className="font-semibold hover:underline">
+                    {r.name}
+                  </Link>
+                  <p className="text-muted-foreground text-xs">
+                    {r.course_name}
+                    {r.batch_name ? ` · ${r.batch_name}` : ""}
+                    {r.is_coding ? " · Coding" : ""}
+                  </p>
+                </TableCell>
+                <TableCell className="max-w-32 truncate text-sm" title={r.student_email || undefined}>
+                  {r.student_email || <span className="text-muted-foreground">—</span>}
+                </TableCell>
+                <TableCell className="text-sm">{r.account}</TableCell>
+                <TableCell>
+                  <PasswordCell licence={r} />
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {r.details_sent_at ? (
+                    <span title={formatDateTime(r.details_sent_at)}>{formatDate(r.details_sent_at)}</span>
+                  ) : (
+                    <span className="text-muted-foreground text-xs">Not sent</span>
+                  )}
+                </TableCell>
+                <TableCell className="pr-4 whitespace-nowrap">
+                  {canSend && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mr-1"
+                      aria-label="Resend email"
+                      loading={pending === r.id}
+                      onClick={() => resend(r)}
+                    >
+                      <Mail /> Resend
+                    </Button>
+                  )}
+                  {canChange && (
+                    <>
+                      <Button size="icon" variant="ghost" aria-label="Edit" title="Edit" onClick={() => onEdit(r)}>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Take back"
+                        title="Take back"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => onTakeBack(r)}
+                      >
+                        <Undo2 />
+                      </Button>
+                    </>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+        </TableBody>
+      </Table>
+      {count > PAGE_SIZE && (
+        <div className="bg-muted/50 flex items-center justify-between border-t px-6 py-3">
+          <span className="text-muted-foreground text-sm">
+            Showing {rows.length} of {count}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <ChevronLeft />
+            </Button>
+            <span className="text-muted-foreground text-sm">
+              {page} / {totalPages}
+            </span>
+            <Button variant="ghost" size="icon" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+              <ChevronRight />
+            </Button>
+          </div>
+        </div>
+      )}
+      {dialog}
+    </>
+  );
+}
+
 function TakenBackTable({ search }: { search: string }) {
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [search]);
@@ -430,10 +608,13 @@ function TakenBackTable({ search }: { search: string }) {
 
 export default function TeamsPage() {
   const { hasPerm } = useAuth();
-  const [tab, setTab] = useState<Tab>("all");
+  const [view, setView] = useState<View>("students");
+  const [tab, setTab] = useState<AccountTab>("all");
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [adding, setAdding] = useState(false);
+  const [giving, setGiving] = useState(false);
+  const [editing, setEditing] = useState<ApiTeamsLicence | null>(null);
   const [sending, setSending] = useState<{ id: number; account: string } | null>(null);
   const [takingBack, setTakingBack] = useState<{ id: number; account: string } | null>(null);
   const [retiring, setRetiring] = useState<ApiTeamsAccount | null>(null);
@@ -446,31 +627,36 @@ export default function TeamsPage() {
 
   const summary = useTeamsSummary();
   const accounts = useTeamsAccounts(
-    {
-      search: debounced || undefined,
-      state: tab === "all" || tab === "taken_back" ? undefined : tab,
-    },
-    tab !== "taken_back",
+    { search: debounced || undefined, state: tab === "all" ? undefined : tab },
+    view === "accounts",
   );
   const rows = useMemo(() => accounts.data ?? [], [accounts.data]);
   const s = summary.data;
 
   const licenceOf = (r: ApiTeamsAccount) => (r.licence ? { id: r.licence.id, account: r.email } : null);
+  const pickTab = (t: AccountTab) => {
+    setView("accounts");
+    setTab(t);
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">
-            Teams licences
-          </h1>
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Teams licences</h1>
+        <div className="flex flex-wrap gap-2">
+          {hasPerm("lead.add_teamsaccount") && (
+            <Button variant="outline" onClick={() => setAdding(true)}>
+              <Plus />
+              Add accounts
+            </Button>
+          )}
+          {hasPerm("lead.add_teamslicence") && (
+            <Button variant="brand" onClick={() => setGiving(true)}>
+              <Plus />
+              Add Teams licence
+            </Button>
+          )}
         </div>
-        {hasPerm("lead.add_teamsaccount") && (
-          <Button variant="brand" onClick={() => setAdding(true)}>
-            <Plus />
-            Add accounts
-          </Button>
-        )}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -478,68 +664,83 @@ export default function TeamsPage() {
           label="Total"
           value={s?.total ?? 0}
           loading={summary.isLoading}
-          active={tab === "all"}
-          onClick={() => setTab("all")}
+          active={view === "accounts" && tab === "all"}
+          onClick={() => pickTab("all")}
         />
         <Kpi
           label="Ready to give"
           value={s?.ready ?? 0}
           loading={summary.isLoading}
-          active={tab === "ready"}
-          onClick={() => setTab("ready")}
+          active={view === "accounts" && tab === "ready"}
+          onClick={() => pickTab("ready")}
         />
         <Kpi
           label="In use"
           value={s?.in_use ?? 0}
           loading={summary.isLoading}
-          active={tab === "in_use"}
-          onClick={() => setTab("in_use")}
+          active={view === "students"}
+          onClick={() => setView("students")}
         />
         <Kpi
           label="Safe to remove"
           value={s?.safe_to_remove ?? 0}
           loading={summary.isLoading}
-          active={tab === "safe_to_remove"}
+          active={view === "accounts" && tab === "safe_to_remove"}
           tone={s?.safe_to_remove ? "text-sky-700" : undefined}
-          onClick={() => setTab("safe_to_remove")}
+          onClick={() => pickTab("safe_to_remove")}
         />
         <Kpi
           label="Action required"
           value={s?.action_required ?? 0}
           loading={summary.isLoading}
-          active={tab === "action_required"}
+          active={view === "accounts" && tab === "action_required"}
           tone={s?.action_required ? "text-amber-700" : undefined}
-          onClick={() => setTab("action_required")}
+          onClick={() => pickTab("action_required")}
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-          <TabsList className="h-auto flex-wrap">
-            {TABS.filter((t) => t.value !== "taken_back" || hasPerm("lead.view_teamslicence")).map((t) => (
-              <TabsTrigger key={t.value} value={t.value}>
-                {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[16rem]">
-            <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
-            <Input
-              placeholder="Search account or student…"
-              className="pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Tabs value={view} onValueChange={(v) => setView(v as View)}>
+            <TabsList>
+              <TabsTrigger value="students">Students</TabsTrigger>
+              <TabsTrigger value="accounts">Accounts</TabsTrigger>
+              <TabsTrigger value="taken_back">Taken back</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {view === "accounts" && (
+            <Tabs value={tab} onValueChange={(v) => setTab(v as AccountTab)}>
+              <TabsList className="h-auto flex-wrap">
+                {ACCOUNT_TABS.map((t) => (
+                  <TabsTrigger key={t.value} value={t.value}>
+                    {t.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+        </div>
+        <div className="relative min-w-[16rem]">
+          <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" />
+          <Input
+            placeholder={view === "accounts" ? "Search account or student…" : "Search student or Teams email…"}
+            className="pl-9"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
       </div>
 
       <div className="bg-card overflow-hidden rounded-lg border">
-        {tab === "taken_back" ? (
-          <TakenBackTable search={debounced} />
-        ) : (
+        {view === "students" && (
+          <StudentsTable
+            search={debounced}
+            onEdit={setEditing}
+            onTakeBack={(r) => setTakingBack({ id: r.id, account: r.account })}
+          />
+        )}
+        {view === "taken_back" && <TakenBackTable search={debounced} />}
+        {view === "accounts" && (
           <AccountsTable
             rows={rows}
             loading={accounts.isLoading}
@@ -550,6 +751,8 @@ export default function TeamsPage() {
         )}
       </div>
 
+      <TeamsLicenceDialog open={giving} onClose={() => setGiving(false)} />
+      <TeamsLicenceDialog open={editing != null} licence={editing} onClose={() => setEditing(null)} />
       <AddAccountsDialog open={adding} onClose={() => setAdding(false)} />
       <SendTeamsDetailsDialog licence={sending} onClose={() => setSending(null)} />
       <FreeLicenceDialog licence={takingBack} onClose={() => setTakingBack(null)} />
