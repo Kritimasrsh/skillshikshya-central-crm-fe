@@ -76,7 +76,7 @@ export function useUpdateInvoiceEmailConfig() {
   return useMutation({
     mutationFn: (payload: InvoiceEmailConfigPayload) => invoicesService.updateEmailConfig(payload),
     onSuccess: () => {
-      toast.success("Invoice email settings saved");
+      toast.success("Email settings saved");
       void qc.invalidateQueries({ queryKey: ["invoices", "email-config"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not save the email settings")),

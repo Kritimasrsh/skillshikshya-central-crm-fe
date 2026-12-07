@@ -34,6 +34,7 @@ interface FormState {
   one_time_payment_discount: string;
   syllabus: string;
   remarks: string;
+  is_coding: boolean;
   categories: number[];
 }
 
@@ -44,6 +45,7 @@ const emptyForm: FormState = {
   one_time_payment_discount: "",
   syllabus: "",
   remarks: "",
+  is_coding: false,
   categories: [],
 };
 
@@ -55,6 +57,7 @@ function toForm(course: Course): FormState {
     one_time_payment_discount: course.one_time_payment_discount ?? "",
     syllabus: course.syllabus ?? "",
     remarks: course.remarks ?? "",
+    is_coding: course.is_coding ?? false,
     categories: course.categories ?? [],
   };
 }
@@ -97,6 +100,7 @@ export function CourseFormDialog({
       one_time_payment_discount: form.one_time_payment_discount || undefined,
       syllabus: form.syllabus || undefined,
       remarks: form.remarks || undefined,
+      is_coding: form.is_coding,
       categories: form.categories,
     };
     if (isEdit) {
@@ -187,6 +191,10 @@ export function CourseFormDialog({
                 onChange={(e) => set("remarks", e.target.value)}
               />
             </div>
+            <label className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm sm:col-span-2">
+              <Checkbox checked={form.is_coding} onCheckedChange={(checked) => set("is_coding", checked === true)} />
+              Coding course
+            </label>
             {categoriesQ.data && categoriesQ.data.results.length > 0 && (
               <div className="space-y-2 sm:col-span-2">
                 <Label>Categories</Label>
