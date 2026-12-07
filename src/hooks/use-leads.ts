@@ -120,7 +120,7 @@ export function useLeadsList(
   const query = useQuery({
     queryKey: ["leads", "list", apiParams],
     queryFn: () => leadsService.list(apiParams),
-    placeholderData: keepPreviousData,
+    placeholderData: keepSameTab(tab),
   });
 
   return {
@@ -131,32 +131,35 @@ export function useLeadsList(
   };
 }
 
-/** How many leads a tab holds with these filters (for the tab label). */
-/** How many leads each tab has, for the tabs not open (the open one's count comes with its list). */
-export function useLeadCounts(filters: LeadFilterState, tabs: LeadTab[], open: LeadTab) {
+/**
+ * Keep showing the last page while the next one loads, but only within one
+ * tab: another tab's rows or count never stand in for this tab's.
+ */
+function keepSameTab<T>(tab?: LeadTab) {
+  const wanted = tabSignature(tabParams(tab));
+  return (previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) => {
+    const params = previousQuery?.queryKey[2] as LeadListParams | undefined;
+    return params && tabSignature(params) === wanted ? previous : undefined;
+  };
+}
+
+function tabSignature({ responded, dead, action }: Pick<LeadListParams, "responded" | "dead" | "action">) {
+  return `${responded ?? ""}|${dead ?? ""}|${action ?? ""}`;
+}
+
+/** How many leads each tab holds with these filters, for the tab labels. */
+export function useLeadCounts(filters: LeadFilterState, tabs: LeadTab[]) {
   const results = useQueries({
     queries: tabs.map((tab) => {
       const apiParams = { ...buildApiParams(filters, 1, 1, "-created_at"), ...tabParams(tab) };
       return {
         queryKey: ["leads", "list", apiParams],
         queryFn: () => leadsService.list(apiParams),
-        placeholderData: keepPreviousData,
-        enabled: tab !== open,
+        placeholderData: keepSameTab<Awaited<ReturnType<typeof leadsService.list>>>(tab),
       };
     }),
   });
   return Object.fromEntries(tabs.map((tab, i) => [tab, results[i]?.data?.count])) as Partial<Record<LeadTab, number>>;
-}
-
-export function useLeadCount(filters: LeadFilterState, tab: LeadTab, enabled = true) {
-  const apiParams = { ...buildApiParams(filters, 1, 1, "-created_at"), ...tabParams(tab) };
-  const query = useQuery({
-    queryKey: ["leads", "list", apiParams],
-    queryFn: () => leadsService.list(apiParams),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-  return query.data?.count;
 }
 
 /* ----------------------------------------------------------- detail hook */
