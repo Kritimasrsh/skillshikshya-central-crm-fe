@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  BookText,
   CalendarClock,
   ChevronDown,
   CreditCard,
@@ -70,6 +71,7 @@ const navGroups: NavGroup[] = [
     label: "Sales",
     items: [
       { to: "/leads", label: "Leads", icon: UserRound, cap: "leads.view", except: ["/leads/email-templates"] },
+      { to: "/ledger", label: "Ledger", icon: BookText, cap: "leads.view" },
       { to: "/follow-ups", label: "Follow-ups", icon: CalendarClock, cap: "followups.view" },
       { to: "/online-counseling", label: "Online counseling", icon: Video, cap: "leads.view" },
       { to: "/calls", label: "Calls", icon: PhoneCall, cap: "calls.view" },

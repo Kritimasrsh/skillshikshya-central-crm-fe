@@ -69,6 +69,7 @@ import { PARKED_LABEL } from "@/lib/lead-parked";
 import { cn } from "@/lib/utils";
 import type { Activity, LeadCustomData } from "@/types/leads";
 import { LeadTimeline } from "./components/lead-timeline";
+import { SheetRows } from "./components/sheet-rows";
 import { CallRecordingPlayer } from "./components/voice-notes";
 import { EditCallDialog } from "./components/edit-call-dialog";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
@@ -300,6 +301,8 @@ export default function LeadDetailPage() {
     followups: can("followups.view"),
     enrollment: can("enrollment.view"),
     payments: can("payment.view"),
+    // The old Google Sheet's rows, every column.
+    sheet: lead.apiId != null && !!lead.sheetRowsCount,
   };
   // Old links: ?tab=history is now Activity, ?tab=calls is on Enquiries.
   const OLD_TABS: Record<string, keyof typeof tabs> = { history: "activity", calls: "enquiries" };
@@ -482,6 +485,9 @@ export default function LeadDetailPage() {
             {tabs.payments && (
               <TabsTrigger value="payments" className={TAB_ACTIVE}>Payments</TabsTrigger>
             )}
+            {tabs.sheet && (
+              <TabsTrigger value="sheet" className={TAB_ACTIVE}>Sheet</TabsTrigger>
+            )}
           </TabsList>
 
           <div className="p-5">
@@ -625,6 +631,13 @@ export default function LeadDetailPage() {
             <TabsContent value="activity" className="space-y-6">
               {lead.apiId != null && <LeadTimeline leadId={lead.apiId} />}
             </TabsContent>
+
+            {/* The old Google Sheet's rows */}
+            {tabs.sheet && lead.apiId != null && (
+              <TabsContent value="sheet" className="max-w-3xl">
+                <SheetRows leadId={lead.apiId} />
+              </TabsContent>
+            )}
 
             {/* Follow-ups */}
             {tabs.followups && (

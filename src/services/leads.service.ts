@@ -33,6 +33,10 @@ import type {
   ApiLeadOrigin,
   ApiCompleteFollowupBody,
   ApiCompleteFollowupResult,
+  ApiLeadSheetRow,
+  ApiLedgerLead,
+  ApiLedgerOptions,
+  LedgerParams,
 } from "@/types/leads-api";
 import type { ApiInvoice } from "@/types/invoices";
 
@@ -130,6 +134,20 @@ export const leadsService = {
   },
   async summary() {
     const { data } = await api.get<LeadSummary>("/leads/summary/");
+    return data;
+  },
+  /** Leads on Ledger (from the old sheet, not answered yet), newest sheet date first. */
+  async ledger(params: LedgerParams = {}) {
+    const { data } = await api.get<Paginated<ApiLedgerLead>>("/leads/ledger/", { params });
+    return data;
+  },
+  async ledgerOptions() {
+    const { data } = await api.get<ApiLedgerOptions>("/leads/ledger-options/");
+    return data;
+  },
+  /** The lead's rows from the old sheet, newest first. */
+  async sheetRows(id: number) {
+    const { data } = await api.get<ApiLeadSheetRow[]>(`/leads/${id}/sheet-rows/`);
     return data;
   },
   async get(id: number) {

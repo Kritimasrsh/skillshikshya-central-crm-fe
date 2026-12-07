@@ -131,6 +131,12 @@ export interface ApiLead {
   action_name?: string | null;
   action_kind?: ApiLeadActionKind | null;
   action_at?: string | null;
+  /** From the old Google Sheet: when the person last enquired there (Ledger). */
+  ledger_at?: string | null;
+  /** On Ledger: from the sheet and nobody has answered it yet. */
+  on_ledger?: boolean;
+  /** How many rows of the old sheet the lead has. */
+  sheet_rows_count?: number;
   /** Lead list only: the newest call and how many there are. */
   last_call_at?: string | null;
   last_call_outcome?: string | null;
@@ -1208,4 +1214,64 @@ export interface ApiLeadImportResult {
   skipped: number;
   failed: number;
   rows: ApiLeadImportResultRow[];
+}
+
+/** One row of the old Google Sheet of enquiries, every column as [name, value]. */
+export interface ApiLeadSheetRow {
+  id: number;
+  sheet: string;
+  submitted_at: string | null;
+  course_name: string;
+  call_status: string;
+  highlight: string;
+  enrollment_status: string;
+  columns: [string, string][];
+  imported_at: string;
+}
+
+/** A lead on Ledger, with its newest sheet row. */
+export interface ApiLedgerLead {
+  id: number;
+  reference_number: string;
+  full_name: string;
+  phone: string | null;
+  secondary_phone: string | null;
+  email: string | null;
+  address: string | null;
+  primary_course: number | null;
+  primary_course_name: string | null;
+  assigned_counselor: number | null;
+  assigned_counselor_name: string | null;
+  heard_from: string | null;
+  custom_data: Record<string, unknown>;
+  created_at: string;
+  ledger_at: string;
+  sheet: ApiLeadSheetRow | null;
+  sheet_rows_count: number;
+}
+
+export interface ApiLedgerOption {
+  value: string;
+  leads: number;
+}
+
+/** What the Ledger filters offer, with how many leads on Ledger have each. */
+export interface ApiLedgerOptions {
+  total: number;
+  enrolled: number;
+  highlight: ApiLedgerOption[];
+  call_status: ApiLedgerOption[];
+  course: ApiLedgerOption[];
+  years: number[];
+}
+
+export interface LedgerParams {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  sheet_enrolled?: boolean;
+  sheet_highlight?: string;
+  sheet_call_status?: string;
+  sheet_course?: string;
+  ledger_year?: number;
 }
