@@ -258,6 +258,9 @@ export interface Lead {
   parkedAs?: ApiLeadParked;
   parkedAt?: string;
   parkedByName?: string;
+  /** On Ledger (from the old sheet, not answered yet), and how many sheet rows it has. */
+  onLedger?: boolean;
+  sheetRowsCount?: number;
 
   /** Numeric backend id when this lead came from the API (else undefined). */
   apiId?: number;

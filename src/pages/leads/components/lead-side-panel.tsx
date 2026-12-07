@@ -1,4 +1,5 @@
 import {
+  BookText,
   Building2,
   CalendarPlus,
   GraduationCap,
@@ -54,6 +55,7 @@ import { LeadNotes } from "./lead-notes";
 import { AssignYourselfDialog } from "./assign-yourself";
 import { useCounselorCheck } from "./use-counselor-check";
 import { useCallNotReceived } from "./use-call-not-received";
+import { SheetRows } from "./sheet-rows";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -186,7 +188,7 @@ export function LeadSidePanel({
                   {!lead.primaryPhone && !lead.username && <span>—</span>}
                 </div>
               </div>
-              {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt || lead.parkedAs) && (
+              {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt || lead.parkedAs || lead.onLedger) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <OriginBadge origin={lead.origin} sourceName={lead.sourceName} />
                 {lead.statusName && <StatusBadge name={lead.statusName} color={lead.statusColor} />}
@@ -207,6 +209,11 @@ export function LeadSidePanel({
                   </Badge>
                 )}
                 {lead.parkedAs && !lead.deadAt && <Badge variant="warning">{PARKED_LABEL[lead.parkedAs]}</Badge>}
+                {lead.onLedger && (
+                  <Badge variant="outline">
+                    <BookText /> Ledger
+                  </Badge>
+                )}
               </div>
               )}
             </SheetHeader>
@@ -384,6 +391,13 @@ export function LeadSidePanel({
                   <Row label="Created">{formatDate(lead.createdAt)}</Row>
                 </div>
               </section>
+
+              {!!lead.sheetRowsCount && lead.apiId != null && (
+                <section>
+                  <Heading>Sheet</Heading>
+                  <SheetRows leadId={lead.apiId} />
+                </section>
+              )}
 
             </SheetBody>
 

@@ -20,6 +20,7 @@ import EnrollmentDetailPage from "@/pages/enrollments/enrollment-detail";
 import FollowUpsPage from "@/pages/follow-ups";
 import InvoicesPage from "@/pages/invoices";
 import LeadsPage from "@/pages/leads";
+import LedgerPage from "@/pages/ledger";
 import PaymentsPage from "@/pages/payments";
 import LeadDetailPage from "@/pages/leads/lead-detail";
 import LeadFormPage from "@/pages/leads/lead-form";
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/leads/new" element={<LeadFormPage />} />
           <Route path="/leads/recycle-bin" element={<RequireCaps caps="leads.delete"><RecycleBinPage /></RequireCaps>} />
           <Route path="/leads/email-templates" element={<RequireCaps caps="email.templates.view"><EmailTemplatesPage /></RequireCaps>} />
+          <Route path="/ledger" element={<RequireCaps caps="leads.view"><LedgerPage /></RequireCaps>} />
           <Route path="/leads/:id" element={<RequireCaps caps="leads.view"><LeadDetailPage /></RequireCaps>} />
           <Route path="/leads/:id/edit" element={<RequireCaps caps="leads.view"><LeadFormPage /></RequireCaps>} />
 
