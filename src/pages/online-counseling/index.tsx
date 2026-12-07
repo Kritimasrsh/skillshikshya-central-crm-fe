@@ -768,7 +768,7 @@ function BookingCalendar({ host }: { host: HostFilter }) {
             <Button variant="outline" size="sm" className="h-8" onClick={() => goTo(firstOfMonth(new Date()))}>
               Today
             </Button>
-            <Button
+            <Button aria-keyshortcuts="["
               variant="ghost"
               size="icon"
               className="size-8"
@@ -777,7 +777,7 @@ function BookingCalendar({ host }: { host: HostFilter }) {
             >
               <ChevronLeft />
             </Button>
-            <Button
+            <Button aria-keyshortcuts="]"
               variant="ghost"
               size="icon"
               className="size-8"

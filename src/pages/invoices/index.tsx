@@ -295,7 +295,7 @@ export default function InvoicesPage() {
               Page {page} of {totalPages} · {count} invoices
             </span>
             <div className="flex items-center gap-2">
-              <Button
+              <Button aria-keyshortcuts="[" aria-label="Previous page"
                 variant="ghost"
                 size="icon"
                 disabled={page <= 1}
@@ -303,7 +303,7 @@ export default function InvoicesPage() {
               >
                 <ChevronLeft />
               </Button>
-              <Button
+              <Button aria-keyshortcuts="]" aria-label="Next page"
                 variant="ghost"
                 size="icon"
                 disabled={page >= totalPages}

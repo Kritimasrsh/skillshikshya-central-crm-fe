@@ -1104,3 +1104,9 @@ input[type="checkbox"] {
     }
   }
 }
+
+/* The row picked with J / K (components/shortcuts). */
+tr[data-kbd-active] {
+  background-color: var(--color-muted);
+  box-shadow: inset 3px 0 0 var(--color-brand-container);
+}

@@ -53,13 +53,13 @@ export function ListPager({
         </Select>
       </div>
       <div className="flex items-center gap-1">
-        <Button variant="outline" size="sm" disabled={current <= 1} onClick={() => onPage(current - 1)}>
+        <Button aria-keyshortcuts="[" variant="outline" size="sm" disabled={current <= 1} onClick={() => onPage(current - 1)}>
           <ChevronLeft /> Previous
         </Button>
         <span className="text-muted-foreground px-3 text-sm">
           Page {current} of {totalPages}
         </span>
-        <Button
+        <Button aria-keyshortcuts="]" aria-label="Next page"
           variant="outline"
           size="sm"
           disabled={current >= totalPages}

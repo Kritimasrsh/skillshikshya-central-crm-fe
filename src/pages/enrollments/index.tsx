@@ -147,7 +147,7 @@ export default function EnrollmentsPage() {
           </SelectContent>
         </Select>
         {can("enrollment.create") && (
-          <Button variant="brand" onClick={() => setCreateOpen(true)}>
+          <Button aria-keyshortcuts="N" variant="brand" onClick={() => setCreateOpen(true)}>
             <Plus /> New enrollment
           </Button>
         )}

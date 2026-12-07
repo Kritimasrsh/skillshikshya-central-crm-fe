@@ -53,7 +53,7 @@ export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
         </p>
         {can("leads.create") && (
           <>
-            <Button className="hidden h-9 sm:inline-flex" onClick={() => setQuickAddOn(pathname)}>
+            <Button aria-keyshortcuts="L" className="hidden h-9 sm:inline-flex" onClick={() => setQuickAddOn(pathname)}>
               <Plus /> Add lead
             </Button>
             <QuickAddLeadDialog

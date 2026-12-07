@@ -379,7 +379,7 @@ export default function LeadDetailPage() {
                   <Phone />
                 </a>
               </Button>
-              <Button variant="outline" size="icon" title="Message on WhatsApp" asChild>
+              <Button aria-keyshortcuts="W" variant="outline" size="icon" title="Message on WhatsApp" asChild>
                 <a href={whatsappHref(lead.primaryPhone)} target="_blank" rel="noopener noreferrer">
                   <MessageCircle />
                 </a>
@@ -390,17 +390,17 @@ export default function LeadDetailPage() {
             </div>
             )}
             {can("email.send") && (
-              <Button variant="outline" onClick={() => setAction("email")}>
+              <Button aria-keyshortcuts="M" variant="outline" onClick={() => setAction("email")}>
                 <Mail /> Email
               </Button>
             )}
             {can("email.send") && lead.email && lead.apiId != null && <SendSyllabusButton leadId={lead.apiId} />}
             {can("leads.log_activity") && (
               <>
-                <Button variant="outline" onClick={() => setAction("log_call")}>
+                <Button aria-keyshortcuts="C" variant="outline" onClick={() => setAction("log_call")}>
                   <PhoneCall /> Log call
                 </Button>
-                <Button variant="outline" onClick={() => setAction("follow_up")}>
+                <Button aria-keyshortcuts="F" variant="outline" onClick={() => setAction("follow_up")}>
                   <CalendarPlus /> Add follow-up
                 </Button>
               </>
@@ -412,12 +412,12 @@ export default function LeadDetailPage() {
             )}
             {lead.isConverted
               ? can("payment.record") && (
-                  <Button variant="outline" onClick={() => setAction("payment")}>
+                  <Button aria-keyshortcuts="P" variant="outline" onClick={() => setAction("payment")}>
                     <Wallet /> Record payment
                   </Button>
                 )
               : (can("enrollment.create") || can("enrollment.manage")) && (
-                  <Button variant="outline" onClick={() => setAction("convert")}>
+                  <Button aria-keyshortcuts="V" variant="outline" onClick={() => setAction("convert")}>
                     <GraduationCap /> Convert to student
                   </Button>
                 )}
@@ -427,7 +427,7 @@ export default function LeadDetailPage() {
               </Button>
             )}
             {can("leads.edit") && (
-              <Button variant="brand" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
+              <Button aria-keyshortcuts="E" variant="brand" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
                 <PencilLine /> Edit
               </Button>
             )}

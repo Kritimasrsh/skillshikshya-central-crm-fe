@@ -185,13 +185,13 @@ function Pager({
         Showing {shown} of {count} calls
       </span>
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <Button aria-keyshortcuts="[" aria-label="Previous page" variant="ghost" size="icon" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <ChevronLeft />
         </Button>
         <span className="text-muted-foreground text-sm">
           {page} / {totalPages}
         </span>
-        <Button
+        <Button aria-keyshortcuts="]" aria-label="Next page"
           variant="ghost"
           size="icon"
           disabled={page >= totalPages}
@@ -252,7 +252,7 @@ export default function CallsPage() {
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Calls</h1>
         </div>
         {can("leads.log_activity") && (
-          <Button variant="brand" onClick={() => setAdding(true)}>
+          <Button aria-keyshortcuts="N" variant="brand" onClick={() => setAdding(true)}>
             <Plus /> Add call
           </Button>
         )}

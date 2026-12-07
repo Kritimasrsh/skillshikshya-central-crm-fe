@@ -139,13 +139,13 @@ export default function RecycleBinPage() {
               : `Showing ${start + 1}–${Math.min(start + pageSize, count)} of ${count}`}
           </span>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage((p) => p - 1)}>
+            <Button aria-keyshortcuts="[" variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage((p) => p - 1)}>
               <ChevronLeft /> Previous
             </Button>
             <span className="text-muted-foreground px-3 text-sm">
               Page {currentPage} of {totalPages}
             </span>
-            <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
+            <Button aria-keyshortcuts="]" aria-label="Next page" variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
               Next <ChevronRight />
             </Button>
           </div>

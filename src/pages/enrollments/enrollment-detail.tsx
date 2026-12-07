@@ -83,7 +83,7 @@ export default function EnrollmentDetailPage() {
             <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{name}</h1>
             <p className="font-general-sans mt-1 leading-5 text-[#4a5565]">{e.course_name}</p>
           </div>
-          <Button variant="outline" asChild>
+          <Button aria-keyshortcuts="O" variant="outline" asChild>
             <Link to={`/leads/${leadId}`}>
               <UserRound /> Open lead
             </Link>

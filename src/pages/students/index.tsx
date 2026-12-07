@@ -100,7 +100,7 @@ export default function StudentsPage() {
             <Download /> Export CSV
           </Button>
           {hasPerm("student.add_student") && (
-            <Button variant="brand" onClick={() => setFormOpen(true)}>
+            <Button aria-keyshortcuts="N" variant="brand" onClick={() => setFormOpen(true)}>
               <Plus /> New student
             </Button>
           )}
@@ -193,7 +193,7 @@ export default function StudentsPage() {
                 </TableCell>
                 {canEdit && (
                   <TableCell className="pr-4 text-right">
-                    <Button
+                    <Button aria-keyshortcuts="E"
                       size="icon"
                       variant="ghost"
                       aria-label={`Edit ${s.full_name}`}

@@ -267,7 +267,7 @@ export default function FollowUpsPage() {
               </SelectContent>
             </Select>
           {canComplete && (
-            <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
+            <Button aria-keyshortcuts="N" size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
               <Plus /> Add follow-up
             </Button>
           )}

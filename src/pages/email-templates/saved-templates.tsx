@@ -173,7 +173,7 @@ export function SavedTemplates() {
           <div className="text-muted-foreground flex min-h-80 flex-col items-center justify-center gap-3 p-8 text-sm">
             <Mail className="size-8 opacity-40" />
             {can("email.templates.add") ? (
-              <Button variant="outline" onClick={() => open("new")}>
+              <Button aria-keyshortcuts="N" variant="outline" onClick={() => open("new")}>
                 <Plus /> New template
               </Button>
             ) : (

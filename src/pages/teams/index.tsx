@@ -469,7 +469,7 @@ function StudentsTable({
                   )}
                   {canChange && (
                     <>
-                      <Button size="icon" variant="ghost" aria-label="Edit" title="Edit" onClick={() => onEdit(r)}>
+                      <Button aria-keyshortcuts="E" size="icon" variant="ghost" aria-label="Edit" title="Edit" onClick={() => onEdit(r)}>
                         <Pencil />
                       </Button>
                       <Button
@@ -495,13 +495,13 @@ function StudentsTable({
             Showing {rows.length} of {count}
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <Button aria-keyshortcuts="[" aria-label="Previous page" variant="ghost" size="icon" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               <ChevronLeft />
             </Button>
             <span className="text-muted-foreground text-sm">
               {page} / {totalPages}
             </span>
-            <Button variant="ghost" size="icon" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+            <Button aria-keyshortcuts="]" aria-label="Next page" variant="ghost" size="icon" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
               <ChevronRight />
             </Button>
           </div>
@@ -585,13 +585,13 @@ function TakenBackTable({ search }: { search: string }) {
             Showing {rows.length} of {count}
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <Button aria-keyshortcuts="[" aria-label="Previous page" variant="ghost" size="icon" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               <ChevronLeft />
             </Button>
             <span className="text-muted-foreground text-sm">
               {page} / {totalPages}
             </span>
-            <Button
+            <Button aria-keyshortcuts="]" aria-label="Next page"
               variant="ghost"
               size="icon"
               disabled={page >= totalPages}
@@ -651,7 +651,7 @@ export default function TeamsPage() {
             </Button>
           )}
           {hasPerm("lead.add_teamslicence") && (
-            <Button variant="brand" onClick={() => setGiving(true)}>
+            <Button aria-keyshortcuts="N" variant="brand" onClick={() => setGiving(true)}>
               <Plus />
               Add Teams licence
             </Button>

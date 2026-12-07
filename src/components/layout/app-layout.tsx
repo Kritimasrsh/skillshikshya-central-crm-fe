@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { KeyboardShortcuts } from "@/components/shortcuts/keyboard-shortcuts";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/context/auth";
@@ -52,6 +53,7 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+      <KeyboardShortcuts />
     </div>
   );
 }

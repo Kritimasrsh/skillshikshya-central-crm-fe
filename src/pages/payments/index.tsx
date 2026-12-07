@@ -121,7 +121,7 @@ export default function PaymentsPage() {
             </p>
           </div>
           {can("payment.record") && (
-            <Button variant="brand" onClick={() => setPayOpen(true)}>
+            <Button aria-keyshortcuts="N" variant="brand" onClick={() => setPayOpen(true)}>
               <CreditCard /> Record payment
             </Button>
           )}
