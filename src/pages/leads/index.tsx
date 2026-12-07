@@ -151,13 +151,10 @@ export default function LeadsPage() {
           : "-created_at";
   // What each person sees is decided by the backend.
   const { items, count, isLoading } = useLeadsList(filters, page, pageSize, ordering, tab);
-  // The other tabs' counts; the open tab's comes with its list.
-  const otherCounts = useLeadCounts(
+  const tabCounts = useLeadCounts(
     filters,
     tabs.map((t) => t.key),
-    tab,
   );
-  const tabCounts: Partial<Record<LeadTab, number>> = { ...otherCounts, [tab]: isLoading ? undefined : count };
 
   function changeTab(next: LeadTab) {
     if (next === tab) return;
