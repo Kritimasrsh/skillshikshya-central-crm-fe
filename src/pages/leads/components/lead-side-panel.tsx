@@ -139,7 +139,7 @@ export function LeadSidePanel({
     <Sheet open={open && leadId != null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="sm:max-w-lg" aria-describedby={undefined}>
         {leadId && (
-          <Button
+          <Button aria-keyshortcuts="O"
             variant="ghost"
             size="icon"
             className="text-muted-foreground absolute top-3.5 right-12 size-8"
@@ -278,7 +278,7 @@ export function LeadSidePanel({
                       </>
                     )}
                     {can("email.send") && (
-                      <Button variant="outline" onClick={() => onAction("email", lead.id)}>
+                      <Button aria-keyshortcuts="M" variant="outline" onClick={() => onAction("email", lead.id)}>
                         <Mail /> Email
                       </Button>
                     )}
@@ -289,10 +289,10 @@ export function LeadSidePanel({
                 )}
                 {canLog && (
                   <>
-                    <Button variant="outline" onClick={() => onAction("log_call", lead.id)}>
+                    <Button aria-keyshortcuts="C" variant="outline" onClick={() => onAction("log_call", lead.id)}>
                       <PhoneCall /> Log call
                     </Button>
-                    <Button variant="outline" onClick={() => onAction("follow_up", lead.id)}>
+                    <Button aria-keyshortcuts="F" variant="outline" onClick={() => onAction("follow_up", lead.id)}>
                       <CalendarPlus /> Follow-up
                     </Button>
                     <div className="col-span-2 flex flex-wrap gap-1.5">
@@ -312,12 +312,12 @@ export function LeadSidePanel({
                 )}
                 {lead.isConverted
                   ? can("payment.record") && (
-                      <Button variant="brand" className="col-span-2" onClick={() => onAction("payment", lead.id)}>
+                      <Button aria-keyshortcuts="P" variant="brand" className="col-span-2" onClick={() => onAction("payment", lead.id)}>
                         <Wallet /> Record payment
                       </Button>
                     )
                   : (can("enrollment.create") || can("enrollment.manage")) && (
-                      <Button variant="brand" className="col-span-2" onClick={() => onAction("convert", lead.id)}>
+                      <Button aria-keyshortcuts="V" variant="brand" className="col-span-2" onClick={() => onAction("convert", lead.id)}>
                         <GraduationCap /> Convert to student
                       </Button>
                     )}
@@ -412,7 +412,7 @@ export function LeadSidePanel({
                 </Link>
               </Button>
               {can("leads.edit") && (
-                <Button variant="brand" className="flex-1" asChild>
+                <Button aria-keyshortcuts="E" variant="brand" className="flex-1" asChild>
                   <Link to={`/leads/${lead.id}/edit`}>
                     <PencilLine /> Edit
                   </Link>

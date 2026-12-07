@@ -105,7 +105,7 @@ export default function CoursesPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canAdd && (
-            <Button
+            <Button aria-keyshortcuts="N"
               variant="brand"
               onClick={() => {
                 setEditing(null);
@@ -267,7 +267,7 @@ export default function CoursesPage() {
               Showing {rows.length} of {data.count} courses
             </span>
             <div className="flex items-center gap-2">
-              <Button
+              <Button aria-keyshortcuts="[" aria-label="Previous page"
                 variant="ghost"
                 size="icon"
                 disabled={page <= 1}
@@ -275,7 +275,7 @@ export default function CoursesPage() {
               >
                 <ChevronLeft />
               </Button>
-              <Button
+              <Button aria-keyshortcuts="]" aria-label="Next page"
                 variant="ghost"
                 size="icon"
                 disabled={page >= totalPages}

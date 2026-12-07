@@ -403,7 +403,7 @@ export function StudentDetailSheet({
               </SheetDescription>
               <div className="flex flex-wrap gap-2">
                 {hasPerm("student.change_student") && (
-                  <Button size="sm" variant="outline" className="w-fit" onClick={() => setEditing(true)}>
+                  <Button aria-keyshortcuts="E" size="sm" variant="outline" className="w-fit" onClick={() => setEditing(true)}>
                     <Pencil /> Edit
                   </Button>
                 )}

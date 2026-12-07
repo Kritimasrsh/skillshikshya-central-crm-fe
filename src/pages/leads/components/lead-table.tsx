@@ -597,13 +597,13 @@ export function LeadTable({
                       </>
                     )}
                     {can.logActivity && (
-                      <Button size="sm" variant="outline" title="Log call" onClick={() => onAction("log_call", lead.id)}>
+                      <Button aria-keyshortcuts="C" size="sm" variant="outline" title="Log call" onClick={() => onAction("log_call", lead.id)}>
                         <PhoneCall /> <span className="hidden 2xl:inline">Log call</span>
                       </Button>
                     )}
                     {lead.isConverted
                       ? can.pay && (
-                          <Button
+                          <Button aria-keyshortcuts="P"
                             size="sm"
                             variant="outline"
                             onClick={() => onAction("payment", lead.id)}
@@ -612,7 +612,7 @@ export function LeadTable({
                           </Button>
                         )
                       : can.convert && (
-                          <Button
+                          <Button aria-keyshortcuts="V"
                             size="sm"
                             variant="outline"
                             className="border-brand-container/40 text-brand-container hover:text-brand-container"

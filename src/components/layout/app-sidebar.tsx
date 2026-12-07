@@ -1,30 +1,8 @@
 import {
-  BookOpen,
-  BookText,
-  CalendarClock,
   ChevronDown,
-  CreditCard,
-  FileText,
-  Funnel,
-  GraduationCap,
-  Handshake,
   KeyRound,
-  Laptop,
-  Layers,
-  LayoutDashboard,
   LogOut,
-  Mail,
-  PhoneCall,
-  PiggyBank,
-  Settings,
-  ShieldCheck,
   TextAlignStart,
-  Timer,
-  TrendingUp,
-  UserRound,
-  Users,
-  Video,
-  Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -41,80 +19,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/context/auth";
-import { useRole, type Capability } from "@/context/role";
+import { useRole } from "@/context/role";
 import { cn } from "@/lib/utils";
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  end?: boolean;
-  /** When set, the item is hidden unless the user has this capability (or all of a list). */
-  cap?: Capability | Capability[];
-  staffOnly?: boolean;
-  /** Pages under this link that have a link of their own, so this one is not shown as open there. */
-  except?: string[];
-}
-
-interface NavGroup {
-  label: string;
-  items: NavItem[];
-}
-
-/** Grouped like Orbit: a small group label, then its links. */
-const navGroups: NavGroup[] = [
-  {
-    label: "Overview",
-    items: [{ to: "/", label: "Dashboard", icon: LayoutDashboard, end: true }],
-  },
-  {
-    label: "Sales",
-    items: [
-      { to: "/leads", label: "Leads", icon: UserRound, cap: "leads.view" },
-      { to: "/ledger", label: "Ledger", icon: BookText, cap: "leads.view" },
-      { to: "/follow-ups", label: "Follow-ups", icon: CalendarClock, cap: "followups.view" },
-      { to: "/online-counseling", label: "Online counseling", icon: Video, cap: "leads.view" },
-      { to: "/calls", label: "Calls", icon: PhoneCall, cap: "calls.view" },
-    ],
-  },
-  {
-    label: "Students",
-    items: [
-      { to: "/enrollments", label: "Enrollments", icon: GraduationCap, cap: "enrollment.view" },
-      { to: "/students", label: "Students", icon: GraduationCap, cap: "students.view" },
-      { to: "/batches", label: "Batches", icon: Layers },
-      { to: "/teams", label: "Teams licences", icon: Laptop, cap: "teams.view" },
-    ],
-  },
-  {
-    label: "Money",
-    items: [
-      { to: "/payments", label: "Payments", icon: CreditCard, cap: ["payment.record", "payment.view"] },
-      { to: "/invoices", label: "Invoices", icon: FileText, cap: ["payment.record", "invoices.view"] },
-      { to: "/dues", label: "Dues", icon: Wallet, cap: "reports.view" },
-      { to: "/batch-profit", label: "Batch profit", icon: PiggyBank, cap: "reports.view" },
-    ],
-  },
-  {
-    label: "Reports",
-    items: [
-      { to: "/reports", label: "Reports", icon: TrendingUp, cap: ["reports.view", "leads.view"] },
-      { to: "/counselor-report", label: "Counselor report", icon: Handshake, cap: ["enrollment.view", "enrollment.manage"] },
-      { to: "/enquiries", label: "Enquiries", icon: Funnel, cap: ["reports.view", "leads.view"] },
-      { to: "/call-minutes", label: "Call minutes", icon: Timer, cap: "minutes.view" },
-    ],
-  },
-  {
-    label: "Setup",
-    items: [
-      { to: "/courses", label: "Courses", icon: BookOpen, cap: "courses.view" },
-      { to: "/email-templates", label: "Email templates", icon: Mail, cap: "email.templates.view" },
-      { to: "/users", label: "Users", icon: Users, cap: "users.manage" },
-      { to: "/roles", label: "Roles & permissions", icon: ShieldCheck, cap: "users.manage", staffOnly: true },
-      { to: "/settings", label: "Settings", icon: Settings, cap: "settings.view", staffOnly: true },
-    ],
-  },
-];
+import { navGroups, type NavItem } from "./nav";
 
 const COLLAPSE_KEY = "scc.sidebar.collapsed";
 
@@ -152,7 +59,7 @@ export function AppSidebar({ open, onClose }: { open: boolean; onClose: () => vo
           {collapsed ? (
             <>
               <Logo className="md:hidden" />
-              <button
+              <button aria-keyshortcuts="Control+B Meta+B"
                 type="button"
                 onClick={() => setCollapsed(false)}
                 className="hover:bg-muted hidden rounded-md p-1.5 md:flex"
@@ -165,7 +72,7 @@ export function AppSidebar({ open, onClose }: { open: boolean; onClose: () => vo
           ) : (
             <>
               <Logo />
-              <Button
+              <Button aria-keyshortcuts="Control+B Meta+B"
                 variant="ghost"
                 size="icon"
                 className="hidden md:inline-flex"

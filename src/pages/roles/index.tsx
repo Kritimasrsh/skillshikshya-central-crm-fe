@@ -227,7 +227,7 @@ function RolesScreen() {
             Admin only.
           </p>
         </div>
-        <Button
+        <Button aria-keyshortcuts="N"
           variant="brand"
           onClick={() => {
             setEditing(null);
