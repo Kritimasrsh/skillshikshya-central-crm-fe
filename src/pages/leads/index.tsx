@@ -44,11 +44,12 @@ import {
   useLeadSources,
   useLeadStatuses,
 } from "@/hooks/use-lead-config";
+import { useLeadActions } from "@/hooks/use-lead-actions";
 import {
   buildApiParams,
   useBulkAssignLeads,
   useBulkDeleteLeads,
-  useLeadCount,
+  useLeadCounts,
   useLeadSummary,
   useLeadsList,
   tabParams,
@@ -74,14 +75,8 @@ import { LeadSidePanel } from "./components/lead-side-panel";
 import { LeadTable, type LeadTab } from "./components/lead-table";
 import { QuickAddLeadDialog } from "./components/quick-add-lead-dialog";
 
-const TABS: { key: LeadTab; label: string }[] = [
-  { key: "new", label: "New" },
-  { key: "responded", label: "Responded" },
-  { key: "not_interested", label: "Not interested" },
-  { key: "next_batch", label: "Interested in next batch" },
-  { key: "dead", label: "Dead leads" },
-];
-const isTab = (v: string | null): v is LeadTab => TABS.some((t) => t.key === v);
+const isTab = (v: string | null): v is LeadTab =>
+  v === "new" || v === "responded" || v === "dead" || /^action-\d+$/.test(v ?? "");
 
 export default function LeadsPage() {
   const navigate = useNavigate();
@@ -90,7 +85,21 @@ export default function LeadsPage() {
   // New: leads nobody has called, set a follow-up for or added an enquiry to yet.
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const tab: LeadTab = isTab(tabParam) ? tabParam : "new";
+  // Every action switched on in Settings › Actions is a tab between Responded and Dead leads.
+  const actionsQ = useLeadActions();
+  const tabs: { key: LeadTab; label: string }[] = [
+    { key: "new", label: "New" },
+    { key: "responded", label: "Responded" },
+    ...(actionsQ.data ?? [])
+      .filter((a) => a.show_on_leads)
+      .map((a) => ({ key: `action-${a.id}` as LeadTab, label: a.name })),
+    { key: "dead", label: "Dead leads" },
+  ];
+  // Old links to the Not interested / next batch tabs open that action's tab.
+  const oldTab = (actionsQ.data ?? []).find((a) => a.kind !== "" && a.kind === tabParam);
+  const tab: LeadTab = oldTab ? `action-${oldTab.id}` : isTab(tabParam) ? tabParam : "new";
+  const openAction = (actionsQ.data ?? []).find((a) => tab === `action-${a.id}`) ?? null;
+  const setAside = openAction?.kind === "not_interested" || openAction?.kind === "next_batch";
   // ?origin=walk_in (from the dashboard cards) opens the list on those leads.
   const [filters, setFilters] = useState<LeadFilterState>(() => {
     const origin = searchParams.get("origin");
@@ -131,29 +140,24 @@ export default function LeadsPage() {
 
   // Responded: newest first by the Last activity column (Call or Other).
   const [view, pickView] = useActivityView();
-  // Not interested / next batch: the newest moved first.
+  // An action's tab: the newest marked first.
   const ordering =
     tab === "responded"
       ? ACTIVITY_ORDERING[view]
-      : tab === "not_interested" || tab === "next_batch"
+      : setAside
         ? "-parked_at"
-        : "-created_at";
+        : openAction
+          ? "-action_at"
+          : "-created_at";
   // What each person sees is decided by the backend.
   const { items, count, isLoading } = useLeadsList(filters, page, pageSize, ordering, tab);
   // The other tabs' counts; the open tab's comes with its list.
-  const newCount = useLeadCount(filters, "new", tab !== "new");
-  const respondedCount = useLeadCount(filters, "responded", tab !== "responded");
-  const notInterestedCount = useLeadCount(filters, "not_interested", tab !== "not_interested");
-  const nextBatchCount = useLeadCount(filters, "next_batch", tab !== "next_batch");
-  const deadCount = useLeadCount(filters, "dead", tab !== "dead");
-  const openCount = isLoading ? undefined : count;
-  const tabCounts: Record<LeadTab, number | undefined> = {
-    new: tab === "new" ? openCount : newCount,
-    responded: tab === "responded" ? openCount : respondedCount,
-    not_interested: tab === "not_interested" ? openCount : notInterestedCount,
-    next_batch: tab === "next_batch" ? openCount : nextBatchCount,
-    dead: tab === "dead" ? openCount : deadCount,
-  };
+  const otherCounts = useLeadCounts(
+    filters,
+    tabs.map((t) => t.key),
+    tab,
+  );
+  const tabCounts: Partial<Record<LeadTab, number>> = { ...otherCounts, [tab]: isLoading ? undefined : count };
 
   function changeTab(next: LeadTab) {
     if (next === tab) return;
@@ -305,8 +309,8 @@ export default function LeadsPage() {
       <LeadSummaryCards summary={summaryQ.data} />
 
       <div className="bg-card overflow-hidden rounded-lg border">
-        <div className="flex gap-1 border-b px-4" role="tablist">
-          {TABS.map((t) => (
+        <div className="flex gap-1 overflow-x-auto border-b px-4" role="tablist">
+          {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
@@ -314,7 +318,7 @@ export default function LeadsPage() {
               aria-selected={tab === t.key}
               onClick={() => changeTab(t.key)}
               className={cn(
-                "-mb-px flex cursor-pointer items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors",
+                "-mb-px flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors",
                 tab === t.key
                   ? "border-primary text-foreground"
                   : "text-muted-foreground hover:text-foreground border-transparent",
@@ -401,6 +405,7 @@ export default function LeadsPage() {
           <LeadTable
             leads={items}
             tab={tab}
+            action={openAction}
             selected={selected}
             openId={panelOpen ? panelId : null}
             onToggle={toggle}

@@ -1,4 +1,3 @@
-import { CalendarClock, CalendarPlus, CheckCircle2, ThumbsDown, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,10 +17,11 @@ import { useCompleteFollowup } from "@/hooks/use-followups";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { counselorNeededIn } from "@/lib/counselor-needed";
 import { followUpIso, formatDateToNepalIso, morningOf } from "@/lib/leads-format";
-import { cn } from "@/lib/utils";
+import { ActionChips } from "@/pages/leads/components/action-chips";
 import { AssignYourselfDialog } from "@/pages/leads/components/assign-yourself";
 import { DurationField, SuggestionChips } from "@/pages/leads/components/call-form-fields";
-import type { ApiFollowup } from "@/types/leads-api";
+import { EnrollDialog } from "@/pages/leads/components/enroll-dialog";
+import type { ApiFollowup, ApiLeadAction } from "@/types/leads-api";
 import { type When, WhenPicker } from "./when-picker";
 
 const HOUR = 60 * 60_000;
@@ -40,33 +40,10 @@ export interface CompleteTarget {
   courseId?: number | null;
 }
 
-/** What comes next. Not interested and Interested in next batch move the lead to that tab. */
-type Next = "follow_up" | "not_interested" | "next_batch" | "done";
-
-interface Choice {
-  key: Next;
-  label: string;
-  icon: LucideIcon;
-  tone: string;
-}
-
-const CHOICES: Choice[] = [
-  { key: "follow_up", label: "Next follow-up", icon: CalendarPlus, tone: "text-brand" },
-  { key: "not_interested", label: "Not interested", icon: ThumbsDown, tone: "text-destructive" },
-  { key: "next_batch", label: "Interested in next batch", icon: CalendarClock, tone: "text-amber-600" },
-  { key: "done", label: "Nothing more", icon: CheckCircle2, tone: "text-muted-foreground" },
-];
-
-const SAVE_LABEL: Record<Next, string> = {
-  follow_up: "Complete and set next",
-  not_interested: "Complete and move",
-  next_batch: "Complete and move",
-  done: "Complete",
-};
-
 /**
- * Complete a follow-up: what happened, the lead's status, and what comes
- * next — another follow-up, Not interested, Interested in next batch, or nothing.
+ * Complete a follow-up: what happened, the lead's status, an action (Settings ›
+ * Actions) and the next follow-up. Not interested and Interested in next batch
+ * move the lead to that tab; Enrolled opens Convert to student once saved.
  */
 export function CompleteFollowUpDialog({
   open,
@@ -80,22 +57,34 @@ export function CompleteFollowUpDialog({
   /** After saving, with the new follow-up when one was set. */
   onDone?: (next: ApiFollowup | null) => void;
 }) {
+  const [enroll, setEnroll] = useState<CompleteTarget | null>(null);
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        {target && (
-          <CompleteForm
-            key={target.followupId}
-            target={target}
-            onCancel={onClose}
-            onSaved={(followup) => {
-              onClose();
-              onDone?.(followup);
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          {target && (
+            <CompleteForm
+              key={target.followupId}
+              target={target}
+              onCancel={onClose}
+              onSaved={(followup, convert) => {
+                onClose();
+                onDone?.(followup);
+                if (convert) setEnroll(target);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      <EnrollDialog
+        open={enroll != null}
+        onClose={() => setEnroll(null)}
+        leadId={enroll?.leadApiId}
+        leadName={enroll?.leadName}
+        primaryCourseId={enroll?.courseId}
+        usePending
+      />
+    </>
   );
 }
 
@@ -107,7 +96,8 @@ function CompleteForm({
 }: {
   target: CompleteTarget;
   onCancel: () => void;
-  onSaved: (followup: ApiFollowup | null) => void;
+  /** `convert`: the Enrolled action was picked, so Convert to student opens next. */
+  onSaved: (followup: ApiFollowup | null, convert: boolean) => void;
 }) {
   const { can } = useRole();
   const complete = useCompleteFollowup();
@@ -115,26 +105,22 @@ function CompleteForm({
   const [notes, setNotes] = useState("");
   // Starts on the lead's status; only a different one is sent.
   const [statusId, setStatusId] = useState(target.statusId != null ? String(target.statusId) : "");
-  const [next, setNext] = useState<Next>(() => (can("followups.add") ? "follow_up" : "done"));
+  const [action, setAction] = useState<ApiLeadAction | null>(null);
   const [when, setWhen] = useState<When | null>(null);
   const [purpose, setPurpose] = useState(target.purpose ?? "");
   const [talkMinutes, setTalkMinutes] = useState("");
   // Talk time logs a call: only the lead's counselor does. Set when the server asks.
   const [askCounselor, setAskCounselor] = useState<{ counselor: string | null } | null>(null);
 
-  const choices = CHOICES.filter((c) => {
-    if (c.key === "follow_up") return can("followups.add");
-    if (c.key === "not_interested" || c.key === "next_batch") return !target.isConverted && can("leads.edit");
-    return true;
-  });
-
   const statuses = (statusesQ.data?.results ?? []).filter((s) => s.is_active || String(s.id) === statusId);
   const status = statusId && Number(statusId) !== target.statusId ? Number(statusId) : null;
   const talkSeconds = Math.max(0, Math.round(Number(talkMinutes || 0) * 60)) || 0;
-  const ready = next === "follow_up" ? !!when?.date : true;
+  // A lead marked not interested gets no follow-up.
+  const canFollowUp = can("followups.add") && action?.kind !== "not_interested";
+  const next = canFollowUp && when?.date ? "follow_up" : "done";
+  const convert = action?.kind === "enrolled" && (can("enrollment.create") || can("enrollment.manage"));
 
   function save() {
-    if (!ready) return;
     const at = next === "follow_up" && when ? followUpIso(when.date, when.time) : undefined;
     complete.mutate(
       {
@@ -144,6 +130,7 @@ function CompleteForm({
           next,
           notes: notes.trim(),
           status,
+          ...(action && { action: action.id }),
           ...(talkSeconds > 0 && { talk_seconds: talkSeconds }),
           ...(at &&
             when && {
@@ -154,7 +141,7 @@ function CompleteForm({
         },
       },
       {
-        onSuccess: (data) => onSaved(data.next_followup),
+        onSuccess: (data) => onSaved(data.next_followup, convert),
         onError: (e) => {
           const needed = counselorNeededIn(e);
           if (needed) setAskCounselor(needed);
@@ -215,48 +202,27 @@ function CompleteForm({
         )}
 
         <div className="grid gap-2">
-          <Label>What next?</Label>
-          <div role="radiogroup" aria-label="What next?" className="grid grid-cols-2 gap-2">
-            {choices.map((c) => {
-              const Icon = c.icon;
-              const picked = next === c.key;
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={picked}
-                  onClick={() => setNext(c.key)}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-colors",
-                    picked
-                      ? "border-brand bg-brand/5 ring-brand/30 ring-2"
-                      : "hover:bg-accent/60 hover:border-foreground/20",
-                  )}
-                >
-                  <Icon className={cn("size-4 shrink-0", c.tone)} />
-                  {c.label}
-                </button>
-              );
-            })}
-          </div>
+          <Label>Action</Label>
+          <ActionChips value={action?.id ?? null} onChange={setAction} converted={target.isConverted} />
         </div>
 
-        {next === "follow_up" && (
+        {canFollowUp && (
           <div className="grid gap-3 rounded-lg border p-3">
             <div className="grid gap-2">
-              <Label>When</Label>
+              <Label>Next follow-up</Label>
               <WhenPicker value={when} onChange={setWhen} time={target.time ?? ""} />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="followup-next-purpose">Purpose</Label>
-              <Input
-                id="followup-next-purpose"
-                value={purpose}
-                placeholder="Purpose"
-                onChange={(e) => setPurpose(e.target.value)}
-              />
-            </div>
+            {when?.date && (
+              <div className="grid gap-2">
+                <Label htmlFor="followup-next-purpose">Purpose</Label>
+                <Input
+                  id="followup-next-purpose"
+                  value={purpose}
+                  placeholder="Purpose"
+                  onChange={(e) => setPurpose(e.target.value)}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -270,10 +236,9 @@ function CompleteForm({
           type="submit"
           form="complete-follow-up"
           variant="brand"
-          disabled={!ready}
           loading={complete.isPending}
         >
-          {SAVE_LABEL[next]}
+          {next === "follow_up" ? "Complete and set next" : "Complete"}
         </Button>
       </DialogFooter>
       <AssignYourselfDialog

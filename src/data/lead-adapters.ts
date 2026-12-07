@@ -192,6 +192,7 @@ export function adaptApiLeadToListItem(api: ApiLead): LeadListItem {
     parkedAs: api.parked_as || undefined,
     parkedAt: api.parked_at ?? undefined,
     parkedByName: api.parked_by_name ?? undefined,
+    actionName: api.action_name ?? undefined,
     lastCallAt: api.last_call_at ?? undefined,
     lastCallOutcome: api.last_call_outcome ?? undefined,
     callsCount: api.calls_count ?? 0,
@@ -280,7 +281,7 @@ export function adaptApiLead(api: ApiLead): Lead {
 }
 
 export function adaptApiCall(c: ApiLeadCall): Activity {
-  const dir = c.direction === "inbound" ? "Inbound" : "Outbound";
+  const dir = c.direction === "inbound" ? "Inbound" : c.direction === "whatsapp" ? "WhatsApp" : "Outbound";
   return {
     id: `call-${c.id}`,
     /** Backend LeadCall id — used by the edit-call dialog to PATCH. */

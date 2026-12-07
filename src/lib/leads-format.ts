@@ -24,9 +24,6 @@ export function toNepalIso(local: string): string {
   return formatDateToNepalIso(d);
 }
 
-/** "Today" when the app loaded. */
-export const TODAY = new Date();
-
 export function formatNPR(amount: number | null | undefined): string {
   if (amount == null) return "—";
   return `NPR ${amount.toLocaleString("en-IN")}`;
@@ -68,14 +65,21 @@ export function formatTime(iso: string | undefined): string {
   return TIME_FMT.format(new Date(iso));
 }
 
-/** "3 days ago", "in 2 days", "today" — relative to TODAY. */
+/** Today's Nepal date, "2026-12-07", by the clock now (not when the app loaded). */
+export function nepalToday(): string {
+  return nepalParts(new Date().toISOString()).date;
+}
+
+/** Calendar days in Nepal from today to the time: 0 today, 1 tomorrow, -1 yesterday. */
+export function daysFromToday(iso: string): number {
+  const day = (date: string) => Date.parse(`${date}T00:00:00Z`);
+  return Math.round((day(nepalParts(iso).date) - day(nepalToday())) / 86_400_000);
+}
+
+/** "3 days ago", "in 2 days", "today" — Nepal calendar days from today. */
 export function relativeToToday(iso: string | undefined): string {
-  if (!iso) return "—";
-  const then = new Date(iso).getTime();
-  const now = TODAY.getTime();
-  const diffMs = then - now;
-  const day = 24 * 60 * 60 * 1000;
-  const days = Math.round(diffMs / day);
+  if (!iso || isNaN(new Date(iso).getTime())) return "—";
+  const days = daysFromToday(iso);
   if (days === 0) return "today";
   if (days === -1) return "yesterday";
   if (days === 1) return "tomorrow";
@@ -94,19 +98,16 @@ export function timeAgo(iso: string | undefined): string {
   return `${Math.floor(hours / 24)}d`;
 }
 
+/** Its time has passed (a day with no time: once that day is over). */
 export function isOverdue(iso: string | undefined): boolean {
   if (!iso) return false;
-  return new Date(iso).getTime() < TODAY.getTime();
+  return new Date(iso).getTime() < Date.now();
 }
 
+/** On today's Nepal date. */
 export function isDueToday(iso: string | undefined): boolean {
-  if (!iso) return false;
-  const d = new Date(iso);
-  return (
-    d.getFullYear() === TODAY.getFullYear() &&
-    d.getMonth() === TODAY.getMonth() &&
-    d.getDate() === TODAY.getDate()
-  );
+  if (!iso || isNaN(new Date(iso).getTime())) return false;
+  return nepalParts(iso).date === nepalToday();
 }
 
 /* ------------------------------------------------ follow-up day and time */

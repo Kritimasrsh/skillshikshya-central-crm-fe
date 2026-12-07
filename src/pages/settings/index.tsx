@@ -48,6 +48,7 @@ import {
 } from "@/hooks/use-lead-config";
 import { cn } from "@/lib/utils";
 import type { ApiLeadSource, ApiPaymentAccount } from "@/types/leads-api";
+import { ActionsSettingsPanel } from "./actions-settings";
 import { EmailSettingsPanel } from "./email-settings";
 import { OrbitChatSettingsPanel } from "./orbitchat-settings";
 import { PaymentAccountDeleteDialog } from "./payment-account-delete-dialog";
@@ -61,6 +62,7 @@ type Section =
   | "sources"
   | "campaigns"
   | "statuses"
+  | "actions"
   | "priorities"
   | "tags"
   | "learning_modes"
@@ -77,6 +79,7 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "sources", label: "Lead sources" },
   { key: "campaigns", label: "Campaigns" },
   { key: "statuses", label: "Statuses" },
+  { key: "actions", label: "Actions" },
   { key: "priorities", label: "Priorities" },
   { key: "tags", label: "Tags" },
   { key: "learning_modes", label: "Learning modes" },
@@ -503,7 +506,9 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        {isSystem ? (
+        {section === "actions" ? (
+          <ActionsSettingsPanel canManage={canManage} />
+        ) : isSystem ? (
           canManageIntegrations ? (
             section === "storage" ? (
               <StorageSettingsPanel />
@@ -569,7 +574,7 @@ export default function SettingsPage() {
         )}
       </div>
 
-      {!isSystem && (
+      {!isSystem && section !== "actions" && (
         <EditorDialog
           open={editorOpen}
           onClose={() => {

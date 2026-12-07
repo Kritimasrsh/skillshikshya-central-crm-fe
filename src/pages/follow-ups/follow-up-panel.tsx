@@ -28,6 +28,7 @@ import { useLead } from "@/hooks/use-leads";
 import {
   followUpIso,
   formatDateTime,
+  formatDate,
   formatDue,
   formatDuration,
   formatPhone,
@@ -47,6 +48,7 @@ import type { Activity } from "@/types/leads";
 import type { ApiFollowup } from "@/types/leads-api";
 import { CompleteFollowUpDialog } from "./complete-follow-up-dialog";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
+import { MissedBadge } from "./missed-badge";
 import { type When, WhenPicker } from "./when-picker";
 
 export interface FollowUpTarget {
@@ -120,11 +122,14 @@ function ThisFollowUp({
               <p className="text-muted-foreground text-sm first-letter:uppercase">{relativeToToday(f.scheduled_at)}</p>
             )}
           </div>
-          {f.enrollment != null && (
-            <Badge variant="warning">
-              <Wallet /> Payment
-            </Badge>
-          )}
+          <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+            {pending && <MissedBadge count={f.missed_count} since={f.missed_since} />}
+            {f.enrollment != null && (
+              <Badge variant="warning">
+                <Wallet /> Payment
+              </Badge>
+            )}
+          </div>
         </div>
         {(f.purpose || f.enrollment_course_name) && (
           <p className="text-sm">
@@ -134,6 +139,12 @@ function ThisFollowUp({
         <dl className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
           <dt>Assigned to</dt>
           <dd className="text-foreground">{f.assigned_to_name ?? "—"}</dd>
+          {pending && f.missed_since && (
+            <>
+              <dt>First due</dt>
+              <dd className="text-destructive">{formatDate(f.missed_since)}</dd>
+            </>
+          )}
           {pending && f.reminder_at && (
             <>
               <dt>Reminder</dt>
@@ -224,7 +235,7 @@ function HistoryRow({ item, leadApiId, onSelect }: { item: HistoryItem; leadApiI
         <PhoneCall className="text-muted-foreground mt-0.5 size-4 shrink-0" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
-            <span className="font-medium">{c.direction === "inbound" ? "Inbound call" : "Call"}</span>
+            <span className="font-medium">{c.direction === "inbound" ? "Inbound call" : c.direction === "whatsapp" ? "WhatsApp call" : "Call"}</span>
             {c.outcome && <OutcomeBadge outcome={c.outcome} className="px-1.5 py-px" />}
           </div>
           <p className="text-muted-foreground text-xs">

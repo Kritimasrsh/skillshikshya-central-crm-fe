@@ -8,6 +8,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useRole } from "@/context/role";
 import { useAssignMe } from "@/hooks/use-leads";
 import type { CounselorOf } from "./use-counselor-check";
 
@@ -24,6 +25,7 @@ export function AssignYourselfDialog({
   onAssigned: () => void;
 }) {
   const assignMe = useAssignMe();
+  const allowed = useRole().can("leads.assign_self");
   const name = lead?.fullName?.trim() || "this lead";
   const other = lead?.assignedTo ? lead.assignedToName || "Another counselor" : null;
 
@@ -33,14 +35,17 @@ export function AssignYourselfDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{other ? "Another counselor is assigned" : "No counselor assigned"}</AlertDialogTitle>
           <AlertDialogDescription>
-            {other
-              ? `${other} is the counselor for ${name}. Do you want to assign yourself?`
-              : `Assign yourself as the counselor for ${name} to log a call.`}
+            {!allowed
+              ? `${other ?? "No one"} is the counselor for ${name}. You can't assign yourself to leads.`
+              : other
+                ? `${other} is the counselor for ${name}. Do you want to assign yourself?`
+                : `Assign yourself as the counselor for ${name} to log a call.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={assignMe.isPending}>Cancel</AlertDialogCancel>
           <Button
+            hidden={!allowed}
             variant="brand"
             loading={assignMe.isPending}
             disabled={lead?.apiId == null || assignMe.isPending}

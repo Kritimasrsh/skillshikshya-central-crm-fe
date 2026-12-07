@@ -15,6 +15,7 @@ import {
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -37,6 +38,7 @@ import { formatDate, formatDateTime, formatDue, formatPhone, formatTime, isDueTo
 import { telHref, whatsappHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { LeadListItem, LeadTab } from "@/types/leads";
+import type { ApiLeadAction } from "@/types/leads-api";
 import type { ActivityView } from "./activity-view";
 import type { LeadAction } from "./lead-action-dialogs";
 import { StatusBadge } from "./lead-badges";
@@ -47,6 +49,8 @@ interface Props {
   leads: LeadListItem[];
   /** New: leads nobody has answered yet. Responded: the rest. */
   tab: LeadTab;
+  /** The open action tab's action (Settings › Actions). */
+  action?: ApiLeadAction | null;
   selected: Set<string>;
   /** The lead open in the side panel. */
   openId?: string | null;
@@ -69,11 +73,9 @@ interface Props {
   };
 }
 
-const EMPTY: Record<LeadTab, string> = {
+const EMPTY: Record<"new" | "responded" | "dead", string> = {
   new: "No new leads",
   responded: "No responded leads",
-  not_interested: "No leads marked Not interested",
-  next_batch: "No leads for the next batch",
   dead: "No dead leads",
 };
 
@@ -363,6 +365,7 @@ function AsideRow({
 export function LeadTable({
   leads,
   tab,
+  action,
   selected,
   openId,
   onToggle,
@@ -377,7 +380,7 @@ export function LeadTable({
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
   const columns = tab === "new" ? 6 : 7;
   // Off New and Responded until brought back.
-  const aside = tab === "dead" || tab === "not_interested" || tab === "next_batch";
+  const aside = tab === "dead" || action?.kind === "not_interested" || action?.kind === "next_batch";
   const counselorsQ = useCounselors("", can.assign);
   const counselorOptions = useMemo(
     () => (counselorsQ.data?.results ?? []).map((u) => ({ value: String(u.id), label: u.name })),
@@ -428,7 +431,7 @@ export function LeadTable({
             <TableRow>
               <TableCell colSpan={columns} className="py-16 text-center">
                 <p className="font-headline text-base font-semibold">
-                  {EMPTY[tab]}
+                  {action ? `No leads marked ${action.name}` : EMPTY[tab as keyof typeof EMPTY]}
                 </p>
               </TableCell>
             </TableRow>
@@ -526,6 +529,11 @@ export function LeadTable({
                       <p className="mt-0.5 line-clamp-1 text-sm" title={[lead.primaryCourse, lead.campaign].filter(Boolean).join(" · ")}>
                         {lead.primaryCourse}
                       </p>
+                    )}
+                    {lead.actionName && !action && (
+                      <Badge variant="outline" className="mt-1">
+                        {lead.actionName}
+                      </Badge>
                     )}
                   </div>
                 </TableCell>

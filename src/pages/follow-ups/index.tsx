@@ -22,11 +22,12 @@ import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { FilterDate, FilterSelect } from "@/pages/leads/components/lead-filters";
 import { KEY_ORIGINS, ORIGINS } from "@/lib/lead-origin";
-import { formatDue, formatPhone, relativeToToday, splitFollowUp } from "@/lib/leads-format";
+import { formatDate, formatDue, formatPhone, relativeToToday, splitFollowUp } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { ApiLeadOrigin } from "@/types/leads-api";
 import { type CompleteTarget, CompleteFollowUpDialog } from "./complete-follow-up-dialog";
 import { type FollowUpTarget, FollowUpPanel } from "./follow-up-panel";
+import { MissedBadge } from "./missed-badge";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
 
 const BUCKETS = [
@@ -35,7 +36,7 @@ const BUCKETS = [
   { key: "upcoming", label: "Upcoming", tone: "text-brand" },
 ] as const;
 
-type View = "all" | "overdue" | "today" | "tomorrow" | "upcoming";
+type View = "all" | "overdue" | "today" | "tomorrow" | "upcoming" | "missed";
 
 function FollowUpItem({
   row,
@@ -75,6 +76,7 @@ function FollowUpItem({
           {row.name && <span className="min-w-0 truncate">{row.name}</span>}
           <OriginBadge origin={row.origin} sourceName={row.sourceName} />
           {row.payment && <Badge variant="warning">Payment</Badge>}
+          <MissedBadge count={row.missedCount} since={row.missedSince} />
         </p>
         <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
           <span className="truncate">{[row.purpose ?? "Follow-up", row.courseName].filter(Boolean).join(" · ")}</span>
@@ -102,6 +104,9 @@ function FollowUpItem({
           {relativeToToday(row.dueAt)}
         </p>
         <p className="text-muted-foreground text-xs">{formatDue(row.dueAt)}</p>
+        {row.missedSince && (
+          <p className="text-destructive text-xs">First due {formatDate(row.missedSince)}</p>
+        )}
       </div>
       {row.assignedToName && (
         <p className="text-muted-foreground hidden w-28 shrink-0 truncate text-right text-xs lg:block">
@@ -174,7 +179,8 @@ export default function FollowUpsPage() {
     page,
     pageSize,
     search,
-    due: view === "all" ? undefined : view,
+    due: view === "all" || view === "missed" ? undefined : view,
+    missed: view === "missed",
     kind: kind === "all" ? undefined : kind,
     date,
     course: course === "all" ? undefined : course,
@@ -191,7 +197,9 @@ export default function FollowUpsPage() {
   const sections =
     view === "tomorrow"
       ? [{ key: "upcoming" as const, label: "Tomorrow", tone: "text-brand", count: counts.tomorrow ?? 0 }]
-      : BUCKETS.filter((b) => view === "all" || b.key === view).map((b) => ({ ...b, count: counts[b.key] }));
+      : view === "missed"
+        ? BUCKETS.map((b) => ({ ...b, count: grouped[b.key].length }))
+        : BUCKETS.filter((b) => view === "all" || b.key === view).map((b) => ({ ...b, count: counts[b.key] }));
 
   return (
     <div className="space-y-6">
@@ -218,6 +226,9 @@ export default function FollowUpsPage() {
               <TabsTrigger value="today">Today ({counts.today})</TabsTrigger>
               <TabsTrigger value="tomorrow">Tomorrow ({counts.tomorrow ?? 0})</TabsTrigger>
               <TabsTrigger value="upcoming">Upcoming ({counts.upcoming})</TabsTrigger>
+              <TabsTrigger value="missed" className="data-[state=active]:text-destructive">
+                Missed ({counts.missed ?? 0})
+              </TabsTrigger>
             </TabsList>
           </Tabs>
           <FilterDate

@@ -7,7 +7,7 @@ export interface ApiCall {
   lead_name: string;
   lead_reference_number: string | null;
   call_timestamp: string;
-  direction: "inbound" | "outbound";
+  direction: "inbound" | "outbound" | "whatsapp";
   caller: string;
   phone_number: string;
   duration_seconds: number;
@@ -24,7 +24,7 @@ export interface ApiCall {
 
 export interface CallsFilters {
   search?: string;
-  direction?: "inbound" | "outbound";
+  direction?: "inbound" | "outbound" | "whatsapp";
   outcome?: string;
   /** Who logged the call (user id). */
   created_by?: number;

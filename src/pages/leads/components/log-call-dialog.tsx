@@ -13,8 +13,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useRole } from "@/context/role";
 import { useLeadOptions } from "@/hooks/use-lead-options";
-import type { ApiLead } from "@/types/leads-api";
+import type { ApiLead, ApiLeadAction } from "@/types/leads-api";
 import { followUpIso, splitFollowUp } from "@/lib/leads-format";
 import { NEXT_ACTIONS, minutesFromNow } from "@/lib/quick-times";
 import {
@@ -25,7 +26,9 @@ import {
   RecordingField,
   SuggestionChips,
 } from "./call-form-fields";
+import { ActionChips } from "./action-chips";
 import { AssignYourselfDialog } from "./assign-yourself";
+import { EnrollDialog } from "./enroll-dialog";
 import { type CounselorOf, useCounselorCheck } from "./use-counselor-check";
 import { useCallNotReceived } from "./use-call-not-received";
 import { type CallDraft, EMPTY_CALL, useLogCall } from "./use-log-call";
@@ -55,10 +58,14 @@ function counselorOf(lead: ApiLead | undefined): CounselorOf | null {
   };
 }
 
+/** The lead to convert after a call marked Enrolled. */
+type EnrollTarget = { apiId: number; name?: string };
+
 /**
- * Log a call: direction, outcome, the recording, notes and the next follow-up.
+ * Log a call: direction, action, outcome, the recording, notes and the next follow-up.
  * With `pickLead` the lead and the call's time are chosen in the form (the Calls page).
  * Only the lead's counselor logs a call: anyone else is asked to assign themselves first.
+ * An Enrolled action opens Convert to student once the call is saved.
  */
 export function LogCallDialog({
   open,
@@ -73,19 +80,39 @@ export function LogCallDialog({
 }) {
   const counselor = useCounselorCheck(pickLead ? null : lead);
   const asking = open && counselor.needed;
+  const [enroll, setEnroll] = useState<EnrollTarget | null>(null);
   return (
     <>
       <AssignYourselfDialog lead={lead} open={asking} onCancel={onClose} onAssigned={counselor.assigned} />
       <Dialog open={open && !asking} onOpenChange={(o) => !o && onClose()}>
         <DialogContent className="max-h-[94dvh] overflow-y-auto sm:max-w-5xl sm:p-7">
-          <LogCallForm lead={lead ?? null} pickLead={pickLead} onClose={onClose} />
+          <LogCallForm lead={lead ?? null} pickLead={pickLead} onClose={onClose} onEnroll={setEnroll} />
         </DialogContent>
       </Dialog>
+      <EnrollDialog
+        open={enroll != null}
+        onClose={() => setEnroll(null)}
+        leadId={enroll?.apiId}
+        leadName={enroll?.name}
+        usePending
+      />
     </>
   );
 }
 
-function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pickLead: boolean; onClose: () => void }) {
+function LogCallForm({
+  lead,
+  pickLead,
+  onClose,
+  onEnroll,
+}: {
+  lead: LogCallLead | null;
+  pickLead: boolean;
+  onClose: () => void;
+  onEnroll: (target: EnrollTarget) => void;
+}) {
+  const { can } = useRole();
+  const [action, setAction] = useState<ApiLeadAction | null>(null);
   const now = splitFollowUp(new Date().toISOString());
   const [call, setCall] = useState<CallDraft>(() =>
     pickLead ? { ...EMPTY_CALL, callDate: now.date, callTime: now.time } : EMPTY_CALL,
@@ -106,8 +133,22 @@ function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pi
   const notReceived = useCallNotReceived(target);
   const set = <K extends keyof CallDraft>(k: K, v: CallDraft[K]) => setCall((c) => ({ ...c, [k]: v }));
 
+  function pickAction(picked: ApiLeadAction | null) {
+    setAction(picked);
+    // A lead marked not interested gets no follow-up.
+    setCall((c) => ({
+      ...c,
+      action: picked?.id ?? null,
+      ...(picked?.kind === "not_interested" && { nextDate: "", nextTime: "" }),
+    }));
+  }
+  const noFollowUp = action?.kind === "not_interested";
+
   async function submit() {
-    if (await logCall.log(call)) onClose();
+    if (!(await logCall.log(call))) return;
+    const convert = action?.kind === "enrolled" && (can("enrollment.create") || can("enrollment.manage"));
+    if (convert && target?.apiId != null) onEnroll({ apiId: target.apiId, name: lead?.fullName });
+    onClose();
   }
 
   // Same as the side panel's chip: saved at once, at the picked time on Add call.
@@ -201,14 +242,14 @@ function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pi
           </div>
           <div className="grid gap-2">
             <Label>Action</Label>
-            <div className="flex flex-wrap gap-1.5">
+            <ActionChips value={call.action} onChange={pickAction}>
               <Chip
                 onClick={() => void callNotReceived()}
                 disabled={saving || recording || target?.apiId == null}
               >
                 <PhoneMissed /> Call not received
               </Chip>
-            </div>
+            </ActionChips>
           </div>
           <div className="grid gap-2">
             <Label>Outcome</Label>
@@ -233,15 +274,17 @@ function LogCallForm({ lead, pickLead, onClose }: { lead: LogCallLead | null; pi
               onChange={(e) => set("notes", e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <FollowUpWhenFields
-              dateLabel="Next follow-up"
-              date={call.nextDate}
-              time={call.nextTime}
-              onDate={(v) => set("nextDate", v)}
-              onTime={(v) => set("nextTime", v)}
-            />
-          </div>
+          {!noFollowUp && (
+            <div className="grid grid-cols-2 gap-4">
+              <FollowUpWhenFields
+                dateLabel="Next follow-up"
+                date={call.nextDate}
+                time={call.nextTime}
+                onDate={(v) => set("nextDate", v)}
+                onTime={(v) => set("nextTime", v)}
+              />
+            </div>
+          )}
           <div className="grid gap-2">
             <Label>Next action</Label>
             <Input

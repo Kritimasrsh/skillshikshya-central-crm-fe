@@ -13,6 +13,7 @@ export type Capability =
   | "leads.create"
   | "leads.edit"
   | "leads.assign"
+  | "leads.assign_self"
   | "leads.merge"
   | "leads.archive"
   | "leads.delete" // move to recycle bin
@@ -64,6 +65,7 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "leads.create": "lead.add_lead",
   "leads.edit": "lead.change_lead",
   "leads.assign": "lead.change_lead",
+  "leads.assign_self": "lead.assign_self",
   "leads.merge": "lead.change_lead",
   "leads.archive": "lead.change_lead",
   "leads.delete": "lead.delete_lead",
