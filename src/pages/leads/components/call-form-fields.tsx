@@ -8,7 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { VoiceRecorder } from "@/components/voice-recorder";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
+import { parseCallTime } from "@/lib/call-time";
+import { formatDuration } from "@/lib/leads-format";
 import { DAY_CHIPS, TIME_CHIPS, dayFromNow } from "@/lib/quick-times";
+import { cn } from "@/lib/utils";
 import type { ApiCallDirection } from "@/types/leads-api";
 import type { CallRecording } from "./use-log-call";
 
@@ -17,7 +20,7 @@ const MAX_RECORDING_BYTES = 25 * 1024 * 1024;
 const RECORDING_ACCEPT = "audio/*,.mp3,.m4a,.wav,.ogg,.oga,.opus,.aac,.webm";
 
 const DURATION_CHIPS = [
-  { label: "30s", minutes: "0.5" },
+  { label: "30s", minutes: "0:30" },
   { label: "1m", minutes: "1" },
   { label: "2m", minutes: "2" },
   { label: "5m", minutes: "5" },
@@ -29,11 +32,11 @@ function sizeText(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/** Call length in minutes, with one-tap lengths. */
+/** Call length as typed: minutes, or minutes and seconds (lib/call-time.ts), with one-tap lengths. */
 export function DurationField({
   value,
   onChange,
-  label = "Duration (minutes)",
+  label = "Duration",
   id,
 }: {
   value: string;
@@ -41,18 +44,24 @@ export function DurationField({
   label?: string;
   id?: string;
 }) {
+  const seconds = parseCallTime(value);
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
-        type="number"
-        min={0}
-        step={0.5}
-        placeholder="e.g. 4"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="e.g. 5 or 1:30"
         value={value}
+        aria-invalid={seconds == null}
         onChange={(e) => onChange(e.target.value)}
       />
+      {value.trim() && (
+        <p className={cn("-mt-1 text-xs", seconds == null ? "text-destructive" : "text-muted-foreground")}>
+          {seconds == null ? "Enter minutes, e.g. 5 or 1:30" : formatDuration(seconds)}
+        </p>
+      )}
       <div className="flex flex-wrap gap-1.5">
         {DURATION_CHIPS.map((c) => (
           <Chip key={c.label} active={value === c.minutes} onClick={() => onChange(value === c.minutes ? "" : c.minutes)}>
