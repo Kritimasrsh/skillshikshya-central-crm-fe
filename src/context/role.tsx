@@ -35,6 +35,10 @@ export type Capability =
   | "settings.view"
   | "recycle_bin.view"
   | "agents.change"
+  | "email.send"
+  | "email.templates.add"
+  | "email.templates.change"
+  | "email.templates.delete"
   // Reading a page or a part of a record.
   | "followups.view"
   | "enquiries.view"
@@ -47,6 +51,7 @@ export type Capability =
   | "minutes.view"
   | "batches.view"
   | "teams.view"
+  | "email.templates.view"
   | "roles.view";
 
 /**
@@ -81,6 +86,10 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "settings.view": "staff",
   "recycle_bin.view": "lead.delete_lead",
   "agents.change": "lead.change_sale_agent",
+  "email.send": "lead.send_email",
+  "email.templates.add": "lead.add_emailtemplate",
+  "email.templates.change": "lead.change_emailtemplate",
+  "email.templates.delete": "lead.delete_emailtemplate",
   "followups.view": "lead.view_followup",
   "enquiries.view": "lead.view_leadcourseinterest",
   "calls.view": "lead.view_leadcall",
@@ -93,6 +102,7 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "minutes.view": "lead.add_leadcall",
   "batches.view": "course.view_coursebatch",
   "teams.view": "lead.view_teamsaccount",
+  "email.templates.view": "lead.view_emailtemplate",
   "roles.view": "staff",
 };
 

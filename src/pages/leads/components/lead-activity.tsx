@@ -1,19 +1,23 @@
 import { StickyNote } from "lucide-react";
+import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLeadTimeline } from "@/hooks/use-voice-notes";
 import { formatDateTime } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
+import { SentEmailDialog } from "./sent-email-dialog";
 import { ICONS, TONES } from "./timeline-kinds";
 import { CallRecordingPlayer, VoiceNotePlayer } from "./voice-notes";
 
 /** The newest few items of the lead's activity, for the side panel. */
 export function RecentActivity({ leadId, limit = 6 }: { leadId: number; limit?: number }) {
   const { data, isLoading } = useLeadTimeline(leadId);
+  const [emailId, setEmailId] = useState<number | null>(null);
   if (isLoading) return <Skeleton className="h-32 w-full rounded-lg" />;
   const items = (data ?? []).slice(0, limit);
   if (items.length === 0) return <p className="text-muted-foreground text-sm">No activity yet</p>;
 
   return (
+    <>
     <ol className="space-y-3">
       {items.map((i) => {
         const Icon = ICONS[i.kind] ?? StickyNote;
@@ -29,7 +33,13 @@ export function RecentActivity({ leadId, limit = 6 }: { leadId: number; limit?: 
             </span>
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-sm font-medium">
-                {i.title}
+                {i.email != null ? (
+                  <button type="button" className="hover:underline" onClick={() => setEmailId(i.email as number)}>
+                    {i.title}
+                  </button>
+                ) : (
+                  i.title
+                )}
                 {i.course && <span className="text-muted-foreground font-normal"> · {i.course}</span>}
               </p>
               {i.detail && <p className="text-muted-foreground line-clamp-2 text-sm">{i.detail}</p>}
@@ -43,5 +53,7 @@ export function RecentActivity({ leadId, limit = 6 }: { leadId: number; limit?: 
         );
       })}
     </ol>
+    <SentEmailDialog leadId={leadId} emailId={emailId} onClose={() => setEmailId(null)} />
+    </>
   );
 }

@@ -2,6 +2,7 @@ import {
   Building2,
   CalendarPlus,
   GraduationCap,
+  Mail,
   Maximize2,
   MessageCircle,
   PencilLine,
@@ -252,19 +253,28 @@ export function LeadSidePanel({
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2">
-                {lead.primaryPhone && (
-                  <>
-                    <Button variant="outline" asChild>
-                      <a href={telHref(lead.primaryPhone)}>
-                        <Phone /> Call
-                      </a>
-                    </Button>
-                    <Button variant="outline" asChild>
-                      <a href={whatsappHref(lead.primaryPhone)} target="_blank" rel="noopener noreferrer">
-                        <MessageCircle /> WhatsApp
-                      </a>
-                    </Button>
-                  </>
+                {(lead.primaryPhone || can("email.send")) && (
+                  <div className="col-span-2 flex gap-2 [&>*]:flex-1">
+                    {lead.primaryPhone && (
+                      <>
+                        <Button variant="outline" asChild>
+                          <a href={telHref(lead.primaryPhone)}>
+                            <Phone /> Call
+                          </a>
+                        </Button>
+                        <Button variant="outline" asChild>
+                          <a href={whatsappHref(lead.primaryPhone)} target="_blank" rel="noopener noreferrer">
+                            <MessageCircle /> WhatsApp
+                          </a>
+                        </Button>
+                      </>
+                    )}
+                    {can("email.send") && (
+                      <Button variant="outline" onClick={() => onAction("email", lead.id)}>
+                        <Mail /> Email
+                      </Button>
+                    )}
+                  </div>
                 )}
                 {canLog && (
                   <>

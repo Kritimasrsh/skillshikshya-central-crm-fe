@@ -1,18 +1,21 @@
 import { StickyNote } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLeadTimeline } from "@/hooks/use-voice-notes";
 import { changeText } from "@/lib/history-format";
 import { formatDateTime, formatDue, formatDuration, formatNPR } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { ApiTimelineItem, ApiTimelineKind } from "@/types/leads-api";
+import { SentEmailDialog } from "./sent-email-dialog";
 import { ICONS, TONES } from "./timeline-kinds";
 import { CallRecordingPlayer, VoiceNotePlayer } from "./voice-notes";
 
 const KINDS: { value: ApiTimelineKind; label: string }[] = [
   { value: "enquiry", label: "Enquiries" },
   { value: "call", label: "Calls" },
+  { value: "email", label: "Emails" },
   { value: "note", label: "Notes" },
   { value: "follow_up", label: "Follow-ups" },
   { value: "voice_note", label: "Voice notes" },
@@ -29,7 +32,17 @@ function hasChanges(i: ApiTimelineItem) {
   return Object.keys(i.before ?? {}).length > 0 || Object.keys(i.after ?? {}).length > 0;
 }
 
-function Row({ leadId, item: i, last }: { leadId: number; item: ApiTimelineItem; last: boolean }) {
+function Row({
+  leadId,
+  item: i,
+  last,
+  onOpenEmail,
+}: {
+  leadId: number;
+  item: ApiTimelineItem;
+  last: boolean;
+  onOpenEmail: (id: number) => void;
+}) {
   const Icon = ICONS[i.kind] ?? StickyNote;
   const tone = TONES[i.kind] ?? "bg-muted text-muted-foreground";
   const due = i.kind === "follow_up" ? (i.after?.due as string | undefined) : undefined;
@@ -75,6 +88,11 @@ function Row({ leadId, item: i, last }: { leadId: number; item: ApiTimelineItem;
         {i.call_recording != null && (
           <CallRecordingPlayer leadId={leadId} callId={i.call_recording} />
         )}
+        {i.email != null && (
+          <Button size="sm" variant="outline" className="h-7" onClick={() => onOpenEmail(i.email as number)}>
+            View email
+          </Button>
+        )}
         {i.by && <p className="text-muted-foreground text-xs">By {i.by}</p>}
       </div>
     </li>
@@ -85,6 +103,7 @@ function Row({ leadId, item: i, last }: { leadId: number; item: ApiTimelineItem;
 export function LeadTimeline({ leadId }: { leadId: number }) {
   const { data, isLoading } = useLeadTimeline(leadId);
   const [kind, setKind] = useState<ApiTimelineKind | "all">("all");
+  const [emailId, setEmailId] = useState<number | null>(null);
   const items = data ?? [];
   const present = KINDS.filter((k) => items.some((i) => i.kind === k.value));
   const shown = kind === "all" ? items : items.filter((i) => i.kind === kind);
@@ -118,10 +137,11 @@ export function LeadTimeline({ leadId }: { leadId: number }) {
       ) : (
         <ol className="relative">
           {shown.map((i, n) => (
-            <Row key={i.id} leadId={leadId} item={i} last={n === shown.length - 1} />
+            <Row key={i.id} leadId={leadId} item={i} last={n === shown.length - 1} onOpenEmail={setEmailId} />
           ))}
         </ol>
       )}
+      <SentEmailDialog leadId={leadId} emailId={emailId} onClose={() => setEmailId(null)} />
     </div>
   );
 }

@@ -1083,7 +1083,8 @@ export type ApiTimelineKind =
   | "money"
   | "teams"
   | "reminder"
-  | "document";
+  | "document"
+  | "email";
 
 /** One row of a lead's full history (GET /leads/{id}/timeline/). */
 export interface ApiTimelineItem {
@@ -1099,6 +1100,8 @@ export interface ApiTimelineItem {
   voice_note: number | null;
   /** The call's id when the call has a recording. */
   call_recording?: number | null;
+  /** An email written to the lead: open it at leads/{id}/emails/{email}/. */
+  email?: number | null;
   amount: string | null;
   duration_seconds: number | null;
   before: Record<string, unknown> | null;

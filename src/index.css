@@ -1014,6 +1014,66 @@ input[type="checkbox"] {
 }
 
 @layer components {
+  /* The email editor (components/email): close to how the email looks. */
+  .email-subject p {
+    margin: 0;
+  }
+  .email-body {
+    line-height: 1.6;
+  }
+  .email-body p {
+    margin: 0 0 0.75em;
+  }
+  .email-body > :last-child {
+    margin-bottom: 0;
+  }
+  .email-body h2 {
+    font-size: 1.3em;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0.9em 0 0.4em;
+  }
+  .email-body h3 {
+    font-size: 1.1em;
+    font-weight: 700;
+    margin: 0.8em 0 0.4em;
+  }
+  .email-body ul,
+  .email-body ol {
+    margin: 0 0 0.75em;
+    padding-left: 1.4em;
+  }
+  .email-body ul {
+    list-style: disc;
+  }
+  .email-body ol {
+    list-style: decimal;
+  }
+  .email-body li p {
+    margin: 0 0 0.2em;
+  }
+  .email-body a {
+    color: var(--color-brand-container);
+    text-decoration: underline;
+  }
+  .email-body blockquote {
+    border-left: 3px solid var(--color-brand-container);
+    padding-left: 0.9em;
+    color: var(--color-muted-foreground);
+  }
+  .email-subject p.is-editor-empty:first-child::before,
+  .email-body p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--color-muted-foreground);
+  }
+  .email-subject .ProseMirror-selectednode,
+  .email-body .ProseMirror-selectednode {
+    outline: 2px solid var(--color-brand-container);
+    outline-offset: 1px;
+  }
   .login-brand-panel {
     background-color: #1b0e27;
   }

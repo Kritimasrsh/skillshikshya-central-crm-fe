@@ -24,6 +24,7 @@ import PaymentsPage from "@/pages/payments";
 import LeadDetailPage from "@/pages/leads/lead-detail";
 import LeadFormPage from "@/pages/leads/lead-form";
 import RecycleBinPage from "@/pages/leads/recycle-bin";
+import EmailTemplatesPage from "@/pages/email-templates";
 import LoginPage from "@/pages/login";
 import ReportsPage from "@/pages/reports";
 import ResetPasswordPage from "@/pages/reset-password";
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/leads" element={<RequireCaps caps="leads.view"><LeadsPage /></RequireCaps>} />
           <Route path="/leads/new" element={<LeadFormPage />} />
           <Route path="/leads/recycle-bin" element={<RequireCaps caps="leads.delete"><RecycleBinPage /></RequireCaps>} />
+          <Route path="/leads/email-templates" element={<RequireCaps caps="email.templates.view"><EmailTemplatesPage /></RequireCaps>} />
           <Route path="/leads/:id" element={<RequireCaps caps="leads.view"><LeadDetailPage /></RequireCaps>} />
           <Route path="/leads/:id/edit" element={<RequireCaps caps="leads.view"><LeadFormPage /></RequireCaps>} />
 

@@ -5,6 +5,7 @@ import {
   FileText,
   GraduationCap,
   Layers,
+  Mail,
   Mic,
   MonitorSmartphone,
   PhoneCall,
@@ -28,6 +29,7 @@ export const ICONS: Record<ApiTimelineKind, React.ComponentType<{ className?: st
   teams: MonitorSmartphone,
   reminder: Bell,
   document: FileText,
+  email: Mail,
 };
 
 export const TONES: Partial<Record<ApiTimelineKind, string>> = {
@@ -39,4 +41,5 @@ export const TONES: Partial<Record<ApiTimelineKind, string>> = {
   batch: "bg-amber-500/10 text-amber-600",
   money: "bg-emerald-500/10 text-emerald-600",
   teams: "bg-indigo-500/10 text-indigo-600",
+  email: "bg-cyan-500/10 text-cyan-600",
 };

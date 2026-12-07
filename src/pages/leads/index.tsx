@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Plus, Trash2, Upload } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Mail, Plus, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { isOrigin } from "@/lib/lead-origin";
@@ -61,6 +61,7 @@ import type { LeadListItem } from "@/types/leads";
 import type { ApiLeadFileType } from "@/types/leads-api";
 import { ACTIVITY_ORDERING, useActivityView } from "./components/activity-view";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
+import { EmailComposer } from "./components/email-composer";
 import {
   DEFAULT_FILTERS,
   LeadFilters,
@@ -102,6 +103,7 @@ export default function LeadsPage() {
   const [actionId, setActionId] = useState<string | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
+  const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
   const [bulkAssignTo, setBulkAssignTo] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -282,6 +284,11 @@ export default function LeadsPage() {
               <DropdownMenuItem onSelect={() => void exportLeads("xlsx")}>Excel</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {can("email.templates.view") && (
+            <Button variant="outline" onClick={() => navigate("/leads/email-templates")}>
+              <Mail /> Email templates
+            </Button>
+          )}
           {can("recycle_bin.view") && (
             <Button variant="outline" onClick={() => navigate("/leads/recycle-bin")}>
               <Trash2 /> Recycle bin
@@ -335,6 +342,16 @@ export default function LeadsPage() {
           <div className="bg-brand-fixed-dim/15 flex items-center justify-between border-b px-4 py-2 text-sm">
             <span className="font-medium">{selected.size} selected</span>
             <div className="flex gap-2">
+              {can("email.send") && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={selectedApiIds.length === 0}
+                  onClick={() => setBulkEmailOpen(true)}
+                >
+                  <Mail /> Email
+                </Button>
+              )}
               {can("leads.assign") && (
                 <Button loading={bulkAssign.isPending}
                   size="sm"
@@ -473,6 +490,15 @@ export default function LeadsPage() {
         onDeleted={() => {
           if (actionId === panelId) setPanelOpen(false);
         }}
+      />
+
+      <EmailComposer
+        open={bulkEmailOpen}
+        onClose={() => setBulkEmailOpen(false)}
+        onSent={() => setSelected(new Set())}
+        leads={items
+          .filter((l) => selected.has(l.id) && l.apiId != null)
+          .map((l) => ({ id: l.apiId as number, name: l.fullName, email: l.email }))}
       />
 
       <Dialog open={bulkAssignOpen} onOpenChange={setBulkAssignOpen}>

@@ -385,6 +385,11 @@ export default function LeadDetailPage() {
               </Button>
             </div>
             )}
+            {can("email.send") && (
+              <Button variant="outline" onClick={() => setAction("email")}>
+                <Mail /> Email
+              </Button>
+            )}
             {can("leads.log_activity") && (
               <>
                 <Button variant="outline" onClick={() => setAction("log_call")}>
