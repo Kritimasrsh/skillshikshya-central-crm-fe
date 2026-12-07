@@ -12,6 +12,7 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
+  Mail,
   PhoneCall,
   PiggyBank,
   Settings,
@@ -25,7 +26,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChangePasswordDialog } from "@/components/layout/change-password-dialog";
 import { Logo } from "@/components/layout/logo";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
@@ -50,6 +51,8 @@ interface NavItem {
   /** When set, the item is hidden unless the user has this capability (or all of a list). */
   cap?: Capability | Capability[];
   staffOnly?: boolean;
+  /** Pages under this link that have a link of their own, so this one is not shown as open there. */
+  except?: string[];
 }
 
 interface NavGroup {
@@ -66,10 +69,11 @@ const navGroups: NavGroup[] = [
   {
     label: "Sales",
     items: [
-      { to: "/leads", label: "Leads", icon: UserRound, cap: "leads.view" },
+      { to: "/leads", label: "Leads", icon: UserRound, cap: "leads.view", except: ["/leads/email-templates"] },
       { to: "/follow-ups", label: "Follow-ups", icon: CalendarClock, cap: "followups.view" },
       { to: "/online-counseling", label: "Online counseling", icon: Video, cap: "leads.view" },
       { to: "/calls", label: "Calls", icon: PhoneCall, cap: "calls.view" },
+      { to: "/leads/email-templates", label: "Email templates", icon: Mail, cap: "email.templates.view" },
     ],
   },
   {
@@ -217,17 +221,20 @@ function SidebarLink({
   hideWhenCollapsed: string;
   onClick: () => void;
 }) {
+  const { pathname } = useLocation();
+  const elsewhere = item.except?.some((path) => pathname.startsWith(path)) ?? false;
   return (
     <NavLink
       to={item.to}
       end={item.end}
+      aria-current={elsewhere ? false : "page"}
       onClick={onClick}
       title={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         cn(
           "flex items-center gap-2.5 rounded-md p-2 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           collapsed && "md:justify-center",
-          isActive
+          isActive && !elsewhere
             ? "bg-primary-accent text-foreground font-medium"
             : "text-neutral-700 hover:bg-sidebar-accent hover:text-foreground",
         )
