@@ -75,6 +75,7 @@ import { EditCallDialog } from "./components/edit-call-dialog";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
 import { OutcomeBadge, PriorityBadge, ScoreBar, StatusBadge } from "./components/lead-badges";
 import { LeadNotes } from "./components/lead-notes";
+import { SendSyllabusButton } from "./components/send-syllabus-button";
 
 /* --------------------------------------------- dynamic (JSONB) field render */
 
@@ -393,6 +394,7 @@ export default function LeadDetailPage() {
                 <Mail /> Email
               </Button>
             )}
+            {can("email.send") && lead.email && lead.apiId != null && <SendSyllabusButton leadId={lead.apiId} />}
             {can("leads.log_activity") && (
               <>
                 <Button variant="outline" onClick={() => setAction("log_call")}>

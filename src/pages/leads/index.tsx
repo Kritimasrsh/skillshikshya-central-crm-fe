@@ -286,7 +286,7 @@ export default function LeadsPage() {
             </DropdownMenuContent>
           </DropdownMenu>
           {can("email.templates.view") && (
-            <Button variant="outline" onClick={() => navigate("/leads/email-templates")}>
+            <Button variant="outline" onClick={() => navigate("/email-templates")}>
               <Mail /> Email templates
             </Button>
           )}

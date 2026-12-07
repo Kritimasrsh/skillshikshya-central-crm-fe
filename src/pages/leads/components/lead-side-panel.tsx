@@ -56,6 +56,7 @@ import { AssignYourselfDialog } from "./assign-yourself";
 import { useCounselorCheck } from "./use-counselor-check";
 import { useCallNotReceived } from "./use-call-not-received";
 import { SheetRows } from "./sheet-rows";
+import { SendSyllabusButton } from "./send-syllabus-button";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -280,6 +281,9 @@ export function LeadSidePanel({
                       <Button variant="outline" onClick={() => onAction("email", lead.id)}>
                         <Mail /> Email
                       </Button>
+                    )}
+                    {can("email.send") && lead.email && lead.apiId != null && (
+                      <SendSyllabusButton leadId={lead.apiId} />
                     )}
                   </div>
                 )}

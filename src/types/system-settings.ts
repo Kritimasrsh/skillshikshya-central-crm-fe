@@ -55,6 +55,8 @@ export interface EmailSettings {
   username: string;
   password_set: boolean;
   from_email: string;
+  /** Set when this workspace sends with another workspace's account (its name). */
+  shared_from: string;
   /** The signed-in admin's email, used as the default test address. */
   test_to: string;
   updated_at: string | null;

@@ -9,6 +9,7 @@ import {
   Send,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { ReasonDialog } from "@/components/reason-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,6 @@ import { openInvoicePdf, useCancelInvoice, useInvoices, useResendInvoice } from 
 import { formatDateTime, formatNPR, NEPAL_OFFSET } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import type { ApiInvoice, InvoiceListParams, InvoiceStatus, InvoiceType } from "@/types/invoices";
-import { InvoiceEmailConfigDialog } from "./email-config-dialog";
 
 const PAGE_SIZE = 25;
 
@@ -58,7 +58,6 @@ export default function InvoicesPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [search, setSearch] = useState("");
-  const [configOpen, setConfigOpen] = useState(false);
 
   useEffect(() => setPage(1), [type, statusFilter, from, to]);
 
@@ -103,8 +102,10 @@ export default function InvoicesPage() {
           </p>
         </div>
         {isStaff && (
-          <Button variant="outline" onClick={() => setConfigOpen(true)}>
-            <MailCheck /> Email settings
+          <Button variant="outline" asChild>
+            <Link to="/email-templates?tab=automatic">
+              <MailCheck /> Email settings
+            </Link>
           </Button>
         )}
       </div>
@@ -315,7 +316,6 @@ export default function InvoicesPage() {
         )}
       </div>
 
-      <InvoiceEmailConfigDialog open={configOpen} onOpenChange={setConfigOpen} />
       <ReasonDialog
         open={cancelling != null}
         onClose={() => setCancelling(null)}

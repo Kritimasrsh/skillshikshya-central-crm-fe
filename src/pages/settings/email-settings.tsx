@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -128,7 +129,11 @@ function EmailForm({ settings }: { settings: EmailSettings }) {
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-3">
         <CardTitle className="text-base">SMTP</CardTitle>
-        <SourceBadge source={settings.source} />
+        {settings.shared_from ? (
+          <Badge variant="secondary">Same as {settings.shared_from}</Badge>
+        ) : (
+          <SourceBadge source={settings.source} />
+        )}
       </CardHeader>
       <CardContent>
         <form onSubmit={onSave} noValidate className="space-y-4">

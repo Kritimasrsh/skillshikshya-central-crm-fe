@@ -71,3 +71,88 @@ export interface SentEmail {
   by: string | null;
   body_html: string;
 }
+
+/** Email templates › Automatic: emails the CRM sends by itself. */
+export interface AutoEmailWords {
+  subject: string;
+  /** HTML, above the details. */
+  message: string;
+  /** HTML, under the details. */
+  closing: string;
+  signoff: string;
+}
+
+export interface AutoEmail extends AutoEmailWords {
+  kind: string;
+  label: string;
+  /** Lead, Student or Counselor. */
+  to: string;
+  when: string;
+  enabled: boolean;
+  can_turn_off: boolean;
+  /** False when the words are fixed (only on/off and CC). */
+  words: boolean;
+  has_cc: boolean;
+  cc: string[];
+  built_in: AutoEmailWords;
+  changed: boolean;
+  variables: { key: string; label: string; sample: string }[];
+  updated_at: string | null;
+  updated_by_name: string;
+}
+
+export type AutoEmailSave = Partial<AutoEmailWords> & { enabled?: boolean; cc?: string[] };
+
+export interface EmailSocial {
+  network: string;
+  url: string;
+  /** Blank: the network's own icon. */
+  icon: string;
+}
+
+/** Email templates › Design: the look of every email. */
+export interface EmailDesign {
+  logo_url: string;
+  brand_color: string;
+  socials: EmailSocial[];
+  help_phones: string[];
+  help_email: string;
+  contact_email: string;
+  signoff: string;
+  copyright_name: string;
+  credit_name: string;
+  credit_url: string;
+  counselling_url: string;
+  note_icon_url: string;
+  teams_setup_url: string;
+  vscode_guide_url: string;
+  code_of_conduct_url: string;
+  signature_on: boolean;
+  signature_name: string;
+  signature_title: string;
+  signature_phone: string;
+  signature_email: string;
+  signature_address: string;
+  signature_website: string;
+  signature_photo_url: string;
+}
+
+export interface EmailDesignInfo extends EmailDesign {
+  networks: { network: string; label: string; icon: string }[];
+  saved: boolean;
+  /** Name of the workspace whose design this one uses. */
+  shared_from: string;
+  updated_at: string | null;
+  updated_by_name: string;
+}
+
+export interface AutoEmailPreview {
+  subject: string;
+  html: string;
+}
+
+export interface AutoEmailTest {
+  ok: boolean;
+  to: string;
+  error: string;
+}

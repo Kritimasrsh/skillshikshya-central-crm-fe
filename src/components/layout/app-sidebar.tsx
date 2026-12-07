@@ -70,12 +70,11 @@ const navGroups: NavGroup[] = [
   {
     label: "Sales",
     items: [
-      { to: "/leads", label: "Leads", icon: UserRound, cap: "leads.view", except: ["/leads/email-templates"] },
+      { to: "/leads", label: "Leads", icon: UserRound, cap: "leads.view" },
       { to: "/ledger", label: "Ledger", icon: BookText, cap: "leads.view" },
       { to: "/follow-ups", label: "Follow-ups", icon: CalendarClock, cap: "followups.view" },
       { to: "/online-counseling", label: "Online counseling", icon: Video, cap: "leads.view" },
       { to: "/calls", label: "Calls", icon: PhoneCall, cap: "calls.view" },
-      { to: "/leads/email-templates", label: "Email templates", icon: Mail, cap: "email.templates.view" },
     ],
   },
   {
@@ -109,6 +108,7 @@ const navGroups: NavGroup[] = [
     label: "Setup",
     items: [
       { to: "/courses", label: "Courses", icon: BookOpen, cap: "courses.view" },
+      { to: "/email-templates", label: "Email templates", icon: Mail, cap: "email.templates.view" },
       { to: "/users", label: "Users", icon: Users, cap: "users.manage" },
       { to: "/roles", label: "Roles & permissions", icon: ShieldCheck, cap: "users.manage", staffOnly: true },
       { to: "/settings", label: "Settings", icon: Settings, cap: "settings.view", staffOnly: true },

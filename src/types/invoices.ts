@@ -65,14 +65,3 @@ export interface InvoiceResendResponse {
 }
 
 /** Singleton config controlling who gets CC'd on every invoice email. */
-export interface InvoiceEmailConfig {
-  cc_emails: string[];
-  /** Copied on every Teams sign-in email. */
-  teams_cc_emails: string[];
-  subject_prefix: string;
-  /** When false, CCs are skipped entirely. */
-  is_active: boolean;
-  updated_at?: string;
-}
-
-export type InvoiceEmailConfigPayload = Omit<InvoiceEmailConfig, "updated_at">;

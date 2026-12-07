@@ -1,9 +1,16 @@
 import { api } from "@/lib/api";
 import type {
+  AutoEmail,
+  AutoEmailPreview,
+  AutoEmailSave,
+  AutoEmailTest,
+  AutoEmailWords,
   BulkEmailCheck,
   BulkEmailResult,
   EmailPreview,
   EmailTemplate,
+  EmailDesign,
+  EmailDesignInfo,
   EmailTemplatePayload,
   EmailText,
   EmailVariable,
@@ -63,6 +70,50 @@ export const emailService = {
 
   async sent(leadId: number, emailId: number) {
     const { data } = await api.get<SentEmail>(`/leads/${leadId}/emails/${emailId}/`);
+    return data;
+  },
+
+  /** Emails the CRM sends by itself (admins). */
+  async automatic() {
+    const { data } = await api.get<AutoEmail[]>("/emails/automatic/");
+    return data;
+  },
+
+  async saveAutomatic(kind: string, body: AutoEmailSave) {
+    const { data } = await api.put<AutoEmail>(`/emails/automatic/${kind}/`, body);
+    return data;
+  },
+
+  /** Back to the built-in words; the switch and CC stay. */
+  async resetAutomatic(kind: string) {
+    const { data } = await api.post<AutoEmail>(`/emails/automatic/${kind}/reset/`);
+    return data;
+  },
+
+  /** Sends it to me with example values, as written now. */
+  async testAutomatic(kind: string, body: { words?: Partial<AutoEmailWords>; design?: Partial<EmailDesign> }) {
+    const { data } = await api.post<AutoEmailTest>(`/emails/automatic/${kind}/test/`, body);
+    return data;
+  },
+
+  async previewAutomatic(body: { kind: string; words?: Partial<AutoEmailWords>; design?: Partial<EmailDesign> }) {
+    const { data } = await api.post<AutoEmailPreview>("/emails/preview/", body);
+    return data;
+  },
+
+  async design() {
+    const { data } = await api.get<EmailDesignInfo>("/emails/design/");
+    return data;
+  },
+
+  async saveDesign(body: EmailDesign) {
+    const { data } = await api.put<EmailDesignInfo>("/emails/design/", body);
+    return data;
+  },
+
+  /** The course syllabus email to this lead. */
+  async sendSyllabus(leadId: number) {
+    const { data } = await api.post<{ id: number; to: string }>(`/leads/${leadId}/send-syllabus/`);
     return data;
   },
 };

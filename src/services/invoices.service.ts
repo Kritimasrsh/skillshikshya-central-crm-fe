@@ -2,8 +2,6 @@ import { api } from "@/lib/api";
 import type { Paginated } from "@/types";
 import type {
   ApiInvoice,
-  InvoiceEmailConfig,
-  InvoiceEmailConfigPayload,
   InvoiceListParams,
   InvoiceResendResponse,
 } from "@/types/invoices";
@@ -50,18 +48,6 @@ export const invoicesService = {
   /** Admin only — cancel a wrong invoice. The reason is required and kept. */
   async cancel(id: number, reason: string) {
     const { data } = await api.post<ApiInvoice>(`/invoices/${id}/cancel/`, { reason });
-    return data;
-  },
-
-  /** Admin only — global CC list applied to every invoice email. */
-  async emailConfig() {
-    const { data } = await api.get<InvoiceEmailConfig>("/invoices/email-config/");
-    return data;
-  },
-
-  /** Admin only — the endpoint is PUT, so send the whole config. */
-  async updateEmailConfig(payload: InvoiceEmailConfigPayload) {
-    const { data } = await api.put<InvoiceEmailConfig>("/invoices/email-config/", payload);
     return data;
   },
 };
