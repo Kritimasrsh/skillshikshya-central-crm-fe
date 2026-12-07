@@ -126,6 +126,11 @@ export interface ApiLead {
   parked_as?: ApiLeadParked | "";
   parked_at?: string | null;
   parked_by_name?: string | null;
+  /** The last action picked on a call or follow-up (Settings › Actions). */
+  action?: number | null;
+  action_name?: string | null;
+  action_kind?: ApiLeadActionKind | null;
+  action_at?: string | null;
   /** Lead list only: the newest call and how many there are. */
   last_call_at?: string | null;
   last_call_outcome?: string | null;
@@ -211,11 +216,14 @@ export interface ApiLeadPayload {
 
 /* ----------------------------------------------------------- nested records */
 
+/** A WhatsApp call uses no call minutes. */
+export type ApiCallDirection = "inbound" | "outbound" | "whatsapp";
+
 export interface ApiLeadCall {
   id: number;
   lead: number;
   call_timestamp: string;
-  direction: "inbound" | "outbound";
+  direction: ApiCallDirection;
   /** User FK id of who made the call (backend requires it). */
   caller: number | string | null;
   caller_name?: string;
@@ -231,6 +239,9 @@ export interface ApiLeadCall {
   recording?: ApiCallRecording | null;
   next_followup_at: string | null;
   next_action: string | null;
+  /** The action picked (Settings › Actions); it becomes the lead's action. */
+  action?: number | null;
+  action_name?: string | null;
   created_by?: number | null;
   created_by_name?: string;
   created_at: string;
@@ -290,10 +301,28 @@ export interface ApiFollowup {
   call?: number | null;
   created_by_name?: string | null;
   created_at?: string;
+  /** How many times it was missed and moved to the next day, and the day it was first due. */
+  missed_count?: number;
+  missed_since?: string | null;
 }
 
 /** The lead tabs beside Dead leads. */
 export type ApiLeadParked = "not_interested" | "next_batch";
+
+/** What an action does: "" is a tag only. */
+export type ApiLeadActionKind = "" | ApiLeadParked | "enrolled";
+
+/** An action in Settings › Actions (GET /api/lead-actions/). */
+export interface ApiLeadAction {
+  id: number;
+  name: string;
+  kind: ApiLeadActionKind;
+  /** A tab on the Leads page. */
+  show_on_leads: boolean;
+  position: number;
+  /** How many leads have it now. */
+  leads: number;
+}
 
 /** What comes after a follow-up is completed. */
 export type ApiFollowupNext = "follow_up" | "student" | "dead" | ApiLeadParked | "done";
@@ -313,6 +342,8 @@ export interface ApiCompleteFollowupBody {
   dead_reason?: string;
   /** How long they talked: logs a call of that length. */
   talk_seconds?: number;
+  /** The action picked (Settings › Actions). */
+  action?: number | null;
 }
 
 export interface ApiCompleteFollowupResult {
@@ -324,6 +355,7 @@ export interface ApiCompleteFollowupResult {
     dead_at: string | null;
     parked_as: ApiLeadParked | "";
     is_converted: boolean;
+    action: number | null;
   };
 }
 
@@ -723,6 +755,8 @@ export interface ApiFollowupListRow {
   lead_is_converted?: boolean;
   lead_status?: number | null;
   lead_course?: number | null;
+  missed_count?: number;
+  missed_since?: string | null;
 }
 
 export type ApiFollowupDue = "overdue" | "today" | "upcoming";
@@ -733,6 +767,8 @@ export interface ApiFollowupSummary {
   /** Part of upcoming. */
   tomorrow?: number;
   upcoming: number;
+  /** Open ones missed at least once (they are in their new day too). */
+  missed?: number;
   total: number;
 }
 

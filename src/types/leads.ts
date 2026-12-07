@@ -117,7 +117,7 @@ export interface Activity {
   channel?: LeadSourceCode | "phone" | "email" | "whatsapp";
   outcome?: CallOutcome;
   /** Calls only — inbound vs outbound, for the call-history table. */
-  direction?: "inbound" | "outbound";
+  direction?: "inbound" | "outbound" | "whatsapp";
   durationSeconds?: number;
   /** Calls only — recording URL, editable after logging. */
   recordingUrl?: string;
@@ -315,6 +315,8 @@ export interface LeadListItem {
   parkedAs?: ApiLeadParked;
   parkedAt?: string;
   parkedByName?: string;
+  /** The last action picked on a call or follow-up. */
+  actionName?: string;
   lastCallAt?: string;
   lastCallOutcome?: string;
   callsCount?: number;
@@ -341,5 +343,10 @@ export interface LeadListItem {
   assignedToName?: string;
 }
 
-/** The lead list tabs: nobody answered yet, answered, and marked dead. */
-export type LeadTab = "new" | "responded" | ApiLeadParked | "dead";
+/** The lead list tabs: nobody answered yet, answered, an action's leads (Settings › Actions), and marked dead. */
+export type LeadTab = "new" | "responded" | `action-${number}` | "dead";
+
+/** The action a tab is for, or null. */
+export function tabAction(tab: LeadTab | undefined): number | null {
+  return tab?.startsWith("action-") ? Number(tab.slice(7)) : null;
+}

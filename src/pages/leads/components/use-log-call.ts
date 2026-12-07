@@ -3,6 +3,7 @@ import { useAuth } from "@/context/auth";
 import { useAddCall, useUploadCallRecording } from "@/hooks/use-leads";
 import { fileSeconds } from "@/lib/audio-waveform";
 import { followUpIso } from "@/lib/leads-format";
+import type { ApiCallDirection } from "@/types/leads-api";
 
 /** A call's recording: made here with the microphone, or a file from the phone or computer. */
 export type CallRecording = { voice: RecordedAudio } | { file: File } | null;
@@ -18,7 +19,9 @@ export async function recordingUpload(recording: NonNullable<CallRecording>) {
 }
 
 export interface CallDraft {
-  direction: "outbound" | "inbound";
+  direction: ApiCallDirection;
+  /** The action picked (Settings › Actions), or null. */
+  action: number | null;
   /** The lead status picked as the outcome (its id), or empty. */
   outcome: string;
   /** Minutes, as typed ("0.5" for 30 seconds). */
@@ -35,6 +38,7 @@ export interface CallDraft {
 
 export const EMPTY_CALL: CallDraft = {
   direction: "outbound",
+  action: null,
   outcome: "",
   duration: "",
   recording: null,
@@ -63,6 +67,7 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null 
         call_timestamp: call.callDate ? followUpIso(call.callDate, call.callTime || "12:00") : new Date().toISOString(),
         caller: user?.id ?? null,
         direction: call.direction,
+        action: call.action,
         status: call.outcome ? Number(call.outcome) : null,
         duration_seconds: seconds,
         notes: call.notes.trim() || null,

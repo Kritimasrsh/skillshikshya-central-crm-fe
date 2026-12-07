@@ -61,6 +61,8 @@ export interface LeadListParams {
   dead?: boolean;
   /** The Not interested or Interested in next batch tab. */
   parked?: ApiLeadParked;
+  /** An action's tab (Settings › Actions). */
+  action?: number;
   is_converted?: boolean;
   is_archived?: boolean;
   include_archived?: boolean;

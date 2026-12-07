@@ -41,6 +41,9 @@ export interface FollowUpRow {
   statusId?: number | null;
   courseId?: number | null;
   bucket: FollowUpBucket;
+  /** Missed this many times and moved on; the day it was first due. */
+  missedCount: number;
+  missedSince?: string | null;
 }
 
 function bucketOf(dueAt: string): FollowUpBucket {
@@ -62,6 +65,8 @@ export interface FollowUpListParams {
   course?: string;
   /** Leads from there only. */
   origin?: ApiLeadOrigin;
+  /** Only the ones missed at least once. */
+  missed?: boolean;
 }
 
 /**
@@ -69,7 +74,7 @@ export interface FollowUpListParams {
  * one page at a time, with overdue / today / upcoming counts across every page.
  * Filtered and paged by `GET /api/followups/`.
  */
-export function useFollowUps({ page, pageSize, search, due, kind, date, course, origin }: FollowUpListParams) {
+export function useFollowUps({ page, pageSize, search, due, kind, date, course, origin, missed }: FollowUpListParams) {
   const q = useDebouncedValue(search.trim(), 300);
   const filters = {
     open: true,
@@ -81,13 +86,14 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course, 
   };
 
   const query = useQuery({
-    queryKey: ["followups", "queue", { page, pageSize, due, ...filters }],
+    queryKey: ["followups", "queue", { page, pageSize, due, missed, ...filters }],
     queryFn: () =>
       globalListsService.followups({
         ordering: "scheduled_at",
         page,
         page_size: pageSize,
         due,
+        missed: missed || undefined,
         ...filters,
       }),
     placeholderData: keepPreviousData,
@@ -118,6 +124,8 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course, 
     statusId: f.lead_status ?? null,
     courseId: f.lead_course ?? null,
     bucket: f.due ?? bucketOf(f.scheduled_at),
+    missedCount: f.missed_count ?? 0,
+    missedSince: f.missed_since,
   }));
   const count = query.data?.count ?? 0;
   const counts: ApiFollowupSummary = summary.data ?? { overdue: 0, today: 0, upcoming: 0, total: 0 };
@@ -141,8 +149,11 @@ export function useCompleteFollowup() {
   return useMutation({
     mutationFn: ({ leadApiId, followupId, body }: { leadApiId: number; followupId: number; body: ApiCompleteFollowupBody }) =>
       leadsService.completeFollowup(leadApiId, followupId, body),
-    onSuccess: (_data, { body }) => {
-      toast.success(NEXT_TOAST[body.next]);
+    onSuccess: (data, { body }) => {
+      // An action that set the lead aside says where it went.
+      const parked = body.action != null && body.next !== "follow_up" ? data.lead.parked_as : "";
+      toast.success(parked ? NEXT_TOAST[parked] : NEXT_TOAST[body.next]);
+      void qc.invalidateQueries({ queryKey: ["lead-actions"] });
       void qc.invalidateQueries({ queryKey: ["followups"] });
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });

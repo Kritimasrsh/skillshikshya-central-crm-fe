@@ -3,6 +3,7 @@ import type { Paginated } from "@/types";
 import type {
   ApiCampaign,
   ApiInstitution,
+  ApiLeadAction,
   ApiLeadPriority,
   ApiLeadSource,
   ApiLeadStatus,
@@ -94,6 +95,32 @@ export const campaignsService = crud<ApiCampaign, Omit<ApiCampaign, "id" | "sour
 export const leadStatusesService = crud<ApiLeadStatus, Omit<ApiLeadStatus, "id">>("/lead-statuses/");
 export const leadPrioritiesService = crud<ApiLeadPriority, Omit<ApiLeadPriority, "id">>("/lead-priorities/");
 export const leadTagsService = crud<ApiLeadTag, Omit<ApiLeadTag, "id">>("/lead-tags/");
+
+type LeadActionInput = Pick<ApiLeadAction, "name" | "kind" | "show_on_leads">;
+
+/** Settings › Actions: all of them, in order (no pages). */
+export const leadActionsService = {
+  async list() {
+    const { data } = await api.get<ApiLeadAction[]>("/lead-actions/");
+    return data;
+  },
+  async create(payload: LeadActionInput) {
+    const { data } = await api.post<ApiLeadAction>("/lead-actions/", payload);
+    return data;
+  },
+  async update(id: number, payload: Partial<LeadActionInput>) {
+    const { data } = await api.patch<ApiLeadAction>(`/lead-actions/${id}/`, payload);
+    return data;
+  },
+  /** Its leads lose it; those it set aside go back to Responded. */
+  async remove(id: number) {
+    await api.delete(`/lead-actions/${id}/`);
+  },
+  async reorder(ids: number[]) {
+    const { data } = await api.post<ApiLeadAction[]>("/lead-actions/reorder/", { ids });
+    return data;
+  },
+};
 export const learningModesService = crud<ApiLearningMode, Omit<ApiLearningMode, "id">>(
   "/learning-modes/",
 );

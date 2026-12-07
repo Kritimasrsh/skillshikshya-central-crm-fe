@@ -2,6 +2,7 @@ import {
   ChevronLeft,
   ChevronRight,
   PhoneIncoming,
+  MessageCircle,
   PhoneOutgoing,
   PlayCircle,
   Plus,
@@ -87,7 +88,8 @@ function Kpi({
 
 function CallRow({ call }: { call: ApiCall }) {
   const outbound = call.direction === "outbound";
-  const DirectionIcon = outbound ? PhoneOutgoing : PhoneIncoming;
+  const whatsapp = call.direction === "whatsapp";
+  const DirectionIcon = whatsapp ? MessageCircle : outbound ? PhoneOutgoing : PhoneIncoming;
   return (
     <TableRow>
       <TableCell className="pl-6 whitespace-nowrap">{formatDateTime(call.call_timestamp)}</TableCell>
@@ -108,7 +110,7 @@ function CallRow({ call }: { call: ApiCall }) {
           <DirectionIcon
             className={cn("size-4", outbound ? "text-brand" : "text-emerald-600")}
           />
-          {outbound ? "Outbound" : "Inbound"}
+          {whatsapp ? "WhatsApp" : outbound ? "Outbound" : "Inbound"}
         </span>
       </TableCell>
       <TableCell className="whitespace-nowrap tabular-nums">
@@ -294,6 +296,7 @@ export default function CallsPage() {
               <SelectItem value="all">All directions</SelectItem>
               <SelectItem value="outbound">Outbound</SelectItem>
               <SelectItem value="inbound">Inbound</SelectItem>
+              <SelectItem value="whatsapp">WhatsApp</SelectItem>
             </SelectContent>
           </Select>
           <Select value={outcome} onValueChange={setOutcome}>

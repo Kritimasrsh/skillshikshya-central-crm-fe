@@ -48,7 +48,7 @@ function useMissedFollowUpAlert(items: ApiNotification[], onOpen: (n: ApiNotific
   }, [items, user]);
 }
 
-/** Compact "time ago" using the real clock (leads-format TODAY is frozen). */
+/** Compact "time ago" using the real clock. */
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.round(diff / 60000);

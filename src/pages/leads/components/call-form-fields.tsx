@@ -1,4 +1,4 @@
-import { FileAudio, PhoneIncoming, PhoneOutgoing, Upload, X } from "lucide-react";
+import { FileAudio, MessageCircle, PhoneIncoming, PhoneOutgoing, Upload, X } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Chip } from "@/components/chips";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { VoiceRecorder } from "@/components/voice-recorder";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { DAY_CHIPS, TIME_CHIPS, dayFromNow } from "@/lib/quick-times";
+import type { ApiCallDirection } from "@/types/leads-api";
 import type { CallRecording } from "./use-log-call";
 
 /** Same limit as the server (apps/lead/voice_notes.py CALL_MAX_BYTES). */
@@ -235,8 +236,8 @@ export function DirectionChips({
   value,
   onChange,
 }: {
-  value: "outbound" | "inbound";
-  onChange: (v: "outbound" | "inbound") => void;
+  value: ApiCallDirection;
+  onChange: (v: ApiCallDirection) => void;
 }) {
   return (
     <div role="group" aria-label="Direction" className="flex flex-wrap gap-1.5">
@@ -245,6 +246,9 @@ export function DirectionChips({
       </Chip>
       <Chip active={value === "inbound"} onClick={() => onChange("inbound")}>
         <PhoneIncoming /> Inbound
+      </Chip>
+      <Chip active={value === "whatsapp"} onClick={() => onChange("whatsapp")}>
+        <MessageCircle /> WhatsApp call
       </Chip>
     </div>
   );

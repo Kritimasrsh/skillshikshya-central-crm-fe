@@ -46,7 +46,7 @@ import type {
   PaymentListParams,
 } from "@/types/leads-api";
 import type { ApiInvoice } from "@/types/invoices";
-import type { Lead, LeadListItem, LeadTab } from "@/types/leads";
+import { type Lead, type LeadListItem, type LeadTab, tabAction } from "@/types/leads";
 import type { LeadFilterState } from "@/pages/leads/components/lead-filters";
 
 const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
@@ -99,9 +99,10 @@ export function useLeadSummary(enabled = true) {
 }
 
 /** The list filter for a lead tab (students are in none of them); no tab: every lead. */
-export function tabParams(tab?: LeadTab): Pick<LeadListParams, "responded" | "dead" | "parked"> {
+export function tabParams(tab?: LeadTab): Pick<LeadListParams, "responded" | "dead" | "action"> {
   if (tab === "dead") return { dead: true };
-  if (tab === "not_interested" || tab === "next_batch") return { parked: tab };
+  const action = tabAction(tab);
+  if (action != null) return { action };
   if (tab === "responded") return { responded: true };
   if (tab === "new") return { responded: false };
   return {};
@@ -131,6 +132,22 @@ export function useLeadsList(
 }
 
 /** How many leads a tab holds with these filters (for the tab label). */
+/** How many leads each tab has, for the tabs not open (the open one's count comes with its list). */
+export function useLeadCounts(filters: LeadFilterState, tabs: LeadTab[], open: LeadTab) {
+  const results = useQueries({
+    queries: tabs.map((tab) => {
+      const apiParams = { ...buildApiParams(filters, 1, 1, "-created_at"), ...tabParams(tab) };
+      return {
+        queryKey: ["leads", "list", apiParams],
+        queryFn: () => leadsService.list(apiParams),
+        placeholderData: keepPreviousData,
+        enabled: tab !== open,
+      };
+    }),
+  });
+  return Object.fromEntries(tabs.map((tab, i) => [tab, results[i]?.data?.count])) as Partial<Record<LeadTab, number>>;
+}
+
 export function useLeadCount(filters: LeadFilterState, tab: LeadTab, enabled = true) {
   const apiParams = { ...buildApiParams(filters, 1, 1, "-created_at"), ...tabParams(tab) };
   const query = useQuery({
