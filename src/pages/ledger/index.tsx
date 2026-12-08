@@ -51,7 +51,6 @@ export default function LedgerPage() {
   const { can } = useRole();
   const [search, setSearch] = useState("");
   const [enrolled, setEnrolled] = useState<Enrolled>("all");
-  const [highlight, setHighlight] = useState("all");
   const [callStatus, setCallStatus] = useState("all");
   const [course, setCourse] = useState("all");
   const [year, setYear] = useState("all");
@@ -70,7 +69,6 @@ export default function LedgerPage() {
     page_size: pageSize,
     ...(typed && { search: typed }),
     ...(ENROLLED_PARAM[enrolled] != null && { sheet_enrolled: ENROLLED_PARAM[enrolled] }),
-    ...(highlight !== "all" && { sheet_highlight: highlight }),
     ...(callStatus !== "all" && { sheet_call_status: callStatus }),
     ...(course !== "all" && { sheet_course: course }),
     ...(year !== "all" && { ledger_year: Number(year) }),
@@ -138,13 +136,6 @@ export default function LedgerPage() {
               </Chip>
             </div>
             <FilterSelect
-              label="Highlight"
-              value={highlight}
-              onChange={pick(setHighlight)}
-              allLabel="All highlights"
-              options={options(optionsQ.data?.highlight)}
-            />
-            <FilterSelect
               label="Call status"
               value={callStatus}
               onChange={pick(setCallStatus)}
@@ -184,7 +175,6 @@ export default function LedgerPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Course</TableHead>
                 <TableHead>Call status</TableHead>
-                <TableHead>Highlight</TableHead>
                 <TableHead>Remarks</TableHead>
                 <TableHead>Enrollment</TableHead>
                 {canLog && <TableHead className="w-0" />}
@@ -216,15 +206,6 @@ export default function LedgerPage() {
                     </TableCell>
                     <TableCell className="max-w-44 truncate">{row?.course_name || lead.primary_course_name || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap">{row?.call_status || "—"}</TableCell>
-                    <TableCell className="max-w-36">
-                      {row?.highlight ? (
-                        <Badge variant="outline" className="whitespace-normal">
-                          {row.highlight}
-                        </Badge>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
                     <TableCell className="text-muted-foreground max-w-56 min-w-40">
                       <p className="line-clamp-2 text-sm">{remarks(lead) || "—"}</p>
                     </TableCell>
