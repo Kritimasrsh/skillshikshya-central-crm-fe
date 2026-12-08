@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { WorkspaceSwitchOverlay } from "@/components/layout/workspace-switch-overlay";
+import { LiveUpdates } from "@/components/live/live-updates";
 import { KeyboardShortcuts } from "@/components/shortcuts/keyboard-shortcuts";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -77,6 +78,7 @@ export function AppLayout() {
       </div>
       <KeyboardShortcuts />
       <WorkspaceSwitchOverlay />
+      <LiveUpdates />
     </div>
   );
 }

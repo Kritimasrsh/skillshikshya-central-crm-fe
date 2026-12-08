@@ -49,6 +49,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LeadPresence } from "@/components/live/presence";
+import { useShowLead } from "@/lib/live/presence";
 import { useBringBack, useDeleteLead, useLead } from "@/hooks/use-leads";
 import { EnquiriesPanel } from "@/pages/leads/components/enquiries-panel";
 import { EnrollmentsPanel, LeadPaymentsPanel } from "@/pages/leads/components/enrollments-panel";
@@ -251,6 +253,7 @@ export default function LeadDetailPage() {
   const navigate = useNavigate();
   const { can } = useRole();
   const { lead, isLoading, notFound } = useLead(id);
+  useShowLead(id);
   const [action, setAction] = useState<LeadAction>(null);
   const bringBack = useBringBack();
   const [editingCall, setEditingCall] = useState<Activity | null>(null);
@@ -344,6 +347,7 @@ export default function LeadDetailPage() {
                   </>
                 )}
               </p>
+              <LeadPresence leadId={lead.id} />
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <StatusBadge name={lead.statusName} color={lead.statusColor} />
                 <PriorityBadge name={lead.priorityName} color={lead.priorityColor} />

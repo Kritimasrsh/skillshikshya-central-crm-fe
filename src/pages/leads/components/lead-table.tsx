@@ -30,6 +30,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CopyText } from "@/components/copy-text";
 import { OriginBadge } from "@/components/origin-badge";
 import { SourceIcon } from "@/components/source-icon";
+import { RowPresence } from "@/components/live/presence";
 import { useAssignLead, useBringBack } from "@/hooks/use-leads";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { useChangeLeadStatus } from "@/hooks/use-lead-status-change";
@@ -278,6 +279,7 @@ function AsideRow({
   return (
     <TableRow
       onClick={() => onOpen(lead.id)}
+      data-live-lead={lead.id}
       data-state={open ? "selected" : undefined}
       className={cn("group cursor-pointer [&>td]:py-4", (selected || open) && "bg-brand-fixed-dim/10")}
     >
@@ -286,7 +288,12 @@ function AsideRow({
       </TableCell>
       <TableCell className="whitespace-normal">
         <div className="max-w-[15rem] min-w-[9rem]">
-          {lead.name && <p className="text-base leading-6 font-semibold">{lead.name}</p>}
+          {lead.name && (
+            <p className="text-base leading-6 font-semibold">
+              {lead.name}
+              <RowPresence leadId={lead.id} className="ml-1.5" />
+            </p>
+          )}
           {lead.username && <CopyText text={lead.username} label="Username" className="text-muted-foreground max-w-full text-sm" />}
         </div>
       </TableCell>
@@ -458,6 +465,7 @@ export function LeadTable({
               <TableRow
                 key={lead.id}
                 onClick={() => onOpen(lead.id)}
+                data-live-lead={lead.id}
                 data-state={openId === lead.id ? "selected" : undefined}
                 className={cn(
                   "group cursor-pointer border-l-2 border-l-transparent [&>td]:py-4",
@@ -482,6 +490,7 @@ export function LeadTable({
                         {badged && (
                           <OriginBadge origin={lead.origin} className={cn("align-[2px]", lead.name && "ml-1.5")} />
                         )}
+                        <RowPresence leadId={lead.id} className="ml-1.5" />
                       </p>
                     )}
                     <div

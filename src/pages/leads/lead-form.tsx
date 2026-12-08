@@ -26,6 +26,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { LeadPresence } from "@/components/live/presence";
+import { useShowLead } from "@/lib/live/presence";
 import { EDUCATION_LEVELS, LEARNING_MODES, SHIFTS } from "@/data/lead-lookups";
 import { useCourses } from "@/hooks/use-courses";
 import { useCities, useProvinces } from "@/hooks/use-locations";
@@ -233,6 +235,7 @@ export default function LeadFormPage() {
   const editing = !!id;
 
   const { lead: existing } = useLead(id);
+  useShowLead(editing ? id : null);
 
   // Online counseling and the New lead dialog open this form filled in.
   const { prefill, prefillLabels } = (useLocation().state as NewLeadState | null) ?? {};
@@ -555,7 +558,10 @@ export default function LeadFormPage() {
       </Link>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{title}</h1>
+        <div className="space-y-2">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">{title}</h1>
+          {editing && id && <LeadPresence leadId={id} />}
+        </div>
         <Button
           variant="ghost"
           size="sm"
