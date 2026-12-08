@@ -94,11 +94,11 @@ export function Combobox({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[var(--radix-popover-trigger-width)] min-w-56 p-0"
+        className="flex w-[var(--radix-popover-trigger-width)] min-w-56 flex-col overflow-hidden p-0"
         align="start"
         portal={false}
       >
-        <Command shouldFilter={!serverSearch}>
+        <Command shouldFilter={!serverSearch} className="min-h-0">
           <CommandInput
             value={search}
             onValueChange={setSearch}

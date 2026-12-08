@@ -18,6 +18,8 @@ function PopoverContent({
       align={align}
       sideOffset={sideOffset}
       className={cn(
+        // Never taller than the room left on screen; the list inside scrolls.
+        !portal && "max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain",
         "bg-popover text-popover-foreground ring-foreground/10 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 z-50 w-72 rounded-lg p-1 shadow-md ring-1 duration-100 outline-none",
         className,
       )}
