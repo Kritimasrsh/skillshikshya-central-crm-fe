@@ -264,6 +264,7 @@ export function adaptApiLead(api: ApiLead): Lead {
     parkedAs: api.parked_as || undefined,
     parkedAt: api.parked_at ?? undefined,
     parkedByName: api.parked_by_name ?? undefined,
+    actionId: api.action ?? undefined,
     onLedger: api.on_ledger ?? false,
     sheetRowsCount: api.sheet_rows_count ?? 0,
     isConverted: api.is_converted,

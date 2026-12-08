@@ -260,6 +260,8 @@ export interface Lead {
   parkedAs?: ApiLeadParked;
   parkedAt?: string;
   parkedByName?: string;
+  /** Its action (Settings › Actions), if any. */
+  actionId?: number;
   /** On Ledger (from the old sheet, not answered yet), and how many sheet rows it has. */
   onLedger?: boolean;
   sheetRowsCount?: number;
