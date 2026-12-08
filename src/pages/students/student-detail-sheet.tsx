@@ -40,6 +40,7 @@ import { openInvoicePdf, useSendInvoices, useStudentInvoices } from "@/hooks/use
 import {
   useAttendanceProfile,
   useDeleteAttendance,
+  useDeleteStudent,
   useMarkAttendance,
   useStudent,
   useStudentAttendance,
@@ -484,6 +485,8 @@ export function StudentDetailSheet({
   const [editing, setEditing] = useState(false);
   const [emailing, setEmailing] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const removeStudent = useDeleteStudent();
   const { can } = useRole();
   // The tab, per student: another student opens on Overview.
   const [picked, setPicked] = useState<{ id: number | null; tab: string }>({ id: null, tab: "overview" });
@@ -556,6 +559,17 @@ export function StudentDetailSheet({
                     <Link to={`/leads/${student.lead}?tab=activity`}>
                       <History /> Activity
                     </Link>
+                  </Button>
+                )}
+                {/* Only a student added by hand (no lead) can go; the server checks nothing hangs on it. */}
+                {student.lead == null && hasPerm("student.delete_student") && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive w-fit"
+                    onClick={() => setDeleting(true)}
+                  >
+                    <Trash2 /> Delete
                   </Button>
                 )}
               </div>
@@ -677,6 +691,33 @@ export function StudentDetailSheet({
         </SheetBody>
       </SheetContent>
       <StudentFormDialog open={editing && student != null} student={student} onClose={() => setEditing(false)} />
+      <AlertDialog open={deleting && student != null} onOpenChange={(o) => !o && setDeleting(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {student?.full_name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {student?.student_id} will be removed. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90 text-white"
+              onClick={() =>
+                student &&
+                removeStudent.mutate(student.id, {
+                  onSuccess: () => {
+                    setDeleting(false);
+                    onClose();
+                  },
+                })
+              }
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <PaymentDialog
         open={paying && student?.lead != null}
         onClose={() => setPaying(false)}
