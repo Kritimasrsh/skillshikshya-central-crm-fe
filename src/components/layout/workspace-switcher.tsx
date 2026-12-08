@@ -46,14 +46,14 @@ export function WorkspaceSwitcher({
           title={collapsed ? workspace.name : undefined}
           aria-label="Workspace"
           className={cn(
-            "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md border border-neutral-200 p-1.5 text-left text-sm transition-colors outline-none hover:bg-neutral-50 focus-visible:ring-3 focus-visible:ring-ring/50",
-            open && "bg-neutral-50",
+            "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md border border-white/25 p-1.5 text-left text-sm transition-colors outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/50",
+            open && "bg-white/10",
             collapsed && "md:justify-center md:border-0 md:p-1",
           )}
         >
-          <Badge name={workspace.name} />
+          <Badge name={workspace.name} className="bg-white text-[#1a926c]" />
           <span className={cn("min-w-0 flex-1 truncate font-medium", hideWhenCollapsed)}>{workspace.name}</span>
-          <ChevronsUpDown className={cn("size-4 shrink-0 text-neutral-500", hideWhenCollapsed)} />
+          <ChevronsUpDown className={cn("size-4 shrink-0 opacity-70", hideWhenCollapsed)} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side={collapsed ? "right" : "bottom"} align="start" className="w-56">

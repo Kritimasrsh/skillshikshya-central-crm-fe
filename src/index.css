@@ -1,9 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/inter";
-@import "./assets/fonts/fonts.css";
+@import "@fontsource-variable/fustat";
 
-/* Orbit design system (vrittech/orbit-design-system, app theme), with a dark theme (.dark). */
+/* SkillShikshya look (the same greens, font and frame as the SkillShikshya admin),
+   on the Orbit design system tokens, with a dark theme (.dark). */
 
 @custom-variant dark (&:is(.dark *));
 
@@ -28,12 +28,12 @@
 }
 
 @theme inline {
-  --color-background: var(--color-neutral-50);
+  --color-background: var(--page-background);
   --color-foreground: var(--foreground);
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-general-sans: "General Sans", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-general-sans);
-  /* Older class names in the CRM, kept so every page follows the Orbit fonts. */
+  --font-sans: "Fustat Variable", "Fustat", ui-sans-serif, system-ui, sans-serif;
+  --font-general-sans: var(--font-sans);
+  --font-heading: var(--font-sans);
+  /* Older class names in the CRM, kept so every page uses the one font. */
   --font-headline: var(--font-general-sans);
   --font-mono: var(--font-general-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -44,6 +44,7 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-muted: var(--sidebar-muted);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -349,17 +350,17 @@
   --color-orange-800: #9c471c;
   --color-orange-900: #522914;
   --color-orange-950: #361e12;
-  --color-primary-50: #f6eefd;
-  --color-primary-100: #f2e6fc;
-  --color-primary-200: #e3cbf9;
-  --color-primary-300: #954ed5;
-  --color-primary-400: #8546be;
-  --color-primary-500: #7d41b2;
-  --color-primary-600: #64348e;
-  --color-primary-700: #4b276b;
-  --color-primary-800: #3a1e53;
-  --color-primary-900: #2a163c;
-  --color-primary-950: #1b0e27;
+  --color-primary-50: #e8f6f1;
+  --color-primary-100: #d3efe5;
+  --color-primary-200: #b9e2d5;
+  --color-primary-300: #6fcbaa;
+  --color-primary-400: #1daa7e;
+  --color-primary-500: #1da077;
+  --color-primary-600: #1a926c;
+  --color-primary-700: #1a8463;
+  --color-primary-800: #157254;
+  --color-primary-900: #0f5640;
+  --color-primary-950: #08392a;
   --color-purple-100: #efe8fc;
   --color-purple-200: #e9dffb;
   --color-purple-300: #d9c5fc;
@@ -459,7 +460,8 @@
   --text-text-secondary: #676a79;
   --border-border: #dedfe3;
   --border-border-soft-alpha: #090a0b14;
-  --primary-key: #7d41b2;
+  --primary-key: #1da077;
+  --page-background: #f7fffc;
   --background-bg-base: var(--color-cool-gray-l-100);
   --background-bg-fill1: var(--color-cool-gray-l-98);
   --background-bg-fill2: var(--color-cool-gray-l-96);
@@ -533,21 +535,23 @@
   --destructive: #d92626;
   --border: var(--border-border);
   --input: #e9eaec;
-  --ring: var(--primary-key);
+  --ring: var(--color-primary-600);
   --chart-1: var(--color-primary-500);
   --chart-2: var(--color-primary-300);
   --chart-3: var(--color-light-blue-500);
   --chart-4: var(--color-amber-500);
   --chart-5: var(--color-emerald-600);
   --radius: 0.625rem; /* 10px */
-  --sidebar: var(--utility-static-white);
-  --sidebar-foreground: var(--text-text);
-  --sidebar-primary: var(--primary-key);
-  --sidebar-primary-foreground: var(--utility-static-white);
-  --sidebar-accent: #f5f5f5;
-  --sidebar-accent-foreground: var(--text-text);
-  --sidebar-border: #e5e5e5;
-  --sidebar-ring: var(--primary-key);
+  /* The green sidebar card. */
+  --sidebar: #1a926c;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #e8f6f1;
+  --sidebar-primary-foreground: #1a926c;
+  --sidebar-accent: var(--utility-static-white);
+  --sidebar-accent-foreground: #1a926c;
+  --sidebar-border: #ffffff26;
+  --sidebar-ring: var(--utility-static-white);
+  --sidebar-muted: #b9e2d5;
 }
 
 /* Dark theme: the color scales swap ends (50 <-> 950, light grays <-> dark grays),
@@ -738,17 +742,17 @@
   --color-orange-800: #ffc9ad;
   --color-orange-900: #ffe4d6;
   --color-orange-950: #ffeee5;
-  --color-primary-50: #1b0e27;
-  --color-primary-100: #2a163c;
-  --color-primary-200: #3a1e53;
-  --color-primary-300: #4b276b;
-  --color-primary-400: #64348e;
-  --color-primary-500: #7d41b2;
-  --color-primary-600: #8546be;
-  --color-primary-700: #954ed5;
-  --color-primary-800: #e3cbf9;
-  --color-primary-900: #f2e6fc;
-  --color-primary-950: #f6eefd;
+  --color-primary-50: #0c2a21;
+  --color-primary-100: #0f3d2e;
+  --color-primary-200: #145240;
+  --color-primary-300: #1a6e54;
+  --color-primary-400: #1a8463;
+  --color-primary-500: #1da077;
+  --color-primary-600: #22b585;
+  --color-primary-700: #3dc69a;
+  --color-primary-800: #b9e2d5;
+  --color-primary-900: #d3efe5;
+  --color-primary-950: #e8f6f1;
   --color-purple-50: #341862;
   --color-purple-100: #4d2593;
   --color-purple-200: #602eb8;
@@ -921,7 +925,8 @@
   --text-text-secondary: #a3a5b0;
   --border-border: #2e3036;
   --border-border-soft-alpha: #ffffff14;
-  --primary-key: #9a62cf;
+  --primary-key: #22b585;
+  --page-background: #121316;
   --destructive: #ef5350;
 
   --background: #17181c;
@@ -931,9 +936,14 @@
   --muted: #1c1d22;
   --accent: #24252b;
   --input: #2e3036;
-  --sidebar: #131418;
-  --sidebar-accent: #24252b;
-  --sidebar-border: #26272d;
+  --sidebar: #0f3d2e;
+  --sidebar-foreground: #e6e7ea;
+  --sidebar-primary: #1a6e54;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #145240;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1a;
+  --sidebar-muted: #8fcfb9;
 }
 
 @layer base {
@@ -976,7 +986,7 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-cool-gray-l-84);
+  background: #d4d4d4;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
@@ -1075,14 +1085,14 @@ input[type="checkbox"] {
     outline-offset: 1px;
   }
   .login-brand-panel {
-    background-color: #1b0e27;
+    background-color: #0f3d2e;
   }
   .login-gradient {
     position: absolute;
     inset: 0;
     background: radial-gradient(
       ellipse 100% 60% at 30% 40%,
-      color-mix(in oklab, #7d41b2 35%, transparent) 0%,
+      color-mix(in oklab, #1da077 45%, transparent) 0%,
       transparent 70%
     );
     animation: login-ambient 20s ease-in-out infinite alternate;

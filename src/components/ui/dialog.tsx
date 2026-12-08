@@ -16,7 +16,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 duration-200",
         className,
       )}
       {...props}
@@ -24,6 +24,11 @@ function DialogOverlay({
   );
 }
 
+/**
+ * The SkillShikshya modal: it fades and grows in, with a round white close
+ * button on its top-right corner. The close sits outside the box, so the box
+ * (which takes className and scrolls) is a child of the dialog element.
+ */
 function DialogContent({
   className,
   children,
@@ -34,14 +39,19 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        className={cn(
-          "bg-popover text-popover-foreground ring-foreground/10 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-50 m-auto grid h-fit max-h-[90dvh] w-full max-w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-xl p-6 text-sm shadow-lg ring-1 duration-100 outline-none sm:max-w-lg sm:p-8",
-          className,
-        )}
+        className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-50 m-auto h-fit w-fit duration-200 outline-none"
         {...props}
       >
-        {children}
-        <DialogPrimitive.Close className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 absolute top-3 right-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none">
+        <div
+          data-slot="dialog-box"
+          className={cn(
+            "bg-popover text-popover-foreground grid max-h-[90dvh] w-[calc(100vw-2rem)] gap-4 overflow-y-auto rounded-lg border p-6 text-sm shadow-lg sm:max-w-lg",
+            className,
+          )}
+        >
+          {children}
+        </div>
+        <DialogPrimitive.Close className="bg-white text-neutral-700 hover:text-foreground focus-visible:ring-ring/50 dark:bg-popover absolute -top-4 -right-4 inline-flex cursor-pointer items-center justify-center rounded-full p-2 shadow-md ring-1 ring-black/5 transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -54,7 +64,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-1.5 pr-6 text-left", className)}
+      className={cn("flex flex-col gap-2 text-left", className)}
       {...props}
     />
   );
@@ -74,7 +84,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-general-sans text-xl leading-7 font-semibold tracking-tight text-neutral-800", className)}
+      className={cn("text-foreground text-lg leading-snug font-semibold", className)}
       {...props}
     />
   );
@@ -87,7 +97,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("font-general-sans text-base leading-6 text-neutral-500", className)}
+      className={cn("text-muted-foreground text-sm", className)}
       {...props}
     />
   );

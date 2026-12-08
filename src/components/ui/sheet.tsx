@@ -13,7 +13,7 @@ function SheetOverlay({ className, ...props }: React.ComponentProps<typeof Dialo
     <DialogPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 duration-200",
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 absolute top-3.5 right-3.5 inline-flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-3">
+        <DialogPrimitive.Close className="bg-white text-neutral-700 hover:text-foreground focus-visible:ring-ring/50 dark:bg-popover absolute top-4 right-4 inline-flex cursor-pointer items-center justify-center rounded-full p-2 shadow-md ring-1 ring-black/5 transition-colors outline-none focus-visible:ring-3">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -73,7 +73,7 @@ function SheetTitle({ className, ...props }: React.ComponentProps<typeof DialogP
   return (
     <DialogPrimitive.Title
       data-slot="sheet-title"
-      className={cn("font-general-sans text-xl leading-7 font-semibold tracking-tight text-neutral-800", className)}
+      className={cn("text-foreground text-lg leading-snug font-semibold", className)}
       {...props}
     />
   );
