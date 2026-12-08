@@ -32,6 +32,24 @@ function hasChanges(i: ApiTimelineItem) {
   return Object.keys(i.before ?? {}).length > 0 || Object.keys(i.after ?? {}).length > 0;
 }
 
+/** A save of the lead's or the student's form: every field changed, old and new. */
+function isEdit(i: ApiTimelineItem) {
+  return i.id.startsWith("lead-edit-");
+}
+
+function EditedFields({ before, after }: { before: Record<string, unknown>; after: Record<string, unknown> }) {
+  const shown = (v: unknown) => (v == null || v === "" ? "—" : String(v));
+  return (
+    <ul className="text-muted-foreground space-y-0.5 text-xs">
+      {Object.keys(after).map((field) => (
+        <li key={field} className="line-clamp-2">
+          <span className="text-foreground font-medium">{field}:</span> {shown(before[field])} → {shown(after[field])}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Row({
   leadId,
   item: i,
@@ -79,8 +97,11 @@ function Row({
         </div>
         {facts.length > 0 && <p className="text-sm">{facts.join(" · ")}</p>}
         {i.detail && <p className="text-muted-foreground text-sm">{i.detail}</p>}
-        {i.kind !== "follow_up" && hasChanges(i) && (
-          <p className="text-muted-foreground text-xs">{changeText(i.before ?? {}, i.after ?? {})}</p>
+        {isEdit(i) ? (
+          <EditedFields before={i.before ?? {}} after={i.after ?? {}} />
+        ) : (
+          i.kind !== "follow_up" &&
+          hasChanges(i) && <p className="text-muted-foreground text-xs">{changeText(i.before ?? {}, i.after ?? {})}</p>
         )}
         {i.voice_note != null && (
           <VoiceNotePlayer leadId={leadId} id={i.voice_note} seconds={i.duration_seconds} />
@@ -93,7 +114,8 @@ function Row({
             View email
           </Button>
         )}
-        {i.by && <p className="text-muted-foreground text-xs">By {i.by}</p>}
+        {/* "Narayan took over the follow-up…" already says who. */}
+        {i.by && !i.title.startsWith(i.by) && <p className="text-muted-foreground text-xs">By {i.by}</p>}
       </div>
     </li>
   );

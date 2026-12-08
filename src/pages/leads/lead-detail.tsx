@@ -613,7 +613,9 @@ export default function LeadDetailPage() {
                       >
                         {relativeToToday(nextFollowUp.dueAt)}
                       </p>
-                      <p className="text-muted-foreground text-xs">{formatDue(nextFollowUp.dueAt)}</p>
+                      <p className="text-muted-foreground text-xs">
+                        {[formatDue(nextFollowUp.dueAt), nextFollowUp.assignedTo].filter(Boolean).join(" · ")}
+                      </p>
                       <p className="mt-1 text-sm">{nextFollowUp.purpose}</p>
                       {can("leads.log_activity") && (
                         <div className="mt-3 flex gap-1.5">
