@@ -5,18 +5,29 @@ import {
   ChevronRight,
   Coins,
   FileText,
+  Link2,
   MoreHorizontal,
   PencilLine,
   Plus,
   Receipt,
   RefreshCw,
   RotateCcw,
+  Send,
   UserCog,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ReasonDialog } from "@/components/reason-dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,8 +63,10 @@ import {
   useLeadEnrollments,
   useLeadPayments,
   useMakeFeeInvoice,
+  useSendReminder,
 } from "@/hooks/use-leads";
 import { daysText, dueSummary } from "@/lib/due-dates";
+import { copyText } from "@/lib/clipboard";
 import { changeText } from "@/lib/history-format";
 import { formatDate, formatDateTime, formatNPR } from "@/lib/leads-format";
 import { canSit, enrolledBatchIfDifferent, seatText } from "@/lib/seats";
@@ -416,6 +429,16 @@ export function EnrollmentCard({
   const dueRows = enrollment.due_dates ?? [];
   const { lateAmount, daysLate, next } = dueSummary(dueRows);
   const canInvoice = leadId != null && canSit(enrollment) && enrollment.has_fee_invoice === false;
+  const sendReminder = useSendReminder(leadId);
+  const [remindOpen, setRemindOpen] = useState(false);
+  const canRemind = canManage && leadId != null && canSit(enrollment) && remaining > 0;
+  const feeLink = enrollment.fee_link ?? "";
+  function copyFeeLink() {
+    void copyText(feeLink).then(
+      () => toast.success("Fee link copied"),
+      () => toast.error("Could not copy the link"),
+    );
+  }
 
   const summaries: Partial<Record<Section, string | null>> = {
     fee: `Total ${formatNPR(agreed)}`,
@@ -499,6 +522,16 @@ export function EnrollmentCard({
                         onSelect={() => feeInvoice.mutate(enrollment.id)}
                       >
                         <FileText /> Create fee invoice
+                      </DropdownMenuItem>
+                    )}
+                    {canManage && feeLink && (
+                      <DropdownMenuItem onSelect={copyFeeLink}>
+                        <Link2 /> Copy fee link
+                      </DropdownMenuItem>
+                    )}
+                    {canRemind && (
+                      <DropdownMenuItem onSelect={() => setRemindOpen(true)}>
+                        <Send /> Send payment reminder
                       </DropdownMenuItem>
                     )}
                     {canChangeAgent && (
@@ -626,11 +659,23 @@ export function EnrollmentCard({
           {s === "due" && (
             <>
               <DueDatesList rows={dueRows} />
-              {canManage && leadId != null && (
-                <div className="mt-2 flex justify-end">
-                  <Button size="sm" variant="outline" onClick={() => setDueOpen(true)}>
-                    <CalendarClock /> Change due dates
-                  </Button>
+              {(feeLink || canRemind || (canManage && leadId != null)) && (
+                <div className="mt-2 flex flex-wrap justify-end gap-2">
+                  {feeLink && (
+                    <Button size="sm" variant="outline" onClick={copyFeeLink}>
+                      <Link2 /> Copy fee link
+                    </Button>
+                  )}
+                  {canRemind && (
+                    <Button size="sm" variant="outline" onClick={() => setRemindOpen(true)}>
+                      <Send /> Send reminder
+                    </Button>
+                  )}
+                  {canManage && leadId != null && (
+                    <Button size="sm" variant="outline" onClick={() => setDueOpen(true)}>
+                      <CalendarClock /> Change due dates
+                    </Button>
+                  )}
                 </div>
               )}
             </>
@@ -661,6 +706,29 @@ export function EnrollmentCard({
         open={dueOpen}
         onClose={() => setDueOpen(false)}
       />
+
+      <AlertDialog open={remindOpen} onOpenChange={(o) => !o && setRemindOpen(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Send payment reminder?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {enrollment.student_name || enrollment.lead_name} · {formatNPR(remaining)} due
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Back</AlertDialogCancel>
+            <Button
+              variant="brand"
+              loading={sendReminder.isPending}
+              onClick={() =>
+                sendReminder.mutate(enrollment.id, { onSuccess: () => setRemindOpen(false) })
+              }
+            >
+              <Send /> Send
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AdjustmentDialog
         open={adjustOpen}

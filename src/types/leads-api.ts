@@ -475,6 +475,8 @@ export interface ApiEnrollment {
   } | null;
   /** The course is ticked Coding. */
   course_is_coding?: boolean;
+  /** The student's fee page, once the enrollment is confirmed; else "". */
+  fee_link?: string;
   enrollment_date: string | null;
   status: ApiEnrollmentStatus;
   listed_fee: string;

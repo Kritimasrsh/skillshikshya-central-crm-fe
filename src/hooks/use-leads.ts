@@ -755,6 +755,19 @@ export function useMakeFeeInvoice(leadId?: number) {
   });
 }
 
+/** Email the student a payment reminder now. */
+export function useSendReminder(leadId?: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => leadsService.sendReminder(leadId as number, id),
+    onSuccess: (res) => {
+      toast.success("Reminder sent", { description: res.to });
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not send the reminder")),
+  });
+}
+
 const SEAT_DONE: Record<ApiSeatAction, string> = {
   join: "Added to batch",
   move: "Batch changed",

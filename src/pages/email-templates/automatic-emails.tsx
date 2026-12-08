@@ -32,7 +32,7 @@ import {
 import { apiErrorMessage, fieldErrorsOf } from "@/lib/api";
 import { formatDateTime } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
-import type { AutoEmail, EmailVariable } from "@/types/email";
+import type { AutoEmail, EmailVariable, ReminderDays } from "@/types/email";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOKEN = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
@@ -43,10 +43,25 @@ interface Form {
   closing: string;
   signoff: string;
   cc: string[];
+  /** Payment reminder's days, as typed. */
+  days: Record<keyof ReminderDays, string> | null;
 }
 
+const DAY_FIELDS: { key: keyof ReminderDays; label: string }[] = [
+  { key: "days_before", label: "Days before due" },
+  { key: "late_days", label: "Overdue after (days)" },
+  { key: "call_days", label: "Call after (days)" },
+];
+
 function formOf(e: AutoEmail): Form {
-  return { subject: e.subject, message: e.message, closing: e.closing, signoff: e.signoff, cc: e.cc };
+  const days = e.reminder
+    ? {
+        days_before: String(e.reminder.days_before),
+        late_days: String(e.reminder.late_days),
+        call_days: String(e.reminder.call_days),
+      }
+    : null;
+  return { subject: e.subject, message: e.message, closing: e.closing, signoff: e.signoff, cc: e.cc, days };
 }
 
 function same(a: Form, b: Form) {
@@ -197,7 +212,18 @@ function AutoEmailForm({ email, onDirty }: { email: AutoEmail; onDirty: (dirty: 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     save.mutate(
-      { kind: email.kind, ...(words ?? {}), ...(email.has_cc ? { cc: form.cc } : {}) },
+      {
+        kind: email.kind,
+        ...(words ?? {}),
+        ...(email.has_cc ? { cc: form.cc } : {}),
+        ...(form.days
+          ? {
+              days_before: Number(form.days.days_before),
+              late_days: Number(form.days.late_days),
+              call_days: Number(form.days.call_days),
+            }
+          : {}),
+      },
       {
         onSuccess: (data) => {
           toast.success(`${email.label} saved`);
@@ -245,6 +271,28 @@ function AutoEmailForm({ email, onDirty }: { email: AutoEmail; onDirty: (dirty: 
             <Badge variant="brand">Always on</Badge>
           )}
         </div>
+
+        {form.days && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            {DAY_FIELDS.map(({ key, label }) => (
+              <div key={key} className="space-y-1.5">
+                <Label htmlFor={`reminder-${key}`}>{label}</Label>
+                <Input
+                  id={`reminder-${key}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={form.days?.[key] ?? ""}
+                  aria-invalid={!!errors[key]}
+                  onChange={(e) =>
+                    setForm((f) => (f.days ? { ...f, days: { ...f.days, [key]: e.target.value } } : f))
+                  }
+                />
+                {errors[key] && <p className="text-destructive text-xs">{errors[key]}</p>}
+              </div>
+            ))}
+          </div>
+        )}
 
         {email.words && (
           <>
