@@ -403,12 +403,15 @@ export function useAssignLead() {
   });
 }
 
-export function useAddCall(leadId?: number, done = "Call logged") {
+export function useAddCall(
+  leadId?: number,
+  done: string | ((payload: Partial<ApiLeadCall>) => string) = "Call logged",
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: Partial<ApiLeadCall>) => leadsService.addCall(leadId as number, payload),
-    onSuccess: () => {
-      toast.success(done);
+    onSuccess: (_data, payload) => {
+      toast.success(typeof done === "function" ? done(payload) : done);
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
       void qc.invalidateQueries({ queryKey: ["calls"] });

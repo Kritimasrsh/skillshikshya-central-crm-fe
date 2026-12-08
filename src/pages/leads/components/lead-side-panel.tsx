@@ -2,6 +2,7 @@ import {
   ArrowRightLeft,
   BookText,
   Building2,
+  CalendarClock,
   CalendarPlus,
   GraduationCap,
   Mail,
@@ -12,6 +13,8 @@ import {
   PhoneCall,
   PhoneMissed,
   Skull,
+  Tag,
+  ThumbsDown,
   Undo2,
   UserPlus,
   Wallet,
@@ -59,6 +62,7 @@ import { LeadNotes } from "./lead-notes";
 import { AssignYourselfDialog } from "./assign-yourself";
 import { useCounselorCheck } from "./use-counselor-check";
 import { useCallNotReceived } from "./use-call-not-received";
+import { useMarkAction } from "./use-mark-action";
 import { SheetRows } from "./sheet-rows";
 import { SendSyllabusButton } from "./send-syllabus-button";
 
@@ -131,7 +135,10 @@ export function LeadSidePanel({
   const notReceived = useCallNotReceived(lead ?? null, open);
   // Only the counselor logs a call: anyone else assigns themselves first.
   const counselor = useCounselorCheck(lead);
-  const [askAssign, setAskAssign] = useState(false);
+  // The one-tap step waiting for "assign yourself" first.
+  const [askAssign, setAskAssign] = useState<(() => void) | null>(null);
+  const asCounselor = (run: () => void) => (counselor.needed ? setAskAssign(() => run) : run());
+  const marker = useMarkAction(lead ?? null, { canMove: can("leads.edit"), enabled: open });
   const bringBack = useBringBack();
 
   const nextFollowUp = lead?.followUps
@@ -305,11 +312,30 @@ export function LeadSidePanel({
                     </Button>
                     <div className="col-span-2 flex flex-wrap gap-1.5">
                       <Chip
-                        onClick={() => (counselor.needed ? setAskAssign(true) : void notReceived.record())}
+                        onClick={() => asCounselor(() => void notReceived.record())}
                         disabled={notReceived.pending}
                       >
                         <PhoneMissed /> Call not received
                       </Chip>
+                      {!lead.isConverted &&
+                        !lead.deadAt &&
+                        marker.actions.map((a) => (
+                          <Chip
+                            key={a.id}
+                            active={lead.actionId === a.id}
+                            disabled={marker.pending}
+                            onClick={() => lead.actionId !== a.id && asCounselor(() => void marker.mark(a))}
+                          >
+                            {a.kind === "not_interested" ? (
+                              <ThumbsDown />
+                            ) : a.kind === "next_batch" ? (
+                              <CalendarClock />
+                            ) : (
+                              <Tag />
+                            )}
+                            {a.name}
+                          </Chip>
+                        ))}
                       {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
                         <Chip onClick={() => onAction("mark_dead", lead.id)}>
                           <Skull /> Move to Dead leads
@@ -459,12 +485,13 @@ export function LeadSidePanel({
       />
       <AssignYourselfDialog
         lead={lead}
-        open={askAssign}
-        onCancel={() => setAskAssign(false)}
+        open={askAssign != null}
+        onCancel={() => setAskAssign(null)}
         onAssigned={() => {
-          setAskAssign(false);
+          const run = askAssign;
+          setAskAssign(null);
           counselor.assigned();
-          void notReceived.record();
+          run?.();
         }}
       />
     </Sheet>
