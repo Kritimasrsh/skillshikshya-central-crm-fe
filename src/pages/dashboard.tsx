@@ -257,7 +257,7 @@ export default function DashboardPage() {
       <NewLeadsBanner />
 
       {/* KPI row */}
-      <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", KPI_COLUMNS[kpiCount])}>
+      <div className={cn("stagger-in grid gap-4 sm:grid-cols-2 lg:grid-cols-3", KPI_COLUMNS[kpiCount])}>
         {seesLeads && (
         <Stat
           to="/leads"
