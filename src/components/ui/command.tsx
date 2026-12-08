@@ -39,7 +39,7 @@ function CommandList({
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
   return (
     <CommandPrimitive.List
-      className={cn("max-h-64 overflow-x-hidden overflow-y-auto p-1", className)}
+      className={cn("max-h-64 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain p-1", className)}
       {...props}
     />
   );
