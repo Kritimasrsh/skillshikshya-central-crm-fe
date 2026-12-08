@@ -8,8 +8,11 @@ import {
   Hand,
   Maximize2,
   MessageCircle,
+  Pencil,
   Phone,
   PhoneCall,
+  RotateCcw,
+  UserRoundPen,
   Wallet,
 } from "lucide-react";
 import { useState } from "react";
@@ -26,6 +29,7 @@ import { useRole } from "@/context/role";
 import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
 import { useIsMine, useLeadFollowups, useTakeOverFollowup, useUpdateFollowup } from "@/hooks/use-followups";
 import { useLead } from "@/hooks/use-leads";
+import { useLeadTimeline } from "@/hooks/use-voice-notes";
 import {
   followUpIso,
   formatDateTime,
@@ -46,7 +50,8 @@ import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
 import { PaymentDialog } from "@/pages/leads/components/enrollment-dialogs";
 import { CallRecordingPlayer } from "@/pages/leads/components/voice-notes";
 import type { Activity } from "@/types/leads";
-import type { ApiFollowup } from "@/types/leads-api";
+import type { ApiFollowup, ApiTimelineItem } from "@/types/leads-api";
+import { ChangeCounselorDialog } from "./change-counselor-dialog";
 import { CompleteFollowUpDialog } from "./complete-follow-up-dialog";
 import { ScheduleFollowUpDialog } from "./schedule-follow-up-dialog";
 import { MissedBadge } from "./missed-badge";
@@ -93,6 +98,7 @@ function ThisFollowUp({
 }) {
   const [mode, setMode] = useState<"move" | null>(null);
   const [moveTo, setMoveTo] = useState<When | null>(null);
+  const [changing, setChanging] = useState(false);
   const update = useUpdateFollowup();
   const takeOver = useTakeOverFollowup();
   const mine = useIsMine()(f.assigned_to);
@@ -184,6 +190,9 @@ function ThisFollowUp({
           >
             <Hand /> Take over
           </Button>
+          <Button size="sm" variant="outline" onClick={() => setChanging(true)}>
+            <UserRoundPen /> Change counselor
+          </Button>
           {onPay && (
             <Button size="sm" variant="outline" onClick={onPay}>
               <Wallet /> Record payment
@@ -199,6 +208,9 @@ function ThisFollowUp({
           </Button>
           <Button size="sm" variant="outline" onClick={() => setMode("move")}>
             <AlarmClock /> Move
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setChanging(true)}>
+            <UserRoundPen /> Change counselor
           </Button>
           {onPay && (
             <Button size="sm" variant="outline" onClick={onPay}>
@@ -238,17 +250,56 @@ function ThisFollowUp({
           </div>
         </div>
       )}
+
+      <ChangeCounselorDialog
+        open={changing}
+        onClose={() => setChanging(false)}
+        leadApiId={leadApiId}
+        followupId={f.id}
+        assignedTo={f.assigned_to}
+        assignedToName={f.assigned_to_name}
+      />
     </div>
   );
 }
 
 type HistoryItem =
   | { kind: "followup"; at: string; f: ApiFollowup }
-  | { kind: "call"; at: string; call: Activity };
+  | { kind: "call"; at: string; call: Activity }
+  | { kind: "change"; at: string; change: ApiTimelineItem };
 
 const FOLLOWUP_ICON = { completed: CheckCircle2, cancelled: Ban, missed: CircleAlert } as const;
 
+/** Icon of a follow-up change from the lead's history, by which change it is. */
+function changeIcon(item: ApiTimelineItem) {
+  const change = item.after?.change;
+  if (change === "fu_taken") return Hand;
+  if (change === "fu_owner") return UserRoundPen;
+  if (change === "fu_due") return AlarmClock;
+  if (change === "fu_purpose") return Pencil;
+  if (/reopened/i.test(item.title)) return RotateCcw;
+  return Ban;
+}
+
+/** Follow-up changes (taken over, reassigned, moved…) from the lead's history. */
+function isFollowUpChange(item: ApiTimelineItem) {
+  return item.kind === "follow_up" && item.after != null && "change" in item.after;
+}
+
 function HistoryRow({ item, leadApiId, onSelect }: { item: HistoryItem; leadApiId: number; onSelect: (id: number) => void }) {
+  if (item.kind === "change") {
+    const c = item.change;
+    const Icon = changeIcon(c);
+    return (
+      <li className="flex gap-3 py-2.5">
+        <Icon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-sm font-medium">{c.title}</p>
+          <p className="text-muted-foreground text-xs">{[formatDateTime(c.at), c.detail].filter(Boolean).join(" · ")}</p>
+        </div>
+      </li>
+    );
+  }
   if (item.kind === "call") {
     const c = item.call;
     return (
@@ -289,7 +340,12 @@ function HistoryRow({ item, leadApiId, onSelect }: { item: HistoryItem; leadApiI
             {f.purpose && <span className="text-muted-foreground"> · {f.purpose}</span>}
           </p>
           <p className="text-muted-foreground text-xs">
-            {[`Due ${formatDue(f.scheduled_at)}`, f.assigned_to_name].filter(Boolean).join(" · ")}
+            {(f.status === "completed"
+              ? [f.assigned_to_name ? `By ${f.assigned_to_name}` : null, f.completed_at ? formatDateTime(f.completed_at) : null]
+              : [`Due ${formatDue(f.scheduled_at)}`, f.assigned_to_name]
+            )
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           {f.notes && <p className="line-clamp-3 text-sm whitespace-pre-wrap">{f.notes}</p>}
         </div>
@@ -324,6 +380,7 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
   const { can } = useRole();
   const { lead, isLoading } = useLead(target.leadId);
   const followupsQ = useLeadFollowups(target.leadApiId);
+  const timelineQ = useLeadTimeline(target.leadApiId);
   const [selectedId, setSelectedId] = useState(target.followupId);
   const [dialog, setDialog] = useState<"log_call" | "payment" | "add" | null>(null);
   const [allHistory, setAllHistory] = useState(false);
@@ -339,6 +396,7 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
       .filter((f) => f.status !== "pending" && f.id !== selectedId)
       .map((f) => ({ kind: "followup" as const, at: f.completed_at ?? f.scheduled_at, f })),
     ...(lead?.activities ?? []).filter((a) => a.type === "call").map((call) => ({ kind: "call" as const, at: call.at, call })),
+    ...(timelineQ.data ?? []).filter(isFollowUpChange).map((change) => ({ kind: "change" as const, at: change.at, change })),
   ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   const shown = allHistory ? history : history.slice(0, HISTORY_SHOWN);
 
@@ -491,7 +549,7 @@ function PanelBody({ target }: { target: FollowUpTarget }) {
               <ul className="divide-y">
                 {shown.map((item) => (
                   <HistoryRow
-                    key={item.kind === "call" ? item.call.id : `fu-${item.f.id}`}
+                    key={item.kind === "call" ? item.call.id : item.kind === "change" ? item.change.id : `fu-${item.f.id}`}
                     item={item}
                     leadApiId={target.leadApiId}
                     onSelect={setSelectedId}

@@ -1,4 +1,4 @@
-import { CalendarCheck, ExternalLink, FileText, History, Mail, MessageCircle, Pencil, Phone, Send, Trash2 } from "lucide-react";
+import { CalendarCheck, ExternalLink, FileText, History, Mail, MessageCircle, Pencil, Phone, Send, Trash2, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -51,6 +51,7 @@ import { localToday } from "@/lib/seats";
 import { cn } from "@/lib/utils";
 import type { ApiInvoice } from "@/types/invoices";
 import type { ApiAttendanceStatus, ApiStudentStatus } from "@/types/leads-api";
+import { PaymentDialog } from "../leads/components/enrollment-dialogs";
 import { EmailComposer } from "../leads/components/email-composer";
 import { TeamsStateBadge } from "../leads/components/teams-licence";
 import { StudentFormDialog } from "./student-form-dialog";
@@ -482,6 +483,7 @@ export function StudentDetailSheet({
   const { hasPerm, user } = useAuth();
   const [editing, setEditing] = useState(false);
   const [emailing, setEmailing] = useState(false);
+  const [paying, setPaying] = useState(false);
   const { can } = useRole();
   // The tab, per student: another student opens on Overview.
   const [picked, setPicked] = useState<{ id: number | null; tab: string }>({ id: null, tab: "overview" });
@@ -536,6 +538,11 @@ export function StudentDetailSheet({
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
+                {student.lead != null && can("payment.record") && (
+                  <Button aria-keyshortcuts="P" size="sm" variant="brand" className="w-fit" onClick={() => setPaying(true)}>
+                    <Wallet /> Record payment
+                  </Button>
+                )}
                 {sees.invoices && user?.is_staff && (
                   <EmailInvoiceButton studentId={student.id} onOpen={() => openTab("invoices")} />
                 )}
@@ -670,6 +677,13 @@ export function StudentDetailSheet({
         </SheetBody>
       </SheetContent>
       <StudentFormDialog open={editing && student != null} student={student} onClose={() => setEditing(false)} />
+      <PaymentDialog
+        open={paying && student?.lead != null}
+        onClose={() => setPaying(false)}
+        leadId={student?.lead ?? undefined}
+        leadName={student?.full_name}
+        converted
+      />
       <EmailComposer
         open={emailing && student?.lead != null}
         onClose={() => setEmailing(false)}

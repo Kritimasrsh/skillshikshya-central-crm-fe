@@ -348,7 +348,9 @@ export function LeadSidePanel({
                           <p className={cn("font-semibold", isOverdue(nextFollowUp.dueAt) && "text-destructive")}>
                             {relativeToToday(nextFollowUp.dueAt)}
                           </p>
-                          <p className="text-muted-foreground text-xs">{formatDue(nextFollowUp.dueAt)}</p>
+                          <p className="text-muted-foreground text-xs">
+                            {[formatDue(nextFollowUp.dueAt), nextFollowUp.assignedTo].filter(Boolean).join(" · ")}
+                          </p>
                           {nextFollowUp.purpose && <p className="mt-1 text-sm">{nextFollowUp.purpose}</p>}
                         </div>
                         {canLog && can("followups.complete") && lead.apiId != null && (

@@ -1,4 +1,4 @@
-import { Download, GraduationCap, Pencil, Plus, Search } from "lucide-react";
+import { Download, GraduationCap, Pencil, Plus, Search, Wallet } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,11 +14,13 @@ import { ListPager } from "@/components/list-pager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth";
+import { useRole } from "@/context/role";
 import { useStudents } from "@/hooks/use-students";
 import { apiErrorMessage } from "@/lib/api";
 import { formatDate, formatPhone, initialsOf } from "@/lib/leads-format";
 import { studentsService } from "@/services/students.service";
 import type { ApiStudentStatus } from "@/types/leads-api";
+import { PaymentDialog } from "../leads/components/enrollment-dialogs";
 import { StudentDetailSheet } from "./student-detail-sheet";
 import { EditStudentDialog, StudentFormDialog } from "./student-form-dialog";
 
@@ -42,6 +44,9 @@ const STATUS_FILTERS: { value: string; label: string }[] = [
 export default function StudentsPage() {
   const { hasPerm } = useAuth();
   const canEdit = hasPerm("student.change_student");
+  const canPay = useRole().can("payment.record");
+  const hasActions = canEdit || canPay;
+  const [paying, setPaying] = useState<{ lead: number; name: string } | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -148,21 +153,21 @@ export default function StudentsPage() {
               <TableHead>Phone</TableHead>
               <TableHead>Enrolled</TableHead>
               <TableHead>Status</TableHead>
-              {canEdit && <TableHead className="w-12" />}
+              {hasActions && <TableHead className="w-24" />}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading &&
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={canEdit ? 6 : 5}>
+                  <TableCell colSpan={hasActions ? 6 : 5}>
                     <Skeleton className="h-6 w-full" />
                   </TableCell>
                 </TableRow>
               ))}
             {!isLoading && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={canEdit ? 6 : 5} className="py-12 text-center">
+                <TableCell colSpan={hasActions ? 6 : 5} className="py-12 text-center">
                   <GraduationCap className="text-muted-foreground mx-auto size-6" />
                   <p className="mt-2 text-sm font-semibold">No students yet</p>
                 </TableCell>
@@ -191,20 +196,36 @@ export default function StudentsPage() {
                     {s.status}
                   </span>
                 </TableCell>
-                {canEdit && (
-                  <TableCell className="pr-4 text-right">
-                    <Button aria-keyshortcuts="E"
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Edit ${s.full_name}`}
-                      title="Edit"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditId(s.id);
-                      }}
-                    >
-                      <Pencil />
-                    </Button>
+                {hasActions && (
+                  <TableCell className="pr-4 text-right whitespace-nowrap">
+                    {canPay && s.lead != null && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Record payment for ${s.full_name}`}
+                        title="Record payment"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPaying({ lead: s.lead!, name: s.full_name });
+                        }}
+                      >
+                        <Wallet />
+                      </Button>
+                    )}
+                    {canEdit && (
+                      <Button aria-keyshortcuts="E"
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Edit ${s.full_name}`}
+                        title="Edit"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditId(s.id);
+                        }}
+                      >
+                        <Pencil />
+                      </Button>
+                    )}
                   </TableCell>
                 )}
               </TableRow>
@@ -226,6 +247,13 @@ export default function StudentsPage() {
 
       <StudentFormDialog open={formOpen} onClose={() => setFormOpen(false)} />
       <EditStudentDialog studentId={editId} onClose={() => setEditId(null)} />
+      <PaymentDialog
+        open={paying != null}
+        onClose={() => setPaying(null)}
+        leadId={paying?.lead}
+        leadName={paying?.name}
+        converted
+      />
 
       <StudentDetailSheet studentId={detailId} onClose={() => setDetailId(null)} />
     </div>
