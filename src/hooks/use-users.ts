@@ -25,7 +25,7 @@ export function useUsers(page: number, pageSize: number, search = "", inWorkspac
  * Assignable counselors — active users in the "Counselor" role (Django group).
  * Falls back to all active users if no group named like "counselor" exists. Only meaningful on the live API path.
  */
-export function useCounselors(search = "", enabled = true) {
+export function useCounselors(search = "", enabled = true, workspace?: string) {
   const groups = useGroups(enabled);
   // Every role named like "counselor" ("Counselor", "Senior Counselor"…).
   // With none, anyone can be picked.
@@ -34,7 +34,7 @@ export function useCounselors(search = "", enabled = true) {
     .map((g) => g.id)
     .join(",");
   return useQuery({
-    queryKey: ["users", "counselors", search, counselorGroups],
+    queryKey: ["users", "counselors", search, counselorGroups, workspace ?? null],
     queryFn: () =>
       usersService.list({
         page: 1,
@@ -42,7 +42,8 @@ export function useCounselors(search = "", enabled = true) {
         search: search || undefined,
         group__in: counselorGroups || undefined,
         is_active: true,
-        in_workspace: true,
+        // In another workspace (moving leads there), else this one.
+        ...(workspace ? { can_open: workspace } : { in_workspace: true }),
       }),
     // Wait for groups so the role filter is applied on the first fetch.
     enabled: enabled && !groups.isLoading,

@@ -35,6 +35,7 @@ import { EnrollDialog } from "./enroll-dialog";
 import { PaymentDialog } from "./enrollment-dialogs";
 import { LogCallDialog } from "./log-call-dialog";
 import { MarkDeadDialog } from "./mark-dead-dialog";
+import { TransferDialog } from "./transfer-dialog";
 
 export type LeadAction =
   | "log_call"
@@ -45,6 +46,7 @@ export type LeadAction =
   | "delete"
   | "mark_dead"
   | "email"
+  | "transfer"
   | null;
 
 /** Minimal shape the dialogs need — satisfied by both Lead and LeadListItem. */
@@ -66,10 +68,12 @@ interface Props {
   onClose: () => void;
   /** After the lead went to the recycle bin. */
   onDeleted?: (apiId: number) => void;
+  /** After the lead moved to another workspace. */
+  onMoved?: (apiId: number) => void;
 }
 
 /** The lead quick actions: log a call, follow-up, email, assign, convert, payment, mark dead and delete. */
-export function LeadActionDialogs({ action, lead, onClose, onDeleted }: Props) {
+export function LeadActionDialogs({ action, lead, onClose, onDeleted, onMoved }: Props) {
   const name = lead?.fullName ?? "lead";
   const assignLead = useAssignLead();
   const deleteLead = useDeleteLead();
@@ -90,6 +94,12 @@ export function LeadActionDialogs({ action, lead, onClose, onDeleted }: Props) {
     <>
       <LogCallDialog open={action === "log_call"} onClose={onClose} lead={lead} />
       <MarkDeadDialog open={action === "mark_dead"} onClose={onClose} lead={lead} />
+      <TransferDialog
+        open={action === "transfer" && lead?.apiId != null}
+        leads={lead?.apiId != null ? [{ id: lead.apiId, name: lead.fullName }] : []}
+        onClose={onClose}
+        onMoved={(ids) => ids.forEach((id) => onMoved?.(id))}
+      />
       <EmailComposer
         open={action === "email"}
         onClose={onClose}

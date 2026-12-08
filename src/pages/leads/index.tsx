@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Mail, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronLeft, ChevronRight, Download, Mail, Plus, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { isOrigin } from "@/lib/lead-origin";
@@ -62,6 +62,7 @@ import type { LeadListItem } from "@/types/leads";
 import type { ApiLeadFileType } from "@/types/leads-api";
 import { ACTIVITY_ORDERING, useActivityView } from "./components/activity-view";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
+import { TransferDialog } from "./components/transfer-dialog";
 import { EmailComposer } from "./components/email-composer";
 import {
   DEFAULT_FILTERS,
@@ -113,6 +114,7 @@ export default function LeadsPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
   const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
+  const [bulkTransferOpen, setBulkTransferOpen] = useState(false);
   const [bulkAssignTo, setBulkAssignTo] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -363,6 +365,16 @@ export default function LeadsPage() {
                   Assign
                 </Button>
               )}
+              {can("leads.transfer") && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={selectedApiIds.length === 0}
+                  onClick={() => setBulkTransferOpen(true)}
+                >
+                  <ArrowRightLeft /> Transfer
+                </Button>
+              )}
               {can("leads.delete") && (
                 <Button loading={bulkDelete.isPending}
                   size="sm"
@@ -492,6 +504,18 @@ export default function LeadsPage() {
         onDeleted={() => {
           if (actionId === panelId) setPanelOpen(false);
         }}
+        onMoved={() => {
+          if (actionId === panelId) setPanelOpen(false);
+        }}
+      />
+
+      <TransferDialog
+        open={bulkTransferOpen}
+        leads={items
+          .filter((l) => selected.has(l.id) && l.apiId != null)
+          .map((l) => ({ id: l.apiId as number, name: l.fullName }))}
+        onClose={() => setBulkTransferOpen(false)}
+        onMoved={() => setSelected(new Set())}
       />
 
       <EmailComposer

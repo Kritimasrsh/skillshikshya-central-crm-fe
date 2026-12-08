@@ -45,6 +45,8 @@ import type {
   ApiLeadImportOptions,
   EnrollmentListParams,
   PaymentListParams,
+  ApiTransferPreview,
+  ApiTransferResult,
 } from "@/types/leads-api";
 import type { ApiInvoice } from "@/types/invoices";
 import { type Lead, type LeadListItem, type LeadTab, tabAction } from "@/types/leads";
@@ -997,6 +999,35 @@ export function useImportLeads() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["leads"] });
       void qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+/* ------------------------------------------------- moving to a workspace */
+
+/** What moving these leads to the workspace would do (a dry run). */
+export function useTransferPreview(ids: number[], workspace: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["lead-transfer", workspace, ids],
+    enabled: enabled && workspace != null && ids.length > 0,
+    queryFn: () =>
+      leadsService.transfer({ leads: ids, workspace: workspace!, dry_run: true }) as Promise<ApiTransferPreview>,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+/** Moves the leads; they leave this workspace's lists. */
+export function useTransferLeads() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { leads: number[]; workspace: string; counselor?: number | null; note: string }) =>
+      leadsService.transfer(body) as Promise<ApiTransferResult>,
+    onSuccess: () => {
+      for (const key of ["leads", "lead", "my-new-leads", "followups", "enquiries", "reports", "calls"]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
     },
   });
 }

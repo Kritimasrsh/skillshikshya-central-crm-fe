@@ -175,6 +175,8 @@ export interface ApiLead {
   created_by: number | null;
   updated_by: number | null;
   tags: number[];
+  /** The tags with names and colours, for the pills. */
+  tag_list?: { id: number; name: string; color: string }[];
 
   custom_data?: Record<string, unknown>;
   enrollment_summary?: ApiEnrollmentSummary | null;
@@ -1297,4 +1299,40 @@ export interface ApiTeamsStudentOption {
   course_name: string;
   batch_name: string | null;
   is_coding: boolean;
+}
+
+/** POST /api/leads/transfer/ — move leads to another workspace. */
+export interface ApiTransferBody {
+  leads: number[];
+  /** Workspace slug. */
+  workspace: string;
+  /** Left out: each lead keeps its counselor when they can open the workspace. null: none. */
+  counselor?: number | null;
+  note?: string;
+  dry_run?: boolean;
+}
+
+/** One lead in the dry run: whether it can move, and what to know first. */
+export interface ApiTransferPreviewLead {
+  id: number;
+  name: string;
+  reference_number: string;
+  /** Why it stays; null when it can move. */
+  reason: string | null;
+  counselor: { id: number; name: string } | null;
+  /** False when the counselor can't open the other workspace. */
+  counselor_stays: boolean;
+  /** A lead with the same phone already in the other workspace. */
+  same_phone: { id: number; name: string } | null;
+}
+
+export interface ApiTransferPreview {
+  workspace: { slug: string; name: string };
+  leads: ApiTransferPreviewLead[];
+}
+
+export interface ApiTransferResult {
+  workspace: { slug: string; name: string };
+  moved: number[];
+  skipped: { id: number; name: string; reason: string }[];
 }

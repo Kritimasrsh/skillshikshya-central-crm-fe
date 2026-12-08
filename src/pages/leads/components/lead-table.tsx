@@ -42,7 +42,7 @@ import type { LeadListItem, LeadTab } from "@/types/leads";
 import type { ApiLeadAction } from "@/types/leads-api";
 import type { ActivityView } from "./activity-view";
 import type { LeadAction } from "./lead-action-dialogs";
-import { StatusBadge } from "./lead-badges";
+import { StatusBadge, TagBadges } from "./lead-badges";
 
 export type { LeadTab } from "@/types/leads";
 
@@ -295,6 +295,11 @@ function AsideRow({
             </p>
           )}
           {lead.username && <CopyText text={lead.username} label="Username" className="text-muted-foreground max-w-full text-sm" />}
+          {!!lead.tags?.length && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              <TagBadges tags={lead.tags} className="px-2 py-0 text-[11px]" />
+            </div>
+          )}
         </div>
       </TableCell>
       <TableCell>
@@ -543,6 +548,11 @@ export function LeadTable({
                       <Badge variant="outline" className="mt-1">
                         {lead.actionName}
                       </Badge>
+                    )}
+                    {!!lead.tags?.length && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        <TagBadges tags={lead.tags} className="px-2 py-0 text-[11px]" />
+                      </div>
                     )}
                   </div>
                 </TableCell>

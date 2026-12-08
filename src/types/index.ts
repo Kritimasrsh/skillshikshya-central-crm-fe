@@ -154,6 +154,8 @@ export interface UserListParams {
   group__in?: string;
   /** Only people who can open the current workspace (pickers). */
   in_workspace?: boolean;
+  /** Only people who can open this workspace (slug), e.g. moving leads there. */
+  can_open?: string;
   ordering?: string;
 }
 

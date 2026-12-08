@@ -1,4 +1,5 @@
 import {
+  ArrowRightLeft,
   BookText,
   Building2,
   CalendarPlus,
@@ -52,7 +53,7 @@ import { cn } from "@/lib/utils";
 import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
 import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
-import { PriorityBadge, StatusBadge } from "./lead-badges";
+import { PriorityBadge, StatusBadge, TagBadges } from "./lead-badges";
 import { LeadNotes } from "./lead-notes";
 import { AssignYourselfDialog } from "./assign-yourself";
 import { useCounselorCheck } from "./use-counselor-check";
@@ -193,7 +194,7 @@ export function LeadSidePanel({
                   {!lead.primaryPhone && !lead.username && <span>—</span>}
                 </div>
               </div>
-              {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt || lead.parkedAs || lead.onLedger) && (
+              {(lead.origin || lead.statusName || lead.priorityName || lead.isConverted || lead.deadAt || lead.parkedAs || lead.onLedger || lead.tags?.length) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <OriginBadge origin={lead.origin} sourceName={lead.sourceName} />
                 {lead.statusName && <StatusBadge name={lead.statusName} color={lead.statusColor} />}
@@ -219,6 +220,7 @@ export function LeadSidePanel({
                     <BookText /> Ledger
                   </Badge>
                 )}
+                <TagBadges tags={lead.tags} />
               </div>
               )}
               <LeadPresence leadId={lead.id} />
@@ -310,6 +312,11 @@ export function LeadSidePanel({
                       {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
                         <Chip onClick={() => onAction("mark_dead", lead.id)}>
                           <Skull /> Move to Dead leads
+                        </Chip>
+                      )}
+                      {can("leads.transfer") && !lead.isConverted && lead.apiId != null && (
+                        <Chip onClick={() => onAction("transfer", lead.id)}>
+                          <ArrowRightLeft /> Transfer
                         </Chip>
                       )}
                     </div>
