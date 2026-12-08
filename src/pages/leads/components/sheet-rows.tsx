@@ -26,7 +26,6 @@ export function SheetRowCard({ row }: { row: ApiLeadSheetRow }) {
         <span className="font-medium">{row.submitted_at ? formatDateTime(row.submitted_at) : "No date"}</span>
         {row.course_name && <span className="text-muted-foreground">{row.course_name}</span>}
         <span className="ml-auto flex flex-wrap gap-1.5">
-          {row.highlight && <Badge variant="outline">{row.highlight}</Badge>}
           {row.enrollment_status && (
             <Badge variant={row.enrollment_status.toLowerCase() === "enrolled" ? "brand" : "outline"}>
               {row.enrollment_status}
@@ -35,7 +34,7 @@ export function SheetRowCard({ row }: { row: ApiLeadSheetRow }) {
         </span>
       </div>
       <dl className="divide-y px-3">
-        {row.columns.map(([name, value], i) => (
+        {row.columns.filter(([name]) => !/^highlight/i.test(name.trim())).map(([name, value], i) => (
           <div key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-1.5 text-sm">
             <dt className="text-muted-foreground">{name}</dt>
             <dd className="font-medium break-words whitespace-pre-line">{value}</dd>

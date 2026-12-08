@@ -1115,6 +1115,25 @@ input[type="checkbox"] {
   }
 }
 
+/* The mark in the workspace switch animation (components/layout/workspace-switch-overlay). */
+@keyframes ws-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+.ws-breathe {
+  animation: ws-breathe 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-breathe {
+    animation: none;
+  }
+}
+
 /* The row picked with J / K (components/shortcuts). */
 tr[data-kbd-active] {
   background-color: var(--color-muted);
