@@ -1,5 +1,5 @@
 import { Maximize2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Chip } from "@/components/chips";
@@ -103,6 +103,15 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
   // Chips: the courses and sources picked most here; every source when there are only a few.
   const recentCourses = useRecentPicks("lead.course", COURSE_CHIPS);
   const recentSources = useRecentPicks("lead.source");
+  // This workspace's courses, once the unsearched list holds all of them: a chip
+  // for a course that isn't among them (removed, or another workspace's) is not offered.
+  const [courseIds, setCourseIds] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    const data = coursesQ.data;
+    if (courseSearch || coursesQ.isPlaceholderData || !data || data.results.length < data.count) return;
+    setCourseIds(new Set(data.results.map((c) => String(c.id))));
+  }, [coursesQ.data, coursesQ.isPlaceholderData, courseSearch]);
+  const courseChips = recentCourses.picks.filter((p) => !courseIds || courseIds.has(p.value));
   const fewSources = sourceOptions.length > 0 && sourceOptions.length <= SOURCE_CHIPS_UP_TO;
   const sourceChips = fewSources
     ? sourceOptions
@@ -226,9 +235,9 @@ function QuickAddLeadForm({ onClose }: { onClose: () => void }) {
             loading={coursesQ.isFetching}
             selectedLabel={labels.course}
           />
-          {recentCourses.picks.length > 0 && (
+          {courseChips.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {recentCourses.picks.map((p) => (
+              {courseChips.map((p) => (
                 <Chip
                   key={p.value}
                   active={form.primary_course === p.value}
