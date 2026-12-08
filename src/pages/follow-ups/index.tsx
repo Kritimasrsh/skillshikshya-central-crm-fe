@@ -1,4 +1,4 @@
-import { CalendarClock, Check, Plus, Search } from "lucide-react";
+import { CalendarClock, Check, Hand, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Chip } from "@/components/chips";
@@ -17,7 +17,8 @@ import {
 import { ListPager } from "@/components/list-pager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { type FollowUpRow, useFollowUps } from "@/hooks/use-followups";
+import { type FollowUpRow, useFollowUps, useIsMine, useTakeOverFollowup } from "@/hooks/use-followups";
+import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { FilterDate, FilterSelect } from "@/pages/leads/components/lead-filters";
@@ -41,16 +42,20 @@ type View = "all" | "overdue" | "today" | "tomorrow" | "upcoming" | "missed";
 function FollowUpItem({
   row,
   canComplete,
+  mine,
   active,
   onOpen,
   onComplete,
 }: {
   row: FollowUpRow;
   canComplete: boolean;
+  /** Only the person it is assigned to completes it; others take it over first. */
+  mine: boolean;
   active: boolean;
   onOpen: () => void;
   onComplete: () => void;
 }) {
+  const takeOver = useTakeOverFollowup();
   const overdue = row.bucket === "overdue";
   const canAct = canComplete && row.leadApiId != null && row.followupId != null;
   const key = row.origin && KEY_ORIGINS.includes(row.origin);
@@ -113,9 +118,19 @@ function FollowUpItem({
           {row.assignedToName}
         </p>
       )}
-      {canAct && (
+      {canAct && mine && (
         <Button size="sm" variant="outline" onClick={onComplete}>
           <Check /> Complete
+        </Button>
+      )}
+      {canAct && !mine && (
+        <Button
+          size="sm"
+          variant="outline"
+          loading={takeOver.isPending}
+          onClick={() => takeOver.mutate({ leadApiId: row.leadApiId!, followupId: row.followupId! })}
+        >
+          <Hand /> Take over
         </Button>
       )}
     </div>
@@ -125,6 +140,10 @@ function FollowUpItem({
 export default function FollowUpsPage() {
   const { can } = useRole();
   const canComplete = can("followups.complete");
+  const { user } = useAuth();
+  const isMine = useIsMine();
+  // Mine first: the signed-in user's follow-ups; Everyone shows all of them.
+  const [whose, setWhose] = useState<"mine" | "everyone">("mine");
   const [search, setSearch] = useState("");
   const [view, setView] = useState<View>("all");
   const [kind, setKind] = useState<"all" | "payment" | "other">("all");
@@ -185,6 +204,7 @@ export default function FollowUpsPage() {
     date,
     course: course === "all" ? undefined : course,
     origin: origin || undefined,
+    assignedTo: whose === "mine" && user?.id != null ? Number(user.id) : undefined,
   });
 
   // This page's rows, grouped; the section counts are for every page.
@@ -212,6 +232,18 @@ export default function FollowUpsPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
+          <Tabs
+            value={whose}
+            onValueChange={(v) => {
+              setWhose(v as typeof whose);
+              setPage(1);
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="mine">Mine</TabsTrigger>
+              <TabsTrigger value="everyone">Everyone</TabsTrigger>
+            </TabsList>
+          </Tabs>
           <Tabs
             value={view}
             onValueChange={(v) => {
@@ -342,6 +374,7 @@ export default function FollowUpsPage() {
                       key={row.key}
                       row={row}
                       canComplete={canComplete}
+                      mine={isMine(row.assignedToId)}
                       active={panelOpen && panel?.followupId === row.followupId}
                       onOpen={() => openPanel(row)}
                       onComplete={() => completeRow(row)}

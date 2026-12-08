@@ -5,6 +5,7 @@ import {
   CalendarPlus,
   CheckCircle2,
   CircleAlert,
+  Hand,
   Maximize2,
   MessageCircle,
   Phone,
@@ -23,7 +24,7 @@ import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRole } from "@/context/role";
 import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
-import { useLeadFollowups, useUpdateFollowup } from "@/hooks/use-followups";
+import { useIsMine, useLeadFollowups, useTakeOverFollowup, useUpdateFollowup } from "@/hooks/use-followups";
 import { useLead } from "@/hooks/use-leads";
 import {
   followUpIso,
@@ -93,6 +94,8 @@ function ThisFollowUp({
   const [mode, setMode] = useState<"move" | null>(null);
   const [moveTo, setMoveTo] = useState<When | null>(null);
   const update = useUpdateFollowup();
+  const takeOver = useTakeOverFollowup();
+  const mine = useIsMine()(f.assigned_to);
   const state = stateOf(f);
   const pending = f.status === "pending";
   const time = isAnyTime(f.scheduled_at) ? "" : splitFollowUp(f.scheduled_at).time;
@@ -171,7 +174,25 @@ function ThisFollowUp({
         {!pending && f.notes && <p className="bg-muted/50 rounded-lg p-2.5 text-sm whitespace-pre-wrap">{f.notes}</p>}
       </div>
 
-      {pending && canAct && mode === null && (
+      {pending && canAct && !mine && (
+        <div className="flex flex-wrap items-center gap-2 border-t p-3">
+          <Button
+            size="sm"
+            variant="brand"
+            loading={takeOver.isPending}
+            onClick={() => takeOver.mutate({ leadApiId, followupId: f.id })}
+          >
+            <Hand /> Take over
+          </Button>
+          {onPay && (
+            <Button size="sm" variant="outline" onClick={onPay}>
+              <Wallet /> Record payment
+            </Button>
+          )}
+        </div>
+      )}
+
+      {pending && canAct && mine && mode === null && (
         <div className="flex flex-wrap items-center gap-2 border-t p-3">
           <Button size="sm" variant="brand" onClick={onComplete}>
             <CheckCircle2 /> Complete
@@ -203,7 +224,7 @@ function ThisFollowUp({
         </div>
       )}
 
-      {pending && canAct && mode === "move" && (
+      {pending && canAct && mine && mode === "move" && (
         <div className="grid gap-3 border-t p-3">
           <Label>Move to</Label>
           <WhenPicker value={moveTo} onChange={setMoveTo} time={time} />

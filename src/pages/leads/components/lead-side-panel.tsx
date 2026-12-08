@@ -51,6 +51,7 @@ import { telHref, whatsappHref } from "@/lib/phone";
 import { PARKED_LABEL } from "@/lib/lead-parked";
 import { cn } from "@/lib/utils";
 import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
+import { FollowUpOwnerButton } from "@/pages/follow-ups/follow-up-owner-button";
 import { RecentActivity } from "./lead-activity";
 import type { LeadAction } from "./lead-action-dialogs";
 import { PriorityBadge, StatusBadge, TagBadges } from "./lead-badges";
@@ -351,9 +352,11 @@ export function LeadSidePanel({
                           {nextFollowUp.purpose && <p className="mt-1 text-sm">{nextFollowUp.purpose}</p>}
                         </div>
                         {canLog && can("followups.complete") && lead.apiId != null && (
-                          <Button size="sm" variant="outline" onClick={() => setCompleting(true)}>
-                            Complete
-                          </Button>
+                          <FollowUpOwnerButton
+                            leadApiId={lead.apiId}
+                            followUp={nextFollowUp}
+                            onComplete={() => setCompleting(true)}
+                          />
                         )}
                       </div>
                     </div>

@@ -330,6 +330,7 @@ export function adaptApiFollowup(f: ApiFollowup): FollowUp {
     dueAt: f.scheduled_at,
     purpose: f.purpose ?? "Follow up",
     assignedTo: f.assigned_to_name ?? "—",
+    assignedToId: f.assigned_to ?? null,
     status: status as FollowUp["status"],
   };
 }

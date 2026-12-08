@@ -485,6 +485,11 @@ export const leadsService = {
     const { data } = await api.post<ApiCompleteFollowupResult>(`/leads/${leadId}/followups/${id}/complete/`, body);
     return data;
   },
+  /** Make the follow-up the signed-in user's, so they can complete or move it. */
+  async takeOverFollowup(leadId: number, id: number) {
+    const { data } = await api.post<ApiFollowup>(`/leads/${leadId}/followups/${id}/take-over/`);
+    return data;
+  },
   async updateFollowup(leadId: number, id: number, payload: Partial<ApiFollowup>) {
     const { data } = await api.patch<ApiFollowup>(`/leads/${leadId}/followups/${id}/`, payload);
     return data;
