@@ -42,6 +42,19 @@ export function useCreateStudent() {
   });
 }
 
+/** Delete a student added by mistake. The server refuses one with a lead, enrollments, payments or documents. */
+export function useDeleteStudent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => studentsService.remove(id),
+    onSuccess: () => {
+      toast.success("Student deleted");
+      void qc.invalidateQueries({ queryKey: ["students"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not delete the student")),
+  });
+}
+
 export function useUpdateStudent() {
   const qc = useQueryClient();
   return useMutation({
