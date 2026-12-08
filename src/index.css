@@ -1258,6 +1258,21 @@ tr[data-kbd-active] {
 .live-pill {
   animation: live-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+/* Someone opened or started typing on the lead: a green ring flashes out
+   three times, so the eye goes there. */
+@keyframes live-flash {
+  from {
+    box-shadow: 0 0 0 0 rgb(29 160 119 / 0.6);
+  }
+  to {
+    box-shadow: 0 0 0 9px rgb(29 160 119 / 0);
+  }
+}
+.live-pill.live-flash {
+  animation:
+    live-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    live-flash 800ms cubic-bezier(0.23, 1, 0.32, 1) 150ms 3;
+}
 @keyframes live-ring {
   from {
     box-shadow: 0 0 0 0 rgb(29 160 119 / 0.45);
@@ -1345,6 +1360,7 @@ textarea[aria-invalid="true"],
     opacity: 0.7;
   }
   .live-pill,
+  .live-pill.live-flash,
   .live-dot[data-on="true"],
   .live-bell,
   .toast-cross-dot,

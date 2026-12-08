@@ -59,6 +59,11 @@ function Avatars({ people, size = "md" }: { people: LivePerson[]; size?: "sm" | 
   );
 }
 
+/** Who is there and what they're doing, as a key: it changes when someone arrives or starts typing. */
+function who(people: LivePerson[]) {
+  return people.map((p) => `${p.user}:${p.state}`).join(",");
+}
+
 function describe(people: LivePerson[]) {
   const editing = people.filter((p) => p.state === "editing");
   if (editing.length) return `${names(editing)} ${editing.length > 1 ? "are" : "is"} editing`;
@@ -93,7 +98,11 @@ export function LeadPresence({ leadId, className }: { leadId: number | string; c
   return (
     <div role="status" aria-live="polite" className={cn("flex flex-wrap items-center gap-2", className)}>
       {people.length > 0 && (
-        <span className="live-pill bg-primary-50 text-primary-800 inline-flex items-center gap-2 rounded-full py-0.5 pr-3 pl-0.5 text-xs font-medium">
+        // A new key when someone arrives or starts typing, so the flash plays again.
+        <span
+          key={who(people)}
+          className="live-pill live-flash bg-primary-50 text-primary-800 inline-flex items-center gap-2 rounded-full py-0.5 pr-3 pl-0.5 text-xs font-medium"
+        >
           <Avatars people={people} />
           {describe(people)}
           {editing && <TypingDots />}
@@ -116,10 +125,11 @@ export function RowPresence({ leadId, className }: { leadId: number | string; cl
   const label = describe(people);
   return (
     <span
+      key={who(people)}
       role="img"
       aria-label={label}
       title={label}
-      className={cn("live-pill inline-flex items-center gap-1 align-middle", className)}
+      className={cn("live-pill live-flash inline-flex items-center gap-1 rounded-full align-middle", className)}
     >
       <Avatars people={people} size="sm" />
       {editing && <TypingDots className="text-primary-600" />}
