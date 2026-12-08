@@ -417,7 +417,7 @@ export default function LeadDetailPage() {
                   </Button>
                 )
               : (can("enrollment.create") || can("enrollment.manage")) && (
-                  <Button aria-keyshortcuts="V" variant="outline" onClick={() => setAction("convert")}>
+                  <Button aria-keyshortcuts="S" variant="outline" onClick={() => setAction("convert")}>
                     <GraduationCap /> Convert to student
                   </Button>
                 )}

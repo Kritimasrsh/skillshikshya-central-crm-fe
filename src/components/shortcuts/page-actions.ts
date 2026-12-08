@@ -1,9 +1,21 @@
-import { combosOf, isVisible, localCombo, scope } from "@/lib/shortcuts";
+import { combosOf, isVisible, localCombo, scope, topDialog } from "@/lib/shortcuts";
 
 export interface PageAction {
   combo: string;
   label: string;
+  /** "app" for the header and sidebar buttons, which are there on every page. */
+  where: "page" | "app";
   press: () => void;
+}
+
+/** What the open page (or the dialog on top) offers, for the ? list. */
+export interface PageKeys {
+  actions: PageAction[];
+  /** The visible tabs of the first tab bar, in order. */
+  tabs: string[];
+  rows: boolean;
+  search: boolean;
+  form: boolean;
 }
 
 function disabled(el: HTMLElement) {
@@ -19,6 +31,27 @@ function withShortcuts(root: ParentNode): HTMLElement[] {
 
 function labelOf(el: HTMLElement) {
   return (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "").trim();
+}
+
+/** Rows J / K move through: the visible body rows, without loading and empty rows. */
+export function tableRows(): HTMLTableRowElement[] {
+  return Array.from(scope().querySelectorAll<HTMLTableRowElement>("tbody tr")).filter(
+    (r) => isVisible(r) && !(r.cells.length === 1 && r.cells[0].colSpan > 1),
+  );
+}
+
+/** The search box / focuses. */
+export function searchBox(): HTMLInputElement | undefined {
+  return Array.from(
+    scope().querySelectorAll<HTMLInputElement>("input[type='search'], input[placeholder^='search' i]"),
+  ).find(isVisible);
+}
+
+/** The visible tabs of the first tab bar in the dialog, else the page. */
+export function visibleTabs(): HTMLElement[] {
+  const root = topDialog() ?? document.querySelector("main") ?? document;
+  const bar = Array.from(root.querySelectorAll("[role='tablist']")).find(isVisible);
+  return bar ? Array.from(bar.querySelectorAll<HTMLElement>("[role='tab']")).filter(isVisible) : [];
 }
 
 /**
@@ -43,7 +76,26 @@ export function pageActions(row: HTMLTableRowElement | null): PageAction[] {
     const label = labelOf(el);
     if (!combo || !label || seen.has(combo)) continue;
     seen.add(combo);
-    out.push({ combo, label, press: () => el.click() });
+    const where = el.closest("header, aside") && !topDialog() ? "app" : "page";
+    out.push({ combo, label, where, press: () => el.click() });
   }
-  return out;
+  // This page's own buttons first, then the header and sidebar ones.
+  return [...out.filter((a) => a.where === "page"), ...out.filter((a) => a.where === "app")];
+}
+
+/** Everything the ? list shows for the page as it is now. */
+export function pageKeys(row: HTMLTableRowElement | null): PageKeys {
+  const dialog = topDialog();
+  // The same forms ⌘S saves: the dialog's, or the only form on the page.
+  const form = dialog
+    ? dialog.getAttribute("role") !== "alertdialog" &&
+      (dialog.querySelector("form") != null || dialog.querySelector("[data-slot='dialog-footer'] button") != null)
+    : Array.from(document.querySelectorAll("main form")).filter(isVisible).length === 1;
+  return {
+    actions: pageActions(row),
+    tabs: visibleTabs().map((t) => (t.textContent ?? "").replace(/\d+$/, "").trim()),
+    rows: tableRows().length > 0,
+    search: searchBox() != null,
+    form,
+  };
 }
