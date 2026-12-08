@@ -295,6 +295,15 @@ export const leadsService = {
     return data;
   },
 
+  /** Email the student a payment reminder now. */
+  async sendReminder(leadId: number, id: number): Promise<{ detail: string; to: string }> {
+    const { data } = await api.post<{ detail: string; to: string }>(
+      `/leads/${leadId}/enrollments/${id}/send-reminder/`,
+      {},
+    );
+    return data;
+  },
+
   /** Join batch, Move, Pause or Resume — each adds a seat history row. */
   async seatAction(leadId: number, id: number, action: ApiSeatAction, body: ApiSeatActionBody) {
     const path = action === "join" ? "join-batch" : action;

@@ -89,6 +89,8 @@ export interface AutoEmail extends AutoEmailWords {
   to: string;
   when: string;
   enabled: boolean;
+  /** Payment reminder only: when each step goes out. */
+  reminder: ReminderDays | null;
   can_turn_off: boolean;
   /** False when the words are fixed (only on/off and CC). */
   words: boolean;
@@ -101,7 +103,17 @@ export interface AutoEmail extends AutoEmailWords {
   updated_by_name: string;
 }
 
-export type AutoEmailSave = Partial<AutoEmailWords> & { enabled?: boolean; cc?: string[] };
+export interface ReminderDays {
+  /** Email this many days before a due date. */
+  days_before: number;
+  /** Overdue email this many days after it. */
+  late_days: number;
+  /** Call follow-up for the counselor this many days after it. */
+  call_days: number;
+}
+
+export type AutoEmailSave = Partial<AutoEmailWords> &
+  Partial<ReminderDays> & { enabled?: boolean; cc?: string[] };
 
 export interface EmailSocial {
   network: string;

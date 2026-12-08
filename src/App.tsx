@@ -30,6 +30,7 @@ import LoginPage from "@/pages/login";
 import ReportsPage from "@/pages/reports";
 import ResetPasswordPage from "@/pages/reset-password";
 import AcceptInvitePage from "@/pages/accept-invite";
+import FeesPage from "@/pages/fees";
 import RolesPage from "@/pages/roles";
 import SettingsPage from "@/pages/settings";
 import StudentsPage from "@/pages/students";
@@ -44,6 +45,8 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/accept-invite" element={<AcceptInvitePage />} />
+        {/* The student's fee page, from the link in their emails: no sign in. */}
+        <Route path="/fees/:code" element={<FeesPage />} />
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
 
