@@ -1,6 +1,20 @@
-import { CalendarCheck, ExternalLink, FileText, History, Mail, MessageCircle, Pencil, Phone, Send, Trash2, Wallet } from "lucide-react";
+import {
+  CalendarCheck,
+  ExternalLink,
+  FileText,
+  History,
+  Link2,
+  Mail,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Send,
+  Trash2,
+  Wallet,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,6 +26,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +57,7 @@ import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { useTeamsLicences } from "@/hooks/use-teams";
 import { openInvoicePdf, useSendInvoices, useStudentInvoices } from "@/hooks/use-invoices";
+import { useLeadEnrollments } from "@/hooks/use-leads";
 import {
   useAttendanceProfile,
   useDeleteAttendance,
@@ -46,6 +67,7 @@ import {
   useStudentAttendance,
   useStudentDocuments,
 } from "@/hooks/use-students";
+import { copyText } from "@/lib/clipboard";
 import { formatDate, formatDateTime, formatNPR, formatPhone } from "@/lib/leads-format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { localToday } from "@/lib/seats";
@@ -452,6 +474,44 @@ function DocumentsTab({ studentId }: { studentId: number }) {
   );
 }
 
+/** Copies the student's fee page link (invoices, receipts, what is due). With more than one course, pick which. */
+function CopyFeeLinkButton({ leadId, studentId }: { leadId: number; studentId: number }) {
+  const { enrollments } = useLeadEnrollments(leadId);
+  const links = enrollments.filter((e) => e.fee_link && (e.student == null || e.student === studentId));
+  if (!links.length) return null;
+
+  function copy(link: string) {
+    void copyText(link).then(
+      () => toast.success("Fee link copied"),
+      () => toast.error("Could not copy the link"),
+    );
+  }
+
+  if (links.length === 1) {
+    return (
+      <Button size="sm" variant="outline" className="w-fit" onClick={() => copy(links[0].fee_link as string)}>
+        <Link2 /> Copy fee link
+      </Button>
+    );
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="sm" variant="outline" className="w-fit">
+          <Link2 /> Copy fee link
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {links.map((e) => (
+          <DropdownMenuItem key={e.id} onSelect={() => copy(e.fee_link as string)}>
+            {[e.course_name, e.batch_name].filter(Boolean).join(" · ")}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /** Opens the Invoices tab; shows how many were never emailed. */
 function EmailInvoiceButton({ studentId, onOpen }: { studentId: number; onOpen: () => void }) {
   const { invoices } = useStudentInvoices(studentId);
@@ -548,6 +608,9 @@ export function StudentDetailSheet({
                 )}
                 {sees.invoices && user?.is_staff && (
                   <EmailInvoiceButton studentId={student.id} onOpen={() => openTab("invoices")} />
+                )}
+                {student.lead != null && can("enrollment.manage") && (
+                  <CopyFeeLinkButton leadId={student.lead} studentId={student.id} />
                 )}
                 {hasPerm("student.change_student") && (
                   <Button aria-keyshortcuts="E" size="sm" variant="outline" className="w-fit" onClick={() => setEditing(true)}>
