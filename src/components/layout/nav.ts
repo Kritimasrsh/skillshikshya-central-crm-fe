@@ -60,7 +60,6 @@ export const navGroups: NavGroup[] = [
   {
     label: "Students",
     items: [
-      { to: "/enrollments", label: "Enrollments", icon: GraduationCap, cap: "enrollment.view" },
       { to: "/students", label: "Students", icon: GraduationCap, cap: "students.view" },
       { to: "/batches", label: "Batches", icon: Layers },
       { to: "/teams", label: "Teams licences", icon: Laptop, cap: "teams.view" },

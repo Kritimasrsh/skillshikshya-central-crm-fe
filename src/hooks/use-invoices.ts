@@ -47,6 +47,39 @@ export function useResendInvoice() {
   });
 }
 
+/**
+ * Admin only — email one or more invoices again, one after the other. Stops at
+ * the first that fails; the ones before it are already on their way.
+ */
+export function useSendInvoices() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]) => {
+      const to = new Set<string>();
+      let sent = 0;
+      try {
+        for (const id of ids) {
+          const data = await invoicesService.resend(id);
+          if (data.to) to.add(data.to);
+          sent += 1;
+        }
+      } catch (e) {
+        if (sent > 0) toast.success(`${sent} of ${ids.length} invoices sent`);
+        throw e;
+      } finally {
+        void qc.invalidateQueries({ queryKey: ["invoices"] });
+      }
+      return { sent, to: [...to] };
+    },
+    onSuccess: ({ sent, to }) => {
+      toast.success(sent === 1 ? "Invoice sent" : `${sent} invoices sent`, {
+        description: to.length ? `To ${to.join(", ")}` : undefined,
+      });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not send the invoice")),
+  });
+}
+
 /** Admin only — cancel an invoice with a reason (it also shows in the enrollment history). */
 export function useCancelInvoice() {
   const qc = useQueryClient();

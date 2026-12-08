@@ -15,8 +15,7 @@ import NotFoundPage from "@/pages/not-found";
 import CoursesPage from "@/pages/courses";
 import DashboardPage from "@/pages/dashboard";
 import DuesPage from "@/pages/dues";
-import EnrollmentsPage from "@/pages/enrollments";
-import EnrollmentDetailPage from "@/pages/enrollments/enrollment-detail";
+import OpenEnrollment from "@/pages/enrollments/open-enrollment";
 import FollowUpsPage from "@/pages/follow-ups";
 import InvoicesPage from "@/pages/invoices";
 import LeadsPage from "@/pages/leads";
@@ -65,8 +64,8 @@ export default function App() {
 
           {/* Planned lead-ops modules — navigation ready, pages pending */}
           <Route path="/follow-ups" element={<RequireCaps caps="followups.view"><FollowUpsPage /></RequireCaps>} />
-          <Route path="/enrollments" element={<RequireCaps caps="enrollment.view"><EnrollmentsPage /></RequireCaps>} />
-          <Route path="/enrollments/:id" element={<RequireCaps caps="enrollment.view"><EnrollmentDetailPage /></RequireCaps>} />
+          <Route path="/enrollments" element={<Navigate to="/students" replace />} />
+          <Route path="/enrollments/:id" element={<RequireCaps caps="leads.view"><OpenEnrollment /></RequireCaps>} />
           <Route path="/payments" element={<RequireCaps caps="payment.view"><PaymentsPage /></RequireCaps>} />
           <Route path="/invoices" element={<RequireCaps caps="invoices.view"><InvoicesPage /></RequireCaps>} />
           <Route path="/dues" element={<RequireCaps caps="reports.view"><DuesPage /></RequireCaps>} />

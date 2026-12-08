@@ -1,8 +1,18 @@
-import { CalendarCheck, ExternalLink, FileText, History, Pencil, Send, Trash2 } from "lucide-react";
+import { CalendarCheck, ExternalLink, FileText, History, Mail, MessageCircle, Pencil, Phone, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -26,7 +36,7 @@ import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
 import { useTeamsLicences } from "@/hooks/use-teams";
-import { openInvoicePdf, useResendInvoice, useStudentInvoices } from "@/hooks/use-invoices";
+import { openInvoicePdf, useSendInvoices, useStudentInvoices } from "@/hooks/use-invoices";
 import {
   useAttendanceProfile,
   useDeleteAttendance,
@@ -36,9 +46,12 @@ import {
   useStudentDocuments,
 } from "@/hooks/use-students";
 import { formatDate, formatDateTime, formatNPR, formatPhone } from "@/lib/leads-format";
+import { telHref, whatsappHref } from "@/lib/phone";
 import { localToday } from "@/lib/seats";
 import { cn } from "@/lib/utils";
+import type { ApiInvoice } from "@/types/invoices";
 import type { ApiAttendanceStatus, ApiStudentStatus } from "@/types/leads-api";
+import { EmailComposer } from "../leads/components/email-composer";
 import { TeamsStateBadge } from "../leads/components/teams-licence";
 import { StudentFormDialog } from "./student-form-dialog";
 
@@ -101,10 +114,18 @@ function Field({ label, value }: { label: string; value?: string | null }) {
 
 /* ------------------------------------------------------------------ tabs */
 
-function InvoicesTab({ studentId }: { studentId: number }) {
+/** Invoices that can be emailed: not cancelled. */
+function sendable(invoices: ApiInvoice[]) {
+  return invoices.filter((i) => i.status !== "cancelled");
+}
+
+function InvoicesTab({ studentId, email }: { studentId: number; email: string | null }) {
   const { invoices, isLoading } = useStudentInvoices(studentId);
   const { user } = useAuth();
-  const resend = useResendInvoice();
+  const send = useSendInvoices();
+  const [asking, setAsking] = useState<ApiInvoice[] | null>(null);
+  // Sent from here: "Sending…" until the email has gone and the row says so.
+  const [sending, setSending] = useState<Map<number, string | null>>(() => new Map());
 
   if (isLoading) return <Skeleton className="h-24 w-full rounded-xl" />;
   if (!invoices.length)
@@ -114,63 +135,130 @@ function InvoicesTab({ studentId }: { studentId: number }) {
       </p>
     );
 
+  const canSend = Boolean(user?.is_staff);
+  const notSent = sendable(invoices).filter((i) => !i.sent_at && !sending.has(i.id));
+  const to = asking ? [...new Set(asking.map((i) => i.emailed_to || email).filter(Boolean))] : [];
+
+  function confirm() {
+    if (!asking) return;
+    const ids = asking.map((i) => i.id);
+    send.mutate(ids, {
+      onSuccess: () =>
+        setSending((now) => {
+          const next = new Map(now);
+          for (const i of asking) next.set(i.id, i.sent_at);
+          return next;
+        }),
+      onSettled: () => setAsking(null),
+    });
+  }
+
   return (
-    <ul className="divide-border divide-y">
-      {invoices.map((i) => (
-        <li key={i.id} className="flex items-center justify-between gap-3 py-3">
-          <div className="min-w-0">
-            <p className="font-mono text-xs font-semibold">
-              {i.invoice_number}
-              {i.status === "cancelled" && (
-                <span className="text-destructive ml-2 font-sans">Cancelled</span>
-              )}
-            </p>
-            {i.status === "cancelled" && i.cancel_reason && (
-              <p className="text-muted-foreground truncate text-xs">Reason: {i.cancel_reason}</p>
-            )}
-            <p className="text-muted-foreground truncate text-xs">
-              {i.type_display ?? i.type} · {i.course_name || "—"} · {formatDate(i.created_at)}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {i.sent_at ? `Emailed to ${i.emailed_to}` : "Not emailed yet"}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span
-              className={
-                i.status === "cancelled"
-                  ? "text-muted-foreground text-sm font-medium tabular-nums line-through"
-                  : "text-sm font-medium tabular-nums"
-              }
+    <div className="space-y-3">
+      {canSend && notSent.length > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+          <p className="text-sm font-medium">
+            {notSent.length} not emailed
+          </p>
+          <Button size="sm" variant="brand" onClick={() => setAsking(notSent)}>
+            <Send /> {notSent.length === 1 ? "Send" : "Send all"}
+          </Button>
+        </div>
+      )}
+
+      <ul className="divide-border divide-y">
+        {invoices.map((i) => {
+          const waiting = sending.has(i.id) && sending.get(i.id) === i.sent_at;
+          return (
+            <li key={i.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold">
+                  {i.invoice_number}
+                  {i.status === "cancelled" && (
+                    <span className="text-destructive ml-2 font-sans">Cancelled</span>
+                  )}
+                </p>
+                {i.status === "cancelled" && i.cancel_reason && (
+                  <p className="text-muted-foreground truncate text-xs">Reason: {i.cancel_reason}</p>
+                )}
+                <p className="text-muted-foreground truncate text-xs">
+                  {i.type_display ?? i.type} · {i.course_name || "—"} · {formatDate(i.created_at)}
+                </p>
+                <p className={cn("text-xs", !i.sent_at && !waiting && i.status !== "cancelled" ? "text-amber-700" : "text-muted-foreground")}>
+                  {waiting
+                    ? "Sending…"
+                    : i.sent_at
+                      ? `Emailed to ${i.emailed_to} · ${formatDateTime(i.sent_at)}`
+                      : "Not emailed yet"}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span
+                  className={
+                    i.status === "cancelled"
+                      ? "text-muted-foreground text-sm font-medium tabular-nums line-through"
+                      : "text-sm font-medium tabular-nums"
+                  }
+                >
+                  {formatNPR(Number(i.amount))}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground size-8"
+                  title="Open PDF"
+                  aria-label="Open PDF"
+                  onClick={() => openInvoicePdf(i.id)}
+                >
+                  <FileText />
+                </Button>
+                {canSend && i.status !== "cancelled" && (
+                  <Button size="sm" variant="outline" disabled={waiting} onClick={() => setAsking([i])}>
+                    <Send /> {i.sent_at ? "Send again" : "Send"}
+                  </Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <AlertDialog open={asking != null} onOpenChange={(o) => !o && !send.isPending && setAsking(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {asking?.length === 1 ? `Email ${asking[0].invoice_number}?` : `Email ${asking?.length ?? 0} invoices?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {to.length ? `To ${to.join(", ")}` : "To the lead's email"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {asking && asking.length > 1 && (
+            <ul className="text-muted-foreground max-h-40 space-y-1 overflow-y-auto text-sm">
+              {asking.map((i) => (
+                <li key={i.id} className="flex justify-between gap-3">
+                  <span className="font-mono text-xs">{i.invoice_number}</span>
+                  <span className="tabular-nums">{formatNPR(Number(i.amount))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={send.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "brand" })}
+              disabled={send.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                confirm();
+              }}
             >
-              {formatNPR(Number(i.amount))}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-muted-foreground size-8"
-              title="Open PDF"
-              aria-label="Open PDF"
-              onClick={() => openInvoicePdf(i.id)}
-            >
-              <FileText />
-            </Button>
-            {user?.is_staff && i.status !== "cancelled" && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground size-8"
-                title="Re-send email"
-                disabled={resend.isPending}
-                onClick={() => resend.mutate(i.id)}
-              >
-                <Send />
-              </Button>
-            )}
-          </div>
-        </li>
-      ))}
-    </ul>
+              {send.isPending ? "Sending…" : "Send"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }
 
@@ -362,6 +450,24 @@ function DocumentsTab({ studentId }: { studentId: number }) {
   );
 }
 
+/** Opens the Invoices tab; shows how many were never emailed. */
+function EmailInvoiceButton({ studentId, onOpen }: { studentId: number; onOpen: () => void }) {
+  const { invoices } = useStudentInvoices(studentId);
+  const open = sendable(invoices);
+  if (open.length === 0) return null;
+  const notSent = open.filter((i) => !i.sent_at).length;
+  return (
+    <Button size="sm" variant="outline" className="w-fit" onClick={onOpen}>
+      <Send /> Email invoice
+      {notSent > 0 && (
+        <span className="rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 tabular-nums">
+          {notSent}
+        </span>
+      )}
+    </Button>
+  );
+}
+
 /* ------------------------------------------------------------------ sheet */
 
 /** Student detail — profile, payment summary, invoices, attendance, documents. */
@@ -373,9 +479,14 @@ export function StudentDetailSheet({
   onClose: () => void;
 }) {
   const { data: student, isLoading } = useStudent(studentId);
-  const { hasPerm } = useAuth();
+  const { hasPerm, user } = useAuth();
   const [editing, setEditing] = useState(false);
+  const [emailing, setEmailing] = useState(false);
   const { can } = useRole();
+  // The tab, per student: another student opens on Overview.
+  const [picked, setPicked] = useState<{ id: number | null; tab: string }>({ id: null, tab: "overview" });
+  const tab = picked.id === studentId ? picked.tab : "overview";
+  const openTab = (next: string) => setPicked({ id: studentId, tab: next });
   const sees = {
     invoices: hasPerm("invoices.view_invoice"),
     attendance: hasPerm("student.view_attendance"),
@@ -401,7 +512,33 @@ export function StudentDetailSheet({
               <SheetDescription>
                 <span className="font-mono">{student.student_id}</span> · {student.phone ? formatPhone(student.phone) : ""}
               </SheetDescription>
+              {(student.phone || (student.lead != null && can("email.send"))) && (
+                <div className="flex gap-2 [&>*]:flex-1">
+                  {student.phone && (
+                    <>
+                      <Button variant="outline" asChild>
+                        <a href={telHref(student.phone)}>
+                          <Phone /> Call
+                        </a>
+                      </Button>
+                      <Button variant="outline" asChild>
+                        <a href={whatsappHref(student.phone)} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle /> WhatsApp
+                        </a>
+                      </Button>
+                    </>
+                  )}
+                  {student.lead != null && can("email.send") && (
+                    <Button aria-keyshortcuts="M" variant="outline" onClick={() => setEmailing(true)}>
+                      <Mail /> Email
+                    </Button>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
+                {sees.invoices && user?.is_staff && (
+                  <EmailInvoiceButton studentId={student.id} onOpen={() => openTab("invoices")} />
+                )}
                 {hasPerm("student.change_student") && (
                   <Button aria-keyshortcuts="E" size="sm" variant="outline" className="w-fit" onClick={() => setEditing(true)}>
                     <Pencil /> Edit
@@ -426,7 +563,7 @@ export function StudentDetailSheet({
               <Skeleton className="h-40 w-full rounded-xl" />
             </div>
           ) : (
-            <Tabs defaultValue="overview" className="space-y-4">
+            <Tabs value={tab} onValueChange={openTab} className="space-y-4">
               <TabsList className="w-full">
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 {sees.invoices && <TabsTrigger value="invoices">Invoices</TabsTrigger>}
@@ -513,7 +650,7 @@ export function StudentDetailSheet({
 
               {sees.invoices && (
                 <TabsContent value="invoices">
-                  <InvoicesTab studentId={student.id} />
+                  <InvoicesTab studentId={student.id} email={student.email} />
                 </TabsContent>
               )}
 
@@ -533,6 +670,11 @@ export function StudentDetailSheet({
         </SheetBody>
       </SheetContent>
       <StudentFormDialog open={editing && student != null} student={student} onClose={() => setEditing(false)} />
+      <EmailComposer
+        open={emailing && student?.lead != null}
+        onClose={() => setEmailing(false)}
+        leads={student?.lead != null ? [{ id: student.lead, name: student.full_name, email: student.email }] : []}
+      />
     </Sheet>
   );
 }
