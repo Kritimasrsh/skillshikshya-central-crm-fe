@@ -4,6 +4,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { systemSettingsService } from "@/services/system-settings.service";
 import type {
   EmailSettingsForm,
+  FonepaySettingsForm,
   OrganisationSettingsForm,
   StorageSettingsForm,
   TidyCalSettingsForm,
@@ -13,6 +14,7 @@ const STORAGE_KEY = ["settings", "storage"];
 const EMAIL_KEY = ["settings", "email"];
 const ORGANISATION_KEY = ["settings", "organisation"];
 const TIDYCAL_KEY = ["settings", "tidycal"];
+const FONEPAY_KEY = ["settings", "fonepay"];
 
 export function useStorageSettings(enabled = true) {
   return useQuery({
@@ -137,5 +139,36 @@ export function useTestTidyCal() {
   return useMutation({
     mutationFn: (payload: TidyCalSettingsForm) => systemSettingsService.testTidyCal(payload),
     onError: (e) => toast.error(apiErrorMessage(e, "Couldn't run the test")),
+  });
+}
+
+export function useFonepaySettings(enabled = true) {
+  return useQuery({
+    queryKey: FONEPAY_KEY,
+    queryFn: () => systemSettingsService.getFonepay(),
+    enabled,
+  });
+}
+
+export function useSaveFonepaySettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: FonepaySettingsForm) => systemSettingsService.saveFonepay(payload),
+    onSuccess: (data) => {
+      qc.setQueryData(FONEPAY_KEY, data);
+      toast.success("Fonepay settings saved");
+    },
+  });
+}
+
+export function useRemoveFonepay() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => systemSettingsService.removeFonepay(),
+    onSuccess: (data) => {
+      qc.setQueryData(FONEPAY_KEY, data);
+      toast.success("Fonepay details removed");
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Couldn't remove the details")),
   });
 }

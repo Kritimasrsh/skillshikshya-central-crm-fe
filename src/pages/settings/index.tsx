@@ -55,6 +55,7 @@ import { PaymentAccountDeleteDialog } from "./payment-account-delete-dialog";
 import { SourceDeleteDialog } from "./source-delete-dialog";
 import { OrganisationSettingsPanel } from "./organisation-settings";
 import { StorageSettingsPanel } from "./storage-settings";
+import { FonepaySettingsPanel } from "./fonepay-settings";
 import { TidyCalSettingsPanel } from "./tidycal-settings";
 import { WorkspacesSettingsPanel } from "./workspaces-settings";
 
@@ -71,6 +72,7 @@ type Section =
   | "storage"
   | "email"
   | "tidycal"
+  | "fonepay"
   | "orbitchat"
   | "workspaces"
   | "organisation";
@@ -88,6 +90,7 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "storage", label: "Cloud storage" },
   { key: "email", label: "Email" },
   { key: "tidycal", label: "TidyCal" },
+  { key: "fonepay", label: "Fonepay" },
   { key: "orbitchat", label: "Orbit chat" },
   { key: "workspaces", label: "Workspaces" },
   { key: "organisation", label: "Organisation" },
@@ -454,11 +457,12 @@ export default function SettingsPage() {
     }
   }
 
-  // Cloud storage, Email, TidyCal, Orbit chat, Workspaces and Organisation have their own panels, not the list + editor.
+  // Cloud storage, Email, TidyCal, Fonepay, Orbit chat, Workspaces and Organisation have their own panels, not the list + editor.
   const isSystem =
     section === "storage" ||
     section === "email" ||
     section === "tidycal" ||
+    section === "fonepay" ||
     section === "orbitchat" ||
     section === "workspaces" ||
     section === "organisation";
@@ -518,6 +522,8 @@ export default function SettingsPage() {
               <WorkspacesSettingsPanel />
             ) : section === "tidycal" ? (
               <TidyCalSettingsPanel />
+            ) : section === "fonepay" ? (
+              <FonepaySettingsPanel />
             ) : section === "orbitchat" ? (
               <OrbitChatSettingsPanel />
             ) : (

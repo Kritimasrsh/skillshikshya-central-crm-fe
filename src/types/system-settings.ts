@@ -128,3 +128,30 @@ export interface TidyCalTestResult {
   error: string | null;
   account: TidyCalAccount | null;
 }
+
+/** Fonepay: students pay their fees online from the fee page. */
+export interface FonepaySettings {
+  enabled: boolean;
+  /** Live: real money. Off: Fonepay's test site. */
+  live: boolean;
+  /** Merchant code, secret key and account are all saved. */
+  ready: boolean;
+  merchant_code: string;
+  secret_key_set: boolean;
+  /** The payment account online payments are recorded in. */
+  account: number | null;
+  account_name: string;
+  /** Where Fonepay sends the student back: given to Fonepay when setting up. */
+  return_url: string;
+  updated_at: string | null;
+  updated_by_name: string;
+}
+
+/** A blank secret key keeps the saved one. */
+export interface FonepaySettingsForm {
+  enabled: boolean;
+  live: boolean;
+  merchant_code: string;
+  secret_key: string;
+  account: number | null;
+}
