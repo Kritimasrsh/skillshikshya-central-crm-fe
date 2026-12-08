@@ -323,10 +323,11 @@ export const leadsService = {
     return data;
   },
 
-  async cancelEnrollment(leadId: number, id: number, reason: string) {
+  /** Cancel with a reason. With voidPayments its payments, receipts and fee invoice are voided too. */
+  async cancelEnrollment(leadId: number, id: number, reason: string, voidPayments = false) {
     const { data } = await api.post<ApiEnrollment>(
       `/leads/${leadId}/enrollments/${id}/cancel/`,
-      { reason },
+      { reason, void_payments: voidPayments },
     );
     return data;
   },

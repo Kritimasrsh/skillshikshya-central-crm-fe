@@ -301,6 +301,7 @@ export function useRestoreLead() {
       toast.success("Lead restored");
       void qc.invalidateQueries({ queryKey: ["leads"] });
       void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["students"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not restore lead")),
   });
@@ -313,7 +314,9 @@ export function usePurgeLead() {
     mutationFn: (id: number) => leadsService.purge(id),
     onSuccess: () => {
       toast.success("Lead permanently deleted");
-      void qc.invalidateQueries({ queryKey: ["leads"] });
+      for (const key of ["leads", "students", "enrollments", "payments", "invoices"]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not permanently delete lead")),
   });
@@ -328,6 +331,7 @@ export function useDeleteLead() {
     onSuccess: () => {
       toast.success("Lead moved to recycle bin");
       void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["students"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not delete lead")),
   });
@@ -806,22 +810,25 @@ export function useEnrollmentStatusAction(leadId?: number) {
       id,
       action,
       reason,
+      voidPayments = false,
     }: {
       id: number;
       action: "cancel" | "reinstate";
       reason: string;
+      voidPayments?: boolean;
     }) =>
       action === "cancel"
-        ? leadsService.cancelEnrollment(leadId as number, id, reason)
+        ? leadsService.cancelEnrollment(leadId as number, id, reason, voidPayments)
         : leadsService.reinstateEnrollment(leadId as number, id, reason),
     onSuccess: (_data, vars) => {
       toast.success(vars.action === "cancel" ? "Enrollment cancelled" : "Enrollment reinstated");
-      void qc.invalidateQueries({ queryKey: ["lead"] });
-      void qc.invalidateQueries({ queryKey: ["leads"] });
-      void qc.invalidateQueries({ queryKey: ["enrollments"] });
-      // Cancel frees the seat; the Teams licence then shows "Action required".
-      void qc.invalidateQueries({ queryKey: ["course-batches"] });
-      void qc.invalidateQueries({ queryKey: ["teams"] });
+      // Cancel frees the seat (the Teams licence then shows "Action required"),
+      // may void the money, and takes the student off the Students list.
+      for (const key of [
+        "lead", "leads", "enrollments", "course-batches", "teams", "students", "payments", "invoices",
+      ]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not update the enrollment")),
   });

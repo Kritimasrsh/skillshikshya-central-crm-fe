@@ -18,6 +18,7 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { ChipPicker } from "@/components/chips";
 import { ReasonDialog } from "@/components/reason-dialog";
 import {
   AlertDialog,
@@ -168,6 +169,65 @@ function ChangeStatusDialog({
           </SelectContent>
         </Select>
       </div>
+    </ReasonDialog>
+  );
+}
+
+type MoneyChoice = "void" | "keep";
+
+const MONEY_CHOICES: { value: MoneyChoice; label: string }[] = [
+  { value: "void", label: "Void payments" },
+  { value: "keep", label: "Keep payments" },
+];
+
+/** Cancel with a reason. When it has payments, they are voided too unless Keep payments is picked. */
+function CancelEnrollmentDialog({
+  leadId,
+  enrollment,
+  open,
+  onClose,
+}: {
+  leadId?: number;
+  enrollment: ApiEnrollment;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const cancel = useEnrollmentStatusAction(leadId);
+  const { payments, isLoading } = useEnrollmentPayments(open ? leadId : undefined, enrollment.id);
+  const hasMoney = payments.some((p) => p.status === "successful" || p.status === "pending");
+  const [money, setMoney] = useState<MoneyChoice>("void");
+
+  useEffect(() => {
+    if (open) setMoney("void");
+  }, [open]);
+
+  return (
+    <ReasonDialog
+      open={open}
+      onClose={onClose}
+      title="Cancel enrollment"
+      description={enrollment.course_name ?? undefined}
+      confirmLabel="Cancel enrollment"
+      destructive
+      pending={cancel.isPending}
+      confirmDisabled={isLoading}
+      onConfirm={(reason) =>
+        cancel.mutate(
+          { id: enrollment.id, action: "cancel", reason, voidPayments: hasMoney && money === "void" },
+          { onSuccess: onClose },
+        )
+      }
+    >
+      {hasMoney && (
+        <div className="grid gap-2">
+          <Label required>Payments</Label>
+          <ChipPicker<MoneyChoice>
+            options={MONEY_CHOICES}
+            value={money}
+            onChange={(v) => v && setMoney(v)}
+          />
+        </div>
+      )}
     </ReasonDialog>
   );
 }
@@ -745,19 +805,24 @@ export function EnrollmentCard({
       />
 
       <ReasonDialog
-        open={statusAction != null}
+        open={statusAction === "reinstate"}
         onClose={() => setStatusAction(null)}
-        title={statusAction === "reinstate" ? "Reinstate enrollment" : "Cancel enrollment"}
-        confirmLabel={statusAction === "reinstate" ? "Reinstate" : "Cancel enrollment"}
-        destructive={statusAction === "cancel"}
+        title="Reinstate enrollment"
+        confirmLabel="Reinstate"
         pending={statusMutation.isPending}
         onConfirm={(reason) =>
-          statusAction &&
           statusMutation.mutate(
-            { id: enrollment.id, action: statusAction, reason },
+            { id: enrollment.id, action: "reinstate", reason },
             { onSuccess: () => setStatusAction(null) },
           )
         }
+      />
+
+      <CancelEnrollmentDialog
+        leadId={leadId}
+        enrollment={enrollment}
+        open={statusAction === "cancel"}
+        onClose={() => setStatusAction(null)}
       />
 
       {leadId != null && canChangeAgent && (
