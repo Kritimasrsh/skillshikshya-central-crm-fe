@@ -49,6 +49,7 @@ import {
   buildApiParams,
   useBulkAssignLeads,
   useBulkDeleteLeads,
+  useLead,
   useLeadCounts,
   useLeadSummary,
   useLeadsList,
@@ -61,7 +62,7 @@ import { leadsService } from "@/services/leads.service";
 import type { LeadListItem } from "@/types/leads";
 import type { ApiLeadFileType } from "@/types/leads-api";
 import { ACTIVITY_ORDERING, useActivityView } from "./components/activity-view";
-import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
+import { LeadActionDialogs, type LeadAction, type LeadActionTarget } from "./components/lead-action-dialogs";
 import { TransferDialog } from "./components/transfer-dialog";
 import { EmailComposer } from "./components/email-composer";
 import {
@@ -257,9 +258,11 @@ export default function LeadsPage() {
     setImportOpen(true);
   }
 
-  const activeLead: LeadListItem | null = actionId
-    ? items.find((l) => l.id === actionId) ?? null
-    : null;
+  // The row on this page, else the lead the side panel loaded: a lead can leave
+  // the list (a live change moved it to another tab) while its panel is open.
+  const rowLead: LeadListItem | null = actionId ? items.find((l) => l.id === actionId) ?? null : null;
+  const { lead: openedLead } = useLead(actionId != null && rowLead == null ? actionId : undefined);
+  const activeLead: LeadActionTarget | null = rowLead ?? openedLead ?? null;
 
   return (
     <div className="space-y-6">
