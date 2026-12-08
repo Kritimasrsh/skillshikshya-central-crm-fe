@@ -274,6 +274,8 @@ export interface Lead {
   campaignId?: number | null;
   primaryCourseId?: number | null;
   tagIds?: number[];
+  /** Tag names and colours, for the pills. */
+  tags?: { id: number; name: string; color: string }[];
 
   /** Display overrides for the live API path (admin-defined names + hex colors). */
   statusName?: string;
@@ -294,6 +296,8 @@ export interface Lead {
 export interface LeadListItem {
   id: string;
   referenceNumber: string;
+  /** Tag names and colours, for the pills. */
+  tags?: { id: number; name: string; color: string }[];
   /** What to show: the name, else the username, phone or reference. */
   fullName: string;
   name: string;

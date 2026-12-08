@@ -1,4 +1,5 @@
 import {
+  ArrowRightLeft,
   ArrowLeft,
   Building2,
   CalendarPlus,
@@ -75,7 +76,7 @@ import { SheetRows } from "./components/sheet-rows";
 import { CallRecordingPlayer } from "./components/voice-notes";
 import { EditCallDialog } from "./components/edit-call-dialog";
 import { LeadActionDialogs, type LeadAction } from "./components/lead-action-dialogs";
-import { OutcomeBadge, PriorityBadge, ScoreBar, StatusBadge } from "./components/lead-badges";
+import { OutcomeBadge, PriorityBadge, ScoreBar, StatusBadge, TagBadges } from "./components/lead-badges";
 import { LeadNotes } from "./components/lead-notes";
 import { SendSyllabusButton } from "./components/send-syllabus-button";
 
@@ -351,6 +352,7 @@ export default function LeadDetailPage() {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <StatusBadge name={lead.statusName} color={lead.statusColor} />
                 <PriorityBadge name={lead.priorityName} color={lead.priorityColor} />
+                <TagBadges tags={lead.tags} />
                 {lead.visitedOffice && (
                   <Badge variant="brand">
                     <Building2 /> Visited office
@@ -457,6 +459,11 @@ export default function LeadDetailPage() {
                 {can("leads.edit") && !lead.isConverted && !lead.deadAt && (
                   <DropdownMenuItem onSelect={() => setAction("mark_dead")}>
                     <Skull /> Move to Dead leads
+                  </DropdownMenuItem>
+                )}
+                {can("leads.transfer") && !lead.isConverted && lead.apiId != null && (
+                  <DropdownMenuItem onSelect={() => setAction("transfer")}>
+                    <ArrowRightLeft /> Transfer to another workspace
                   </DropdownMenuItem>
                 )}
                 {lead.apiId != null && can("leads.delete") && (
@@ -733,7 +740,12 @@ export default function LeadDetailPage() {
         </Tabs>
       </Card>
 
-      <LeadActionDialogs action={action} lead={lead} onClose={() => setAction(null)} />
+      <LeadActionDialogs
+        action={action}
+        lead={lead}
+        onClose={() => setAction(null)}
+        onMoved={() => navigate("/leads")}
+      />
       <CompleteFollowUpDialog
         open={completing && nextFollowUp != null}
         onClose={() => setCompleting(false)}

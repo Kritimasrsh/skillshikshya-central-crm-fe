@@ -1,4 +1,4 @@
-import { Flame, Snowflake, Thermometer, ThermometerSun } from "lucide-react";
+import { Flame, Snowflake, Tag, Thermometer, ThermometerSun } from "lucide-react";
 import { CALL_OUTCOME_TONE, outcomeLabel } from "@/data/lead-lookups";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { cn } from "@/lib/utils";
@@ -79,5 +79,20 @@ export function ScoreBar({ score, className }: { score: number; className?: stri
       </span>
       <span className="text-xs font-semibold tabular-nums">{score}</span>
     </span>
+  );
+}
+
+/** A lead's tags as pills in their colours, e.g. "Transferred from B2C". */
+export function TagBadges({ tags, className }: { tags?: { id: number; name: string; color: string }[]; className?: string }) {
+  if (!tags?.length) return null;
+  return (
+    <>
+      {tags.map((t) => (
+        <span key={t.id} className={cn(PILL, className)} style={tint(t.color)}>
+          <Tag className="size-3" />
+          {t.name}
+        </span>
+      ))}
+    </>
   );
 }

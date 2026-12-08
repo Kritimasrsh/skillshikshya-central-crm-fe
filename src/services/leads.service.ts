@@ -37,6 +37,9 @@ import type {
   ApiLedgerLead,
   ApiLedgerOptions,
   LedgerParams,
+  ApiTransferBody,
+  ApiTransferPreview,
+  ApiTransferResult,
 } from "@/types/leads-api";
 import type { ApiInvoice } from "@/types/invoices";
 
@@ -179,6 +182,12 @@ export const leadsService = {
   async restore(id: number) {
     await api.post(`/leads/${id}/restore/`, {});
   },
+  /** Move leads to another workspace; dry_run says what would happen. */
+  async transfer(body: ApiTransferBody) {
+    const { data } = await api.post(`/leads/transfer/`, body);
+    return data as ApiTransferPreview | ApiTransferResult;
+  },
+
   async markDead(id: number, reason: string) {
     const { data } = await api.post<ApiLead>(`/leads/${id}/mark-dead/`, { reason });
     return data;
