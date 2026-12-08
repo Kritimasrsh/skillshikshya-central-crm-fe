@@ -9,21 +9,24 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        brand: "bg-primary text-primary-foreground hover:bg-primary/80",
+        // The SkillShikshya green: a gradient, flat on hover.
+        default:
+          "bg-[linear-gradient(180deg,#1daa7e_0%,#1a8463_100%)] text-white shadow-xs hover:bg-[linear-gradient(180deg,#1daa7e_0%,#1daa7e_100%)]",
+        brand:
+          "bg-[linear-gradient(180deg,#1daa7e_0%,#1a8463_100%)] text-white shadow-xs hover:bg-[linear-gradient(180deg,#1daa7e_0%,#1daa7e_100%)]",
         destructive:
           "bg-destructive text-white hover:bg-error-hover focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
         outline:
           "border-border bg-card shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         secondary:
-          "bg-primary-accent text-secondary-foreground hover:bg-primary-100 aria-expanded:bg-primary-100",
+          "bg-primary-accent text-primary-700 hover:bg-primary-100 aria-expanded:bg-primary-100",
         ghost: "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-11 px-4 has-[>svg]:px-3",
+        default: "h-10 px-4 has-[>svg]:px-3",
         sm: "h-8 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 has-[>svg]:px-2",
-        lg: "h-12 px-5 has-[>svg]:px-4",
+        lg: "h-11 px-5 has-[>svg]:px-4",
         icon: "size-9",
       },
     },

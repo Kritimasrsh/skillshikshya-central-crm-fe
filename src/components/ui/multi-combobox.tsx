@@ -68,7 +68,7 @@ export function MultiCombobox({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "border-input focus-visible:border-ring focus-visible:ring-ring/50 bg-card flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border py-2 pr-2.5 pl-3 text-sm transition-colors outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50",
+            "border-input focus-visible:border-ring focus-visible:ring-ring/10 bg-card shadow-xs flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-md border py-2 pr-2.5 pl-3 text-sm transition-colors outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50",
             className,
           )}
         >

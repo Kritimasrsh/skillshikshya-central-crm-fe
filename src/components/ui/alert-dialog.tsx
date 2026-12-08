@@ -14,7 +14,7 @@ function AlertDialogOverlay({
   return (
     <AlertDialogPrimitive.Overlay
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 duration-200",
         className,
       )}
       {...props}
@@ -31,7 +31,7 @@ function AlertDialogContent({
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         className={cn(
-          "bg-popover text-popover-foreground ring-foreground/10 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-50 m-auto grid h-fit max-h-[90dvh] w-full max-w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-xl p-6 text-sm shadow-lg ring-1 duration-100 outline-none sm:max-w-md sm:p-8",
+          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-50 m-auto grid h-fit max-h-[90dvh] w-full max-w-[calc(100%-2rem)] gap-4 overflow-y-auto rounded-lg border p-6 text-sm shadow-lg duration-200 outline-none sm:max-w-md",
           className,
         )}
         {...props}
@@ -58,7 +58,7 @@ function AlertDialogTitle({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
   return (
-    <AlertDialogPrimitive.Title className={cn("font-general-sans text-xl leading-7 font-semibold tracking-tight text-neutral-800", className)} {...props} />
+    <AlertDialogPrimitive.Title className={cn("text-foreground text-lg leading-snug font-semibold", className)} {...props} />
   );
 }
 
@@ -68,7 +68,7 @@ function AlertDialogDescription({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
   return (
     <AlertDialogPrimitive.Description
-      className={cn("font-general-sans text-base leading-6 text-neutral-500", className)}
+      className={cn("text-muted-foreground text-sm", className)}
       {...props}
     />
   );

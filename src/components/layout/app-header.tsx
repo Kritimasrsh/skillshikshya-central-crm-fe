@@ -15,7 +15,7 @@ function greeting(hour: number) {
   return "Good evening";
 }
 
-/** Orbit header: 70px, the greeting on the left and the date and actions on the right. */
+/** The header on the page background: the greeting on the left, the date and actions on the right. */
 export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const { user } = useAuth();
   const { can } = useRole();
@@ -33,15 +33,15 @@ export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const firstName = user?.name?.split(" ")[0] ?? "";
 
   return (
-    <header className="bg-card sticky top-0 z-30 flex h-[70px] shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-4 md:px-6 lg:pr-16">
+    <header className="sticky top-0 z-30 flex h-[70px] shrink-0 items-center justify-between gap-3 px-4 md:mt-5 md:px-6 lg:pr-16">
       <div className="flex min-w-0 items-center gap-3">
         <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenuClick} aria-label="Open navigation">
           <TextAlignStart />
         </Button>
-        <Logo markOnly className="md:hidden" />
-        <p className="hidden truncate text-lg font-medium text-neutral-700 md:block">
+        <Logo markOnly className="text-primary-600 h-8 md:hidden" />
+        <p className="hidden truncate text-2xl font-semibold text-neutral-700 md:block">
           {greeting(now.getHours())}
-          {firstName ? `, ${firstName}!` : "!"}
+          {firstName ? `, ${firstName}` : ""} 👋
         </p>
       </div>
 
