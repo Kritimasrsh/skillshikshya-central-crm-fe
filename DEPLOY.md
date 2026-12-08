@@ -6,7 +6,7 @@
 2. **build**: builds the image and pushes it to GitHub Container Registry as `ghcr.io/vrittech/skillshikshya-crm-frontend:latest` and `:<commit>`.
 3. **deploy**: copies `docker-compose.prod.yml` and a `.env` to the server over SSH, pulls that commit's image and restarts it.
 
-The image is nginx serving the built app and proxying `/api` to the backend at `http://backend:8188`, over the Docker network `skillshikshya` that the backend stack joins. **Deploy the backend first**, on the same server.
+The image is nginx serving the built app and proxying `/api` to the backend at `http://backend:8188` and the live updates (`/ws/`, a WebSocket) to `http://realtime:8189`, over the Docker network `skillshikshya` that the backend stack joins. **Deploy the backend first**, on the same server.
 
 The site listens on port `8080` (`FRONTEND_PORT`). Point the domain's reverse proxy (with HTTPS) at it, or set `FRONTEND_PORT` to `80`.
 

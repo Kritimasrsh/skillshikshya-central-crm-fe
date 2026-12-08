@@ -18,6 +18,11 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
+        // Live updates: the backend's realtime service (docker-compose: realtime).
+        "/ws/": {
+          target: env.VITE_REALTIME_URL || "http://localhost:8189",
+          ws: true,
+        },
         // Django Account app backend
         "/api": {
           target: env.VITE_API_URL || "http://localhost:8188",

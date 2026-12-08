@@ -20,7 +20,7 @@ React frontend for SkillShikshya Central CRM (counseling & sales operations).
 
 ## Development
 
-Backend must be running at `http://localhost:8188` (Vite proxies `/api` to it).
+Backend must be running at `http://localhost:8188` (Vite proxies `/api` to it), and its `realtime` service at `http://localhost:8189` for live updates (Vite proxies `/ws/` to it).
 
 ```bash
 npm install

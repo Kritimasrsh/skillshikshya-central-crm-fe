@@ -32,6 +32,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LeadPresence } from "@/components/live/presence";
+import { useShowLead } from "@/lib/live/presence";
 import { useRole } from "@/context/role";
 import { useBringBack, useLead, useLeadEnrollments } from "@/hooks/use-leads";
 import {
@@ -121,6 +123,8 @@ export function LeadSidePanel({
 }) {
   const { can } = useRole();
   const { lead, isLoading, notFound } = useLead(leadId ?? undefined);
+  // Others see this lead is open here while the panel is.
+  useShowLead(open ? leadId : null);
   const [completing, setCompleting] = useState(false);
   const notReceived = useCallNotReceived(lead ?? null, open);
   // Only the counselor logs a call: anyone else assigns themselves first.
@@ -217,6 +221,7 @@ export function LeadSidePanel({
                 )}
               </div>
               )}
+              <LeadPresence leadId={lead.id} />
             </SheetHeader>
 
             <SheetBody className="space-y-6">

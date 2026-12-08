@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosRequestConfig } from "axios";
+import { LIVE_TAB } from "@/lib/live/tab";
 import { withWorkspace } from "@/lib/workspace-scope";
 
 // Auth uses httpOnly cookies set by the backend; the browser attaches them
@@ -12,6 +13,11 @@ export const api = axios.create({
 
 // Every request reads and writes the open workspace (see workspace-scope.ts).
 api.interceptors.request.use(withWorkspace);
+// Live updates name this tab as the one that made a change (lib/live/tab.ts).
+api.interceptors.request.use((config) => {
+  config.headers.set("X-Live-Tab", LIVE_TAB);
+  return config;
+});
 
 let refreshPromise: Promise<void> | null = null;
 
