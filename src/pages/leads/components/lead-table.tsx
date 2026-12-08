@@ -612,7 +612,7 @@ export function LeadTable({
                           </Button>
                         )
                       : can.convert && (
-                          <Button aria-keyshortcuts="V"
+                          <Button aria-keyshortcuts="S"
                             size="sm"
                             variant="outline"
                             className="border-brand-container/40 text-brand-container hover:text-brand-container"

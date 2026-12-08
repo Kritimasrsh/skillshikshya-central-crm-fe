@@ -1,27 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { navGroups } from "@/components/layout/nav";
 import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
 import { comboOf, isMac, isTyping, isVisible, pickerOpen, scope, topDialog } from "@/lib/shortcuts";
 import { CommandPalette } from "./command-palette";
-import { pageActions, pressShortcut, type PageAction } from "./page-actions";
+import {
+  pageActions,
+  pageKeys,
+  pressShortcut,
+  searchBox,
+  tableRows,
+  visibleTabs,
+  type PageAction,
+  type PageKeys,
+} from "./page-actions";
 import { ShortcutsHelp } from "./shortcuts-help";
 
-/** How long G waits for the page key. */
-const GO_WAIT_MS = 1500;
-
-/** Rows J / K move through: the visible body rows, without loading and empty rows. */
-function tableRows(): HTMLTableRowElement[] {
-  return Array.from(scope().querySelectorAll<HTMLTableRowElement>("tbody tr")).filter(
-    (r) => isVisible(r) && !(r.cells.length === 1 && r.cells[0].colSpan > 1),
-  );
-}
-
 function focusSearch(): boolean {
-  const input = Array.from(
-    scope().querySelectorAll<HTMLInputElement>("input[type='search'], input[placeholder^='search' i]"),
-  ).find(isVisible);
+  const input = searchBox();
   if (!input) return false;
   input.focus();
   input.select();
@@ -30,9 +27,7 @@ function focusSearch(): boolean {
 
 /** Number keys pick a tab in the first tab bar of the dialog or page. */
 function selectTab(n: number): boolean {
-  const root = topDialog() ?? document.querySelector("main") ?? document;
-  const bar = Array.from(root.querySelectorAll("[role='tablist']")).find(isVisible);
-  const tab = bar && Array.from(bar.querySelectorAll<HTMLElement>("[role='tab']")).filter(isVisible)[n - 1];
+  const tab = visibleTabs()[n - 1];
   if (!tab || tab.getAttribute("aria-disabled") === "true" || (tab as HTMLButtonElement).disabled) return false;
   if (tab.hasAttribute("data-radix-collection-item")) {
     // Radix tabs change on mouse down or focus, not on click.
@@ -73,19 +68,18 @@ function submitForm(target: EventTarget | null): boolean {
 }
 
 /**
- * Keyboard shortcuts for the whole app: ⌘K search, ? list, G + key to go to a
- * page, J / K / Enter in lists, [ ] for pages, 1–9 for tabs, ⌘Enter to save,
- * and every button that carries aria-keyshortcuts.
+ * Keyboard shortcuts for the whole app: ⌘K search (leads and pages), ? for the
+ * keys of this page, J / K / Enter in lists, 1–9 for tabs, ⌘S to save, and
+ * every button that carries aria-keyshortcuts.
  */
 export function KeyboardShortcuts() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user } = useAuth();
   const { canAll } = useRole();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const [actions, setActions] = useState<PageAction[]>([]);
-  const goAt = useRef(0);
+  const [keys, setKeys] = useState<PageKeys | null>(null);
   const row = useRef<HTMLTableRowElement | null>(null);
 
   const pages = useMemo(
@@ -156,25 +150,10 @@ export function KeyboardShortcuts() {
         return;
       }
 
-      const inDialog = topDialog() != null;
-      if (!inDialog && goAt.current && Date.now() - goAt.current < GO_WAIT_MS) {
-        goAt.current = 0;
-        const page = pages.find((p) => p.goKey === key.toLowerCase());
-        if (page) {
-          e.preventDefault();
-          navigate(page.to);
-        }
-        return;
-      }
-
       if (key === "?") {
         e.preventDefault();
-        setActions(pageActions(liveRow()));
+        setKeys(pageKeys(liveRow()));
         setHelp(true);
-        return;
-      }
-      if (key === "g" && !inDialog) {
-        goAt.current = Date.now();
         return;
       }
       if (key === "/") {
@@ -199,12 +178,12 @@ export function KeyboardShortcuts() {
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate, pages, pickRow, liveRow]);
+  }, [pickRow, liveRow]);
 
   return (
     <>
       <CommandPalette open={palette} onClose={() => setPalette(false)} pages={pages} actions={actions} />
-      <ShortcutsHelp open={help} onClose={() => setHelp(false)} pages={pages} actions={actions} />
+      <ShortcutsHelp open={help} onClose={() => setHelp(false)} keys={keys} />
     </>
   );
 }

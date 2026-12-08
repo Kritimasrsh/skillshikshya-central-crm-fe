@@ -1,13 +1,12 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { MOD, showCombo } from "@/lib/shortcuts";
-import type { NavItem } from "@/components/layout/nav";
-import type { PageAction } from "./page-actions";
+import type { PageKeys } from "./page-actions";
 
 function Row({ keys, label }: { keys: string[]; label: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-1">
-      <span className="text-sm">{label}</span>
+    <div className="flex items-center justify-between gap-3 py-1.5">
+      <span className="min-w-0 truncate text-sm">{label}</span>
       <span className="flex shrink-0 items-center gap-1">
         {keys.map((k, i) => (
           <Kbd key={i}>{k}</Kbd>
@@ -26,56 +25,49 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** ?: every shortcut, with the ones this page offers first. */
-export function ShortcutsHelp({
-  open,
-  onClose,
-  pages,
-  actions,
-}: {
-  open: boolean;
-  onClose: () => void;
-  pages: NavItem[];
-  actions: PageAction[];
-}) {
+/** ?: the keys that work where you are now, then the few that work everywhere. */
+export function ShortcutsHelp({ open, onClose, keys }: { open: boolean; onClose: () => void; keys: PageKeys | null }) {
+  const here = keys?.actions.filter((a) => a.where === "page") ?? [];
+  const app = keys?.actions.filter((a) => a.where === "app") ?? [];
+  const tabs = keys?.tabs ?? [];
+  const onPage = here.length > 0 || keys?.search || keys?.form;
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div className="space-y-5">
-            {actions.length > 0 && (
-              <Group title="On this page">
-                {actions.map((a) => (
-                  <Row key={a.combo} keys={showCombo(a.combo)} label={a.label} />
-                ))}
-              </Group>
-            )}
-            <Group title="Anywhere">
-              <Row keys={[MOD, "K"]} label="Search leads, pages, actions" />
-              <Row keys={["/"]} label="Search on this page" />
-              <Row keys={["?"]} label="Keyboard shortcuts" />
-              <Row keys={["Esc"]} label="Close" />
+        <div className="space-y-5">
+          {onPage && (
+            <Group title="On this page">
+              {here.map((a) => (
+                <Row key={a.combo} keys={showCombo(a.combo)} label={a.label} />
+              ))}
+              {keys?.search && <Row keys={["/"]} label="Search" />}
+              {keys?.form && <Row keys={[MOD, "S"]} label="Save" />}
             </Group>
-            <Group title="Lists">
+          )}
+          {tabs.length > 1 && (
+            <Group title="Tabs">
+              {tabs.slice(0, 9).map((t, i) => (
+                <Row key={`tab-${i}`} keys={[String(i + 1)]} label={t} />
+              ))}
+            </Group>
+          )}
+          {keys?.rows && (
+            <Group title="List">
               <Row keys={["J", "K"]} label="Next / previous row" />
               <Row keys={["Enter"]} label="Open row" />
-              <Row keys={["[", "]"]} label="Previous / next page" />
-              <Row keys={["1", "–", "9"]} label="Switch tab" />
             </Group>
-            <Group title="Forms">
-              <Row keys={[MOD, "Enter"]} label="Save" />
-              <Row keys={[MOD, "S"]} label="Save" />
-            </Group>
-          </div>
-          <Group title="Go to">
-            {pages
-              .filter((p) => p.goKey)
-              .map((p) => (
-                <Row key={p.to} keys={["G", ...showCombo(p.goKey as string)]} label={p.label} />
-              ))}
+          )}
+          <Group title="Anywhere">
+            <Row keys={[MOD, "K"]} label="Find a lead or page" />
+            {app.map((a) => (
+              <Row key={a.combo} keys={showCombo(a.combo)} label={a.label} />
+            ))}
+            <Row keys={["?"]} label="Keyboard shortcuts" />
+            <Row keys={["Esc"]} label="Close" />
           </Group>
         </div>
       </DialogContent>

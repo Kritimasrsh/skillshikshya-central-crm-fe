@@ -112,7 +112,6 @@ export function CommandPalette({
                   <CommandItem key={`page-${p.to}`} value={`page-${p.to}`} onSelect={() => run(() => navigate(p.to))}>
                     <p.icon />
                     <span>{p.label}</span>
-                    {p.goKey && <Keys combo={`G+${p.goKey}`} />}
                   </CommandItem>
                 ))}
               </CommandGroup>

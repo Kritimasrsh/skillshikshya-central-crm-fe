@@ -317,7 +317,7 @@ export function LeadSidePanel({
                       </Button>
                     )
                   : (can("enrollment.create") || can("enrollment.manage")) && (
-                      <Button aria-keyshortcuts="V" variant="brand" className="col-span-2" onClick={() => onAction("convert", lead.id)}>
+                      <Button aria-keyshortcuts="S" variant="brand" className="col-span-2" onClick={() => onAction("convert", lead.id)}>
                         <GraduationCap /> Convert to student
                       </Button>
                     )}
