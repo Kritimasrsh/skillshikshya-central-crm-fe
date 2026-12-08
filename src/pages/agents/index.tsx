@@ -458,7 +458,6 @@ function AgentBody({ data, showMoney }: { data: AgentDetailReport; showMoney: bo
     value: r.count,
     share: leadTotal ? Math.round((r.count / leadTotal) * 100) : 0,
   }));
-  const agentKey = data.agent?.id ?? "none";
 
   return (
     <div className="space-y-5">
@@ -615,11 +614,6 @@ function AgentBody({ data, showMoney }: { data: AgentDetailReport; showMoney: bo
         )}
       </Tabs>
 
-      <div className="flex justify-end">
-        <Button variant="outline" size="sm" asChild>
-          <Link to={`/enrollments?agent=${agentKey}`}>All enrollments</Link>
-        </Button>
-      </div>
     </div>
   );
 }

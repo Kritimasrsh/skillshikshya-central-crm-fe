@@ -963,20 +963,13 @@ export function useArchiveLead() {
   });
 }
 
-/**
- * One enrollment for its own page. The global endpoint gives the lead, then
- * the lead's enrollment endpoint gives the full record the actions need.
- * The key starts with "lead", so every enrollment action refreshes it.
- */
-export function useEnrollmentPage(id?: number) {
+/** The lead an enrollment belongs to, for links that name only the enrollment. */
+export function useEnrollmentLead(id?: number) {
   return useQuery({
-    queryKey: ["lead", "enrollment-page", id],
+    queryKey: ["enrollment-lead", id],
     enabled: id != null && Number.isFinite(id),
-    queryFn: async () => {
-      const row = await globalListsService.enrollment(id!);
-      const enrollment = await leadsService.enrollment(row.lead, id!);
-      return { leadId: row.lead, enrollment };
-    },
+    queryFn: async () => (await globalListsService.enrollment(id!)).lead,
+    staleTime: Infinity,
     retry: false,
   });
 }
