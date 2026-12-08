@@ -137,7 +137,12 @@ function Section({
         />
       </button>
       {open && (
-        <CardContent className={cn("grid gap-4 border-t pt-4 pb-5", !single && "sm:grid-cols-2")}>
+        <CardContent
+          className={cn(
+            "animate-in fade-in-0 slide-in-from-top-2 ease-smooth grid gap-4 border-t pt-4 pb-5 duration-300",
+            !single && "sm:grid-cols-2",
+          )}
+        >
           {children}
         </CardContent>
       )}

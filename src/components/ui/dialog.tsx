@@ -10,13 +10,16 @@ const DialogClose = DialogPrimitive.Close;
 
 function DialogOverlay({
   className,
+  instant = false,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & { instant?: boolean }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 duration-200",
+        "fixed inset-0 z-50 bg-black/50",
+        !instant &&
+          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-200",
         className,
       )}
       {...props}
@@ -32,14 +35,22 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  instant = false,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  /** No open or close animation: for boxes opened from the keyboard many times a day. */
+  instant?: boolean;
+}) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay instant={instant} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-50 m-auto h-fit w-fit duration-200 outline-none"
+        className={cn(
+          "fixed inset-0 z-50 m-auto h-fit w-fit outline-none",
+          !instant &&
+            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-200",
+        )}
         {...props}
       >
         <div

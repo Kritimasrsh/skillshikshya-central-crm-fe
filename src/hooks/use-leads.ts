@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/auth";
 import { apiErrorMessage } from "@/lib/api";
+import { celebrate } from "@/lib/celebrate";
 import { isOrigin } from "@/lib/lead-origin";
 import { phoneMatchOf } from "@/lib/phone-match";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
@@ -667,6 +668,7 @@ export function useEnroll(leadId?: number) {
     }) => leadsService.enroll(leadId as number, payload, firstPayment, dueDates),
     onSuccess: () => {
       toast.success("Enrollment confirmed");
+      celebrate("big");
       for (const key of CONFIRM_KEYS) void qc.invalidateQueries({ queryKey: [key] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not confirm the enrollment")),
@@ -691,6 +693,7 @@ export function useConfirmEnrollment() {
     }) => leadsService.confirmEnrollment(leadId, id, dueDates, firstPayment, soldBy),
     onSuccess: () => {
       toast.success("Enrollment confirmed");
+      celebrate("big");
       // Confirm also takes a seat and may record the first payment.
       for (const key of [
         "lead",
@@ -845,6 +848,7 @@ export function useAddPayment(leadId?: number, enrollmentId?: number) {
       leadsService.addPayment(leadId as number, enrollmentId as number, payload),
     onSuccess: () => {
       toast.success("Payment recorded");
+      celebrate("small");
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["enrollments"] });
       void qc.invalidateQueries({ queryKey: ["payments"] });

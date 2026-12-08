@@ -74,7 +74,7 @@ export function CommandPalette({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-xl sm:p-0">
+      <DialogContent instant className="gap-0 overflow-hidden p-0 sm:max-w-xl sm:p-0">
         <DialogTitle className="sr-only">Search</DialogTitle>
         <Command shouldFilter={false} className="[&_[cmdk-input-wrapper]]:border-b">
           <CommandInput value={query} onValueChange={setQuery} placeholder="Search leads, pages, actions…" />

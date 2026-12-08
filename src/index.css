@@ -155,6 +155,9 @@
   --color-utility-inverse-white: var(--utility-inverse-white);
   --color-utility-static-black: var(--utility-static-black);
   --animate-shake: shake 0.4s ease-in-out;
+  /* Motion curves: a soft landing, and a small overshoot for happy moments. */
+  --ease-smooth: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --color-utility-static-white: var(--utility-static-white);
   --color-warning-accent: var(--warning-accent);
   --color-warning-border: var(--warning-border);
@@ -1112,6 +1115,75 @@ input[type="checkbox"] {
     .login-gradient {
       animation: none;
     }
+  }
+}
+
+/* Motion (components/motion): the same curves as --ease-smooth / --ease-bounce. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Cards that come in one after another (the stat rows). */
+.stagger-in > * {
+  animation: rise-in 480ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.stagger-in > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger-in > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.stagger-in > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.stagger-in > :nth-child(5) {
+  animation-delay: 240ms;
+}
+.stagger-in > :nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
+/* The success toast's check: the dot pops, then the tick draws itself. */
+@keyframes check-pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.toast-check-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: check-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.toast-check-tick {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: check-draw 320ms cubic-bezier(0.23, 1, 0.32, 1) 180ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-in > * {
+    animation: none;
+  }
+  .toast-check-dot {
+    animation: none;
+  }
+  .toast-check-tick {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }
 
