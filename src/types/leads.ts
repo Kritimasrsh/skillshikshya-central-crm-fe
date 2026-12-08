@@ -133,6 +133,8 @@ export interface FollowUp {
   dueAt: string;
   purpose: string;
   assignedTo: string;
+  /** The user it is assigned to; only they complete or move it. */
+  assignedToId: number | null;
   status: "pending" | "completed" | "overdue" | "cancelled";
 }
 

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAuth } from "@/context/auth";
 import { apiErrorMessage } from "@/lib/api";
 import { counselorNeededIn } from "@/lib/counselor-needed";
 import { isDueToday, isOverdue } from "@/lib/leads-format";
@@ -31,6 +32,7 @@ export interface FollowUpRow {
   purpose?: string;
   dueAt: string;
   assignedToName?: string;
+  assignedToId: number | null;
   /** A payment follow-up made by the reminder job, and its course. */
   payment?: boolean;
   courseName?: string;
@@ -67,6 +69,8 @@ export interface FollowUpListParams {
   origin?: ApiLeadOrigin;
   /** Only the ones missed at least once. */
   missed?: boolean;
+  /** Only this user's follow-ups (Mine). */
+  assignedTo?: number;
 }
 
 /**
@@ -74,10 +78,22 @@ export interface FollowUpListParams {
  * one page at a time, with overdue / today / upcoming counts across every page.
  * Filtered and paged by `GET /api/followups/`.
  */
-export function useFollowUps({ page, pageSize, search, due, kind, date, course, origin, missed }: FollowUpListParams) {
+export function useFollowUps({
+  page,
+  pageSize,
+  search,
+  due,
+  kind,
+  date,
+  course,
+  origin,
+  missed,
+  assignedTo,
+}: FollowUpListParams) {
   const q = useDebouncedValue(search.trim(), 300);
   const filters = {
     open: true,
+    assigned_to: assignedTo,
     search: q || undefined,
     payment: kind ? kind === "payment" : undefined,
     date: date || undefined,
@@ -116,6 +132,7 @@ export function useFollowUps({ page, pageSize, search, due, kind, date, course, 
     purpose: f.purpose ?? undefined,
     dueAt: f.scheduled_at,
     assignedToName: f.assigned_to_name,
+    assignedToId: f.assigned_to ?? null,
     payment: f.enrollment != null,
     courseName: f.enrollment_course_name ?? f.lead_course_name ?? undefined,
     origin: f.lead_origin,
@@ -198,5 +215,27 @@ export function useUpdateFollowup() {
       void qc.invalidateQueries({ queryKey: ["leads"] });
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not save the follow-up")),
+  });
+}
+
+/** True when the follow-up is the signed-in user's: only they complete, move or cancel it. */
+export function useIsMine() {
+  const { user } = useAuth();
+  return (assignedTo: number | null | undefined) => user?.id != null && assignedTo != null && assignedTo === Number(user.id);
+}
+
+/** Make someone else's (or an unassigned) follow-up yours. It shows in the lead's history. */
+export function useTakeOverFollowup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ leadApiId, followupId }: { leadApiId: number; followupId: number }) =>
+      leadsService.takeOverFollowup(leadApiId, followupId),
+    onSuccess: () => {
+      toast.success("Follow-up taken over");
+      void qc.invalidateQueries({ queryKey: ["followups"] });
+      void qc.invalidateQueries({ queryKey: ["lead"] });
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not take over the follow-up")),
   });
 }

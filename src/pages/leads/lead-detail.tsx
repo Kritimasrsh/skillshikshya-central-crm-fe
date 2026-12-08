@@ -67,6 +67,7 @@ import {
   splitFollowUp,
 } from "@/lib/leads-format";
 import { CompleteFollowUpDialog } from "@/pages/follow-ups/complete-follow-up-dialog";
+import { FollowUpOwnerButton } from "@/pages/follow-ups/follow-up-owner-button";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { PARKED_LABEL } from "@/lib/lead-parked";
 import { cn } from "@/lib/utils";
@@ -616,10 +617,12 @@ export default function LeadDetailPage() {
                       <p className="mt-1 text-sm">{nextFollowUp.purpose}</p>
                       {can("leads.log_activity") && (
                         <div className="mt-3 flex gap-1.5">
-                          {can("followups.complete") && (
-                            <Button size="sm" variant="outline" onClick={() => setCompleting(true)}>
-                              Complete
-                            </Button>
+                          {can("followups.complete") && lead.apiId != null && (
+                            <FollowUpOwnerButton
+                              leadApiId={lead.apiId}
+                              followUp={nextFollowUp}
+                              onComplete={() => setCompleting(true)}
+                            />
                           )}
                           <Button size="sm" variant="ghost" onClick={() => setAction("follow_up")}>
                             Reschedule
