@@ -609,7 +609,7 @@ export interface EnrollmentListParams {
 }
 
 export type ApiPaymentStatus = "pending" | "successful" | "failed" | "refunded" | "voided";
-export type ApiPaymentMethod = "cash" | "esewa" | "khalti" | "bank_transfer" | "card" | "connectips";
+export type ApiPaymentMethod = "cash" | "esewa" | "khalti" | "bank_transfer" | "card" | "connectips" | "fonepay";
 
 /** `/api/payment-accounts/`: where money is received (set on Settings). */
 export interface ApiPaymentAccount {

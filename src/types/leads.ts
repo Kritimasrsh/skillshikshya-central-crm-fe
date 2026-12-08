@@ -89,7 +89,7 @@ export type EnrollmentStatus =
   | "transferred";
 
 export type PaymentStatus = "pending" | "successful" | "failed" | "refunded" | "voided";
-export type PaymentMethod = "cash" | "esewa" | "khalti" | "bank_transfer" | "card" | "connectips";
+export type PaymentMethod = "cash" | "esewa" | "khalti" | "bank_transfer" | "card" | "connectips" | "fonepay";
 
 export interface Counselor {
   id: string;

@@ -3,6 +3,8 @@ import type {
   EmailSettings,
   EmailSettingsForm,
   EmailTestResult,
+  FonepaySettings,
+  FonepaySettingsForm,
   OrganisationSettings,
   OrganisationSettingsForm,
   StorageSettings,
@@ -80,6 +82,21 @@ export const systemSettingsService = {
   async setTidyCalLiveUpdates(on: boolean) {
     const url = "/settings/tidycal/live-updates/";
     const { data } = on ? await api.post<TidyCalSettings>(url) : await api.delete<TidyCalSettings>(url);
+    return data;
+  },
+
+  async getFonepay() {
+    const { data } = await api.get<FonepaySettings>("/settings/fonepay/");
+    return data;
+  },
+
+  async saveFonepay(payload: FonepaySettingsForm) {
+    const { data } = await api.put<FonepaySettings>("/settings/fonepay/", payload);
+    return data;
+  },
+
+  async removeFonepay() {
+    const { data } = await api.delete<FonepaySettings>("/settings/fonepay/");
     return data;
   },
 

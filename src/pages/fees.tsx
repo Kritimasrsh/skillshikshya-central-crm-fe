@@ -1,16 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { Download, FileText, Mail, Phone, Receipt } from "lucide-react";
-import { useEffect } from "react";
-import { useParams } from "react-router-dom";
+import {
+  CheckCircle2,
+  Clock,
+  Download,
+  FileText,
+  Mail,
+  Phone,
+  Receipt,
+  X,
+  XCircle,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { Chip } from "@/components/chips";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { apiErrorMessage, fieldErrorsOf } from "@/lib/api";
 import { formatDate, formatNPR } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 
 /**
  * The student's fee page, opened from the link in their emails. No sign in:
  * the code in the address is the key. Shows what is paid and due today and
- * every invoice and receipt to download.
+ * every invoice and receipt to download, and Pay online (Fonepay) when it is on.
  */
 
 type DueStatus = "paid" | "part_paid" | "due" | "late";
@@ -54,6 +68,7 @@ interface FeePage {
     date: string;
     amount: string;
   }[];
+  pay_online: boolean;
 }
 
 const STATUS_TEXT: Record<DueStatus, string> = {
@@ -129,6 +144,172 @@ function Header({ org }: { org?: FeePage["organisation"] }) {
   );
 }
 
+type PayResult = "paid" | "failed" | "checking";
+
+const RESULT: Record<
+  PayResult,
+  { text: string; icon: typeof CheckCircle2; tone: string }
+> = {
+  paid: {
+    text: "Payment received",
+    icon: CheckCircle2,
+    tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-800",
+  },
+  failed: {
+    text: "Payment not completed",
+    icon: XCircle,
+    tone: "border-destructive/30 bg-destructive/10 text-destructive",
+  },
+  checking: {
+    text: "Payment is being checked",
+    icon: Clock,
+    tone: "border-amber-500/30 bg-amber-500/10 text-amber-800",
+  },
+};
+
+/** What came back from Fonepay: ?payment=paid|failed|checking. */
+function PaymentResult() {
+  const [params, setParams] = useSearchParams();
+  const result = params.get("payment") as PayResult | null;
+  if (!result || !(result in RESULT)) return null;
+  const { text, icon: Icon, tone } = RESULT[result];
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium",
+        tone,
+      )}
+    >
+      <Icon className="size-5 shrink-0" />
+      <span className="flex-1">{text}</span>
+      <button
+        type="button"
+        aria-label="Close"
+        className="rounded-full p-1 opacity-70 hover:opacity-100"
+        onClick={() => {
+          params.delete("payment");
+          setParams(params, { replace: true });
+        }}
+      >
+        <X className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+// The student is sent only to Fonepay's own pages.
+const FONEPAY = /^https:\/\/(dev-)?clientapi\.fonepay\.com\//;
+
+type AmountChoice = "next" | "full" | "other";
+
+function PayOnline({
+  code,
+  due,
+  nextDue,
+}: {
+  code: string;
+  due: number;
+  nextDue: number | null;
+}) {
+  const showNext = nextDue != null && nextDue > 0 && nextDue < due;
+  const [choice, setChoice] = useState<AmountChoice>(showNext ? "next" : "full");
+  const [other, setOther] = useState("");
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const amount =
+    choice === "next" && nextDue != null
+      ? nextDue
+      : choice === "full"
+        ? due
+        : Number(other);
+  const ready = Number.isFinite(amount) && amount >= 1 && amount <= due;
+
+  function pick(next: AmountChoice) {
+    setChoice(next);
+    setError("");
+  }
+
+  async function pay() {
+    if (!ready) {
+      setError(
+        amount > due ? `Enter up to ${formatNPR(due)}.` : "Enter an amount.",
+      );
+      return;
+    }
+    setSending(true);
+    setError("");
+    try {
+      const { data } = await axios.post<{ redirect_url: string }>(
+        `/api/public/fees/${encodeURIComponent(code)}/pay/`,
+        { amount: amount.toFixed(2) },
+      );
+      if (!FONEPAY.test(data.redirect_url)) throw new Error("bad address");
+      window.location.assign(data.redirect_url);
+    } catch (err) {
+      setSending(false);
+      setError(
+        fieldErrorsOf(err).amount ??
+          apiErrorMessage(err, "Couldn't start the payment. Try again."),
+      );
+    }
+  }
+
+  return (
+    <section className="bg-card rounded-2xl border p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-heading text-base font-semibold">Pay online</h2>
+        <span className="text-muted-foreground text-xs font-medium">
+          Fonepay
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {showNext && (
+          <Chip active={choice === "next"} onClick={() => pick("next")}>
+            Next due · {formatNPR(nextDue)}
+          </Chip>
+        )}
+        <Chip active={choice === "full"} onClick={() => pick("full")}>
+          Full balance · {formatNPR(due)}
+        </Chip>
+        <Chip active={choice === "other"} onClick={() => pick("other")}>
+          Other amount
+        </Chip>
+      </div>
+      {choice === "other" && (
+        <Input
+          autoFocus
+          type="number"
+          inputMode="decimal"
+          min={1}
+          max={due}
+          step="0.01"
+          placeholder="Amount (NPR)"
+          aria-label="Amount"
+          aria-invalid={!!error}
+          className="mt-3 sm:w-60"
+          value={other}
+          onChange={(e) => {
+            setOther(e.target.value);
+            setError("");
+          }}
+        />
+      )}
+      {error && <p className="text-destructive mt-2 text-xs">{error}</p>}
+      <Button
+        type="button"
+        className="mt-4 w-full sm:w-auto"
+        loading={sending}
+        disabled={sending}
+        onClick={() => void pay()}
+      >
+        {ready ? `Pay ${formatNPR(amount)}` : "Pay"}
+      </Button>
+    </section>
+  );
+}
+
 export default function FeesPage() {
   const { code = "" } = useParams();
   useNoIndex();
@@ -180,6 +361,8 @@ export default function FeesPage() {
     <div className="bg-muted/30 min-h-dvh">
       <div className="mx-auto max-w-2xl space-y-4 px-4 pb-12">
         <Header org={org} />
+
+        <PaymentResult />
 
         <section className="bg-card rounded-2xl border p-5 sm:p-6">
           <p className="font-heading text-xl font-semibold">{data.name}</p>
@@ -256,6 +439,14 @@ export default function FeesPage() {
             </p>
           ) : null}
         </section>
+
+        {data.pay_online && due > 0 && (
+          <PayOnline
+            code={code}
+            due={due}
+            nextDue={data.next_due ? Number(data.next_due.amount) : null}
+          />
+        )}
 
         <Section title="Fee">
           <div className="divide-y">
