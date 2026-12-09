@@ -1,5 +1,8 @@
 import { api } from "@/lib/api";
+import type { Paginated } from "@/types";
 import type {
+  LeadExportRow,
+  LeadExportSettings,
   EmailSettings,
   EmailSettingsForm,
   EmailTestResult,
@@ -60,6 +63,23 @@ export const systemSettingsService = {
 
   async saveOrganisation(payload: OrganisationSettingsForm) {
     const { data } = await api.put<OrganisationSettings>("/settings/organisation/", payload);
+    return data;
+  },
+
+  async getLeadExportSettings() {
+    const { data } = await api.get<LeadExportSettings>("/settings/lead-exports/");
+    return data;
+  },
+
+  async saveLeadExportSettings(notify_admins: boolean) {
+    const { data } = await api.put<LeadExportSettings>("/settings/lead-exports/", { notify_admins });
+    return data;
+  },
+
+  async listLeadExports(page: number, pageSize: number) {
+    const { data } = await api.get<Paginated<LeadExportRow>>("/lead-exports/", {
+      params: { page, page_size: pageSize },
+    });
     return data;
   },
 

@@ -26,6 +26,7 @@ export type Capability =
   | "followups.complete"
   | "followups.add"
   | "leads.import"
+  | "leads.export"
   | "enrollment.create"
   | "enrollment.manage"
   | "payment.record"
@@ -79,6 +80,7 @@ const LIVE_PERMS: Record<Capability, string | string[]> = {
   "followups.complete": "lead.change_followup",
   "followups.add": "lead.add_followup",
   "leads.import": "lead.add_lead",
+  "leads.export": "lead.export_lead",
   "enrollment.create": "lead.add_enrollment",
   "enrollment.manage": "lead.change_enrollment",
   "payment.record": "lead.add_payment",

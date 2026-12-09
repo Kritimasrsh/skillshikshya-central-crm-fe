@@ -155,3 +155,24 @@ export interface FonepaySettingsForm {
   secret_key: string;
   account: number | null;
 }
+
+/** Settings › Lead exports: email admins after each leads export. */
+export interface LeadExportSettings {
+  notify_admins: boolean;
+  updated_at: string | null;
+  updated_by_name: string;
+}
+
+/** One leads export, as recorded by the server. */
+export interface LeadExportRow {
+  id: number;
+  exported_by: number | null;
+  exported_by_name: string;
+  created_at: string;
+  rows: number;
+  file_type: "csv" | "xlsx";
+  scope: "selected" | "list";
+  filters: Record<string, string | string[]>;
+  /** What was exported, in words: "Selected leads", or the tab and filters. */
+  what: string;
+}

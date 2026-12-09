@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { systemSettingsService } from "@/services/system-settings.service";
@@ -170,5 +170,34 @@ export function useRemoveFonepay() {
       toast.success("Fonepay details removed");
     },
     onError: (e) => toast.error(apiErrorMessage(e, "Couldn't remove the details")),
+  });
+}
+
+const LEAD_EXPORT_KEY = ["settings", "lead-exports"];
+
+export function useLeadExportSettings() {
+  return useQuery({
+    queryKey: LEAD_EXPORT_KEY,
+    queryFn: () => systemSettingsService.getLeadExportSettings(),
+  });
+}
+
+export function useSaveLeadExportSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (notifyAdmins: boolean) => systemSettingsService.saveLeadExportSettings(notifyAdmins),
+    onSuccess: (data) => {
+      qc.setQueryData(LEAD_EXPORT_KEY, data);
+      toast.success("Lead export settings saved");
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Couldn't save the settings")),
+  });
+}
+
+export function useLeadExports(page: number, pageSize: number) {
+  return useQuery({
+    queryKey: ["lead-exports", page, pageSize],
+    queryFn: () => systemSettingsService.listLeadExports(page, pageSize),
+    placeholderData: keepPreviousData,
   });
 }
