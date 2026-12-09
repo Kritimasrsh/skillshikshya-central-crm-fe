@@ -54,6 +54,7 @@ import { OrbitChatSettingsPanel } from "./orbitchat-settings";
 import { PaymentAccountDeleteDialog } from "./payment-account-delete-dialog";
 import { SourceDeleteDialog } from "./source-delete-dialog";
 import { OrganisationSettingsPanel } from "./organisation-settings";
+import { LeadExportSettingsPanel } from "./lead-export-settings";
 import { StorageSettingsPanel } from "./storage-settings";
 import { FonepaySettingsPanel } from "./fonepay-settings";
 import { TidyCalSettingsPanel } from "./tidycal-settings";
@@ -75,7 +76,8 @@ type Section =
   | "fonepay"
   | "orbitchat"
   | "workspaces"
-  | "organisation";
+  | "organisation"
+  | "lead-exports";
 
 const SECTIONS: { key: Section; label: string }[] = [
   { key: "sources", label: "Lead sources" },
@@ -94,6 +96,7 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "orbitchat", label: "Orbit chat" },
   { key: "workspaces", label: "Workspaces" },
   { key: "organisation", label: "Organisation" },
+  { key: "lead-exports", label: "Lead exports" },
 ];
 
 /* ------------------------------------------------------------ field schema */
@@ -465,7 +468,8 @@ export default function SettingsPage() {
     section === "fonepay" ||
     section === "orbitchat" ||
     section === "workspaces" ||
-    section === "organisation";
+    section === "organisation" ||
+    section === "lead-exports";
   const { user } = useAuth();
   const canManageIntegrations = !!user?.is_staff;
   // Cloud storage, Workspaces and Organisation are shared; every other section is the open workspace's own.
@@ -518,6 +522,8 @@ export default function SettingsPage() {
               <StorageSettingsPanel />
             ) : section === "organisation" ? (
               <OrganisationSettingsPanel />
+            ) : section === "lead-exports" ? (
+              <LeadExportSettingsPanel />
             ) : section === "workspaces" ? (
               <WorkspacesSettingsPanel />
             ) : section === "tidycal" ? (

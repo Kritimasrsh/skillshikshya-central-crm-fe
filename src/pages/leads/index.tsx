@@ -279,17 +279,19 @@ export default function LeadsPage() {
               <Upload /> Import
             </Button>
           )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button loading={exporting} variant="outline" disabled={exporting}>
-                <Download /> Export <ChevronDown className="opacity-60" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void exportLeads("csv")}>CSV</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportLeads("xlsx")}>Excel</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {can("leads.export") && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button loading={exporting} variant="outline" disabled={exporting}>
+                  <Download /> Export <ChevronDown className="opacity-60" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => void exportLeads("csv")}>CSV</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportLeads("xlsx")}>Excel</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {can("email.templates.view") && (
             <Button variant="outline" onClick={() => navigate("/email-templates")}>
               <Mail /> Email templates
@@ -389,17 +391,19 @@ export default function LeadsPage() {
                   Delete
                 </Button>
               )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline" disabled={selectedApiIds.length === 0 || exporting}>
-                    <Download /> Export <ChevronDown className="opacity-60" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => void exportLeads("csv", selectedApiIds)}>CSV</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void exportLeads("xlsx", selectedApiIds)}>Excel</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {can("leads.export") && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" disabled={selectedApiIds.length === 0 || exporting}>
+                      <Download /> Export <ChevronDown className="opacity-60" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => void exportLeads("csv", selectedApiIds)}>CSV</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void exportLeads("xlsx", selectedApiIds)}>Excel</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                 Clear
               </Button>
