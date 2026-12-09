@@ -451,6 +451,9 @@ export interface ApiEnrollment {
   /** Where the student sits now. null = not in a batch (paused, left or not placed). */
   current_batch?: number | null;
   current_batch_name?: string | null;
+  /** The batch shift (CourseBatchShift id) they sit in, or picked before Confirm. */
+  shift?: number | null;
+  shift_name?: string | null;
   /** seated = in a batch now; paused; none = never placed, or left. */
   seat_state?: ApiSeatState;
   /** Seat history, newest first. */
@@ -568,11 +571,13 @@ export interface ApiPlacement {
 }
 
 /** The four seat actions on an enrollment. */
-export type ApiSeatAction = "join" | "move" | "pause" | "resume";
+export type ApiSeatAction = "join" | "move" | "pause" | "resume" | "change-shift";
 
 export interface ApiSeatActionBody {
   /** Needed for join, move and resume. */
   batch?: number;
+  /** The batch's shift (CourseBatchShift id); needed when it has more than one. */
+  shift?: number;
   /** Needed for move, pause and resume (optional for join). */
   reason: string;
   /** Day the change takes effect; today if left out. */
@@ -583,6 +588,8 @@ export interface ApiEnrollmentPayload {
   course?: number;
   student?: number | null;
   batch?: number | null;
+  /** The batch's shift (CourseBatchShift id), picked with the batch. */
+  shift?: number | null;
   enrollment_date?: string | null;
   status?: ApiEnrollmentStatus;
   listed_fee?: string;

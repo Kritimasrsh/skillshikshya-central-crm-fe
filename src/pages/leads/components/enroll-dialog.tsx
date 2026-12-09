@@ -20,7 +20,9 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRole } from "@/context/role";
-import { useCourseBatches } from "@/hooks/use-batches";
+import { ShiftChips } from "@/components/shift-chips";
+import { needsShift } from "@/lib/shifts";
+import { useCourseBatch, useCourseBatches } from "@/hooks/use-batches";
 import { useCourses } from "@/hooks/use-courses";
 import { useLeadOptions } from "@/hooks/use-lead-options";
 import {
@@ -133,6 +135,11 @@ function EnrollForm({
   );
   const batches = useMemo(() => batchesQ.data?.results ?? [], [batchesQ.data]);
   const chosenBatch = batches.find((b) => b.id === batch);
+  // The shift of the batch: picked here, or on the pending enrollment.
+  const [shift, setShift] = useState(pending?.shift != null ? String(pending.shift) : "");
+  const pendingBatchQ = useCourseBatch(pending?.batch ?? null);
+  const shiftBatch = pending ? pendingBatchQ.data : chosenBatch;
+  const shiftMissing = needsShift(shiftBatch) && !shift;
 
   // The price: listed fee less one discount
   const listed = pending ? Number(pending.listed_fee) : Number(courses.find((c) => c.id === course)?.full_amount ?? 0);
@@ -193,6 +200,7 @@ function EnrollForm({
     course != null &&
     !discountError &&
     !blocked &&
+    !shiftMissing &&
     (saveOnly || ((!takesPayment || (amountN > 0 && !amountError && account != null)) && dueOk));
 
   const enroll = useEnroll(leadId);
@@ -215,14 +223,27 @@ function EnrollForm({
         : undefined;
     const dueDates = dueParts.length ? dueParts : undefined;
     if (!pending) {
-      const payload = { course, batch: batch ?? null, enrollment_date: localToday(), ...price };
+      const payload = {
+        course,
+        batch: batch ?? null,
+        ...(shift ? { shift: Number(shift) } : {}),
+        enrollment_date: localToday(),
+        ...price,
+      };
       if (saveOnly) addEnrollment.mutate(payload, { onSuccess: done });
       else enroll.mutate({ payload, firstPayment, dueDates }, { onSuccess: done });
       return;
     }
-    if (priceOpen && discountN !== savedDiscount) {
+    const shiftChanged = shift !== "" && Number(shift) !== (pending.shift ?? null);
+    if ((priceOpen && discountN !== savedDiscount) || shiftChanged) {
       try {
-        await update.mutateAsync({ id: pending.id, payload: price });
+        await update.mutateAsync({
+          id: pending.id,
+          payload: {
+            ...(priceOpen && discountN !== savedDiscount ? price : {}),
+            ...(shiftChanged ? { shift: Number(shift) } : {}),
+          },
+        });
       } catch {
         return; // the hook shows the error
       }
@@ -288,7 +309,10 @@ function EnrollForm({
               <Label htmlFor="enroll-batch">Batch</Label>
               <Select
                 value={batch != null ? String(batch) : undefined}
-                onValueChange={(v) => setBatch(Number(v))}
+                onValueChange={(v) => {
+                  setBatch(Number(v));
+                  setShift("");
+                }}
                 disabled={course == null || batchesQ.isLoading}
               >
                 <SelectTrigger id="enroll-batch" className="min-w-0 [&>span]:truncate">
@@ -308,6 +332,7 @@ function EnrollForm({
             </div>
           </div>
         )}
+        <ShiftChips batch={shiftBatch} value={shift} onChange={setShift} />
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-2">

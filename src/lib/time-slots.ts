@@ -58,3 +58,8 @@ export function batchShift(
       : null;
   return [b.batch_name, times].filter(Boolean).join(" · ") || null;
 }
+
+/** One shift of a batch: "Morning · 6:00 AM – 8:00 AM", or the name alone. */
+export function shiftLabel(s: { name: string; start_time: string | null; end_time: string | null }) {
+  return s.start_time && s.end_time ? `${s.name} · ${timeLabel(s.start_time)} – ${timeLabel(s.end_time)}` : s.name;
+}

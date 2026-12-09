@@ -1,4 +1,4 @@
-import { ArrowRightLeft, LogIn, Pause, Play } from "lucide-react";
+import { ArrowRightLeft, Clock, LogIn, Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ReasonDialog } from "@/components/reason-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -11,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCourseBatches } from "@/hooks/use-batches";
+import { ShiftChips } from "@/components/shift-chips";
+import { needsShift, openShifts } from "@/lib/shifts";
+import { useCourseBatch, useCourseBatches } from "@/hooks/use-batches";
 import { useSeatAction } from "@/hooks/use-leads";
 import { formatDate } from "@/lib/leads-format";
 import { batchOption, canSit, localToday, placementTitle, takesNoOne } from "@/lib/seats";
@@ -25,6 +27,8 @@ export function SeatMenuItems({
   enrollment: ApiEnrollment;
   onAction: (action: ApiSeatAction) => void;
 }) {
+  const seated = canSit(enrollment) && enrollment.seat_state === "seated";
+  const batchQ = useCourseBatch(seated ? (enrollment.current_batch ?? null) : null);
   if (!canSit(enrollment)) return null;
   if (enrollment.seat_state === "seated") {
     return (
@@ -32,6 +36,11 @@ export function SeatMenuItems({
         <DropdownMenuItem onSelect={() => onAction("move")}>
           <ArrowRightLeft className="size-4" /> Change batch
         </DropdownMenuItem>
+        {openShifts(batchQ.data).length > 1 && (
+          <DropdownMenuItem onSelect={() => onAction("change-shift")}>
+            <Clock className="size-4" /> Change shift
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => onAction("pause")}>
           <Pause className="size-4" /> Pause
         </DropdownMenuItem>
@@ -63,6 +72,12 @@ function copy(action: ApiSeatAction, e: ApiEnrollment) {
       return { title: "Pause enrollment", description: current, confirm: "Pause" };
     case "resume":
       return { title: "Resume enrollment", description: undefined, confirm: "Resume" };
+    case "change-shift":
+      return {
+        title: "Change shift",
+        description: e.shift_name ? `Current shift: ${e.shift_name}` : current,
+        confirm: "Change shift",
+      };
   }
 }
 
@@ -79,8 +94,10 @@ export function SeatDialog({
   onClose: () => void;
 }) {
   const open = action != null;
-  const needsBatch = action != null && action !== "pause";
+  const needsBatch = action != null && action !== "pause" && action !== "change-shift";
+  const shiftOnly = action === "change-shift";
   const [batch, setBatch] = useState("");
+  const [shift, setShift] = useState("");
   const [day, setDay] = useState(localToday());
   const seat = useSeatAction(leadId);
   // Only upcoming and running batches of this course take students.
@@ -97,10 +114,18 @@ export function SeatDialog({
     (b) => action !== "move" || b.id !== enrollment.current_batch,
   );
   const pausedFrom = enrollment.placements?.[0]?.from_batch ?? null;
+  const currentQ = useCourseBatch(open && shiftOnly ? (enrollment.current_batch ?? null) : null);
+  const picked = shiftOnly
+    ? currentQ.data
+      ? { ...currentQ.data, shifts: openShifts(currentQ.data).filter((s) => s.id !== enrollment.shift) }
+      : undefined
+    : options.find((b) => String(b.id) === batch);
+  const shiftMissing = shiftOnly ? !shift : needsShift(picked) && !shift;
 
   useEffect(() => {
     if (!open) return;
     setBatch(action === "resume" && pausedFrom != null ? String(pausedFrom) : "");
+    setShift("");
     setDay(localToday());
   }, [open, action, pausedFrom]);
 
@@ -115,13 +140,18 @@ export function SeatDialog({
       description={text.description}
       confirmLabel={text.confirm}
       pending={seat.isPending}
-      confirmDisabled={(needsBatch && !batch) || !day}
+      confirmDisabled={(needsBatch && !batch) || !day || shiftMissing}
       onConfirm={(reason) =>
         seat.mutate(
           {
             id: enrollment.id,
             action,
-            body: { reason, started_on: day, ...(needsBatch ? { batch: Number(batch) } : {}) },
+            body: {
+              reason,
+              ...(shiftOnly ? {} : { started_on: day }),
+              ...(needsBatch ? { batch: Number(batch) } : {}),
+              ...(shift ? { shift: Number(shift) } : {}),
+            },
           },
           { onSuccess: onClose },
         )
@@ -130,7 +160,14 @@ export function SeatDialog({
       {needsBatch && (
         <div className="grid min-w-0 gap-2">
           <Label required>Batch</Label>
-          <Select value={batch || undefined} onValueChange={setBatch} disabled={batchesQ.isLoading}>
+          <Select
+            value={batch || undefined}
+            onValueChange={(v) => {
+              setBatch(v);
+              setShift("");
+            }}
+            disabled={batchesQ.isLoading}
+          >
             <SelectTrigger className="min-w-0 [&>span]:text-ellipsis">
               <SelectValue placeholder={batchesQ.isLoading ? "Loading batches…" : "Select batch"} />
             </SelectTrigger>
@@ -147,12 +184,19 @@ export function SeatDialog({
           )}
         </div>
       )}
-      <div className="grid gap-2">
-        <Label htmlFor="seat-day" required>
-          Date
-        </Label>
-        <Input id="seat-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-      </div>
+      {shiftOnly ? (
+        <ShiftChips always batch={picked} value={shift} onChange={setShift} />
+      ) : (
+        <ShiftChips batch={picked} value={shift} onChange={setShift} />
+      )}
+      {!shiftOnly && (
+        <div className="grid gap-2">
+          <Label htmlFor="seat-day" required>
+            Date
+          </Label>
+          <Input id="seat-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        </div>
+      )}
     </ReasonDialog>
   );
 }

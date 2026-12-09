@@ -22,6 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useRole } from "@/context/role";
 import { useCourses } from "@/hooks/use-courses";
+import { ShiftChips } from "@/components/shift-chips";
 import { useCourseBatches } from "@/hooks/use-batches";
 import { useLeadOptions } from "@/hooks/use-lead-options";
 import { useAddPayment, useLeadEnrollments, useUpdateEnrollment } from "@/hooks/use-leads";
@@ -92,6 +93,7 @@ function EditEnrollmentForm({
 
   const [course, setCourse] = useState<number>(enrollment.course);
   const [batch, setBatch] = useState<number | null>(enrollment.batch);
+  const [shift, setShift] = useState(enrollment.shift != null ? String(enrollment.shift) : "");
   const [date, setDate] = useState(enrollment.enrollment_date ?? localToday());
   const [remarks, setRemarks] = useState(enrollment.remarks ?? "");
   const savedDiscount = round(Number(enrollment.listed_fee) - Number(enrollment.agreed_amount));
@@ -139,6 +141,7 @@ function EditEnrollmentForm({
     const payload: ApiEnrollmentPayload = {
       course,
       batch,
+      ...(seatLocked ? {} : { shift: shift ? Number(shift) : null }),
       enrollment_date: date,
       remarks,
       ...(priceLocked
@@ -182,7 +185,10 @@ function EditEnrollmentForm({
           <Label htmlFor="edit-enrollment-batch">Batch</Label>
           <Select
             value={batch != null ? String(batch) : undefined}
-            onValueChange={(v) => setBatch(Number(v))}
+            onValueChange={(v) => {
+              setBatch(Number(v));
+              setShift("");
+            }}
             disabled={seatLocked || batchesQ.isLoading}
           >
             <SelectTrigger id="edit-enrollment-batch" className="min-w-0 [&>span]:truncate">
@@ -205,6 +211,11 @@ function EditEnrollmentForm({
             <FieldError>{chosenBatch.capacity == null ? "This batch has no seats set." : "This batch is full."}</FieldError>
           )}
         </div>
+        {!seatLocked && (
+          <div className="sm:col-span-2">
+            <ShiftChips batch={chosenBatch} value={shift} onChange={setShift} />
+          </div>
+        )}
         <div className="grid gap-2 sm:col-span-2">
           <Label htmlFor="edit-enrollment-date" required>
             Enrollment date

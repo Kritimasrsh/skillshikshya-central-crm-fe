@@ -9,13 +9,35 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/auth";
 import { useCourseBatch } from "@/hooks/use-batches";
 import { formatDate } from "@/lib/leads-format";
-import { batchShift } from "@/lib/time-slots";
+import { batchShift, shiftLabel } from "@/lib/time-slots";
 import type { CourseBatch } from "@/types";
 import { BatchAttendancePanel } from "./batch-attendance-panel";
 import { BatchMoneyPanel } from "./batch-money-panel";
 import { BatchStudentsPanel } from "./batch-students-panel";
 import { CourseBatchDialog } from "./course-batch-dialog";
 import { STATUS_BADGE } from "./status";
+
+/** The batch's shifts, each with its students. */
+function BatchShiftsList({ batch }: { batch: CourseBatch }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-neutral-500">Shifts</p>
+      <div className="divide-y rounded-lg border">
+        {(batch.shifts ?? []).map((s) => (
+          <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="font-medium">{shiftLabel(s)}</span>
+              {s.completed_at && <Badge variant="secondary">Completed</Badge>}
+            </div>
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {s.students} {s.students === 1 ? "student" : "students"}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -104,7 +126,7 @@ export default function BatchDetailPage() {
         </div>
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <Fact label="Course">{batch.course_name ?? "—"}</Fact>
-          <Fact label="Shift">{batchShift(batch) ?? "—"}</Fact>
+          {(batch.shifts?.length ?? 0) <= 1 && <Fact label="Shift">{batchShift(batch) ?? "—"}</Fact>}
           <Fact label="Starts">{batch.start_date ? formatDate(batch.start_date) : "—"}</Fact>
           <Fact label="Ends">{batch.end_date ? formatDate(batch.end_date) : "—"}</Fact>
           <Fact label="Mode">{batch.mode_display ?? batch.mode}</Fact>
@@ -115,6 +137,7 @@ export default function BatchDetailPage() {
           <Fact label="Pending">{batch.waiting_count ?? 0}</Fact>
           <Fact label="Trainer">{batch.trainer || "—"}</Fact>
         </div>
+        {(batch.shifts?.length ?? 0) > 1 && <BatchShiftsList batch={batch} />}
       </Card>
 
       <Card className="gap-0 overflow-hidden py-0">
@@ -126,7 +149,7 @@ export default function BatchDetailPage() {
           </TabsList>
           <div className="p-5">
             <TabsContent value="students">
-              <BatchStudentsPanel batchId={batch.id} />
+              <BatchStudentsPanel batchId={batch.id} shifts={batch.shifts ?? []} />
             </TabsContent>
             {seesAttendance && (
               <TabsContent value="attendance">

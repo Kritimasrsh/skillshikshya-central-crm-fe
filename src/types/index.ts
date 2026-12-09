@@ -269,6 +269,21 @@ export interface CourseBatch {
   created_by_name?: string | null;
   created_at?: string;
   updated_at?: string;
+  /** The batch's shifts (time slots), each with its students. The first is `batch`. */
+  shifts?: CourseBatchShift[];
+}
+
+/** One shift of a batch. `shift` is the shift (time slot) id; `id` is this batch's row. */
+export interface CourseBatchShift {
+  id: number;
+  shift: number;
+  name: string;
+  start_time: string | null;
+  end_time: string | null;
+  completed_at: string | null;
+  completed_by_name: string | null;
+  /** Students sitting in this shift now. */
+  students: number;
 }
 
 /** One row of GET /course-batches/{id}/students/. */
@@ -290,6 +305,9 @@ export interface BatchStudentRow {
   money_batch_name: string | null;
   /** True when the money batch is another batch: this batch's revenue leaves them out. */
   moved_in: boolean;
+  /** The batch shift (CourseBatchShift id) they sit in, on seated rows. */
+  shift?: number | null;
+  shift_name?: string | null;
   /** Moved-out rows only: the batch they moved to, and where they are now. */
   to_batch?: number | null;
   to_batch_name?: string | null;
@@ -459,7 +477,10 @@ export type CourseBatchPayload = Partial<
     | "is_active"
   >
 > &
-  Required<Pick<CourseBatch, "batch">>;
+  Required<Pick<CourseBatch, "batch">> & {
+    /** Shift (time slot) ids, in order; the first is `batch`. */
+    shift_ids?: number[];
+  };
 
 export interface CourseBatchListParams {
   page?: number;
