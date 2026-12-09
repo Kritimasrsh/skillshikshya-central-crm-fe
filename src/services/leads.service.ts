@@ -516,6 +516,14 @@ export const leadsService = {
     const res = await api.get<Blob>("/leads/export_csv/", { params: query, responseType: "blob" });
     saveBlob(res.data, fileNameFrom(res.headers["content-disposition"], `leads.${fileType}`));
   },
+  /** The leads Ledger shows after its filters and search, as Excel. */
+  async exportLedger(params: LedgerParams) {
+    const query: Record<string, unknown> = { ...params };
+    delete query.page;
+    delete query.page_size;
+    const res = await api.get<Blob>("/leads/ledger/export/", { params: query, responseType: "blob" });
+    saveBlob(res.data, fileNameFrom(res.headers["content-disposition"], "ledger.xlsx"));
+  },
   /** The import template: CSV, or Excel with dropdowns of the CRM's lists. */
   async importTemplate(fileType: ApiLeadFileType) {
     const res = await api.get<Blob>("/leads/import-template/", {
