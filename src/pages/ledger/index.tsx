@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, PhoneCall, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, PhoneCall, Search } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Chip } from "@/components/chips";
 import { CopyText } from "@/components/copy-text";
 import { Badge } from "@/components/ui/badge";
@@ -10,12 +11,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useRole } from "@/context/role";
 import { useLedger, useLedgerOptions } from "@/hooks/use-ledger";
+import { apiErrorMessage } from "@/lib/api";
 import { formatDate, formatPhone } from "@/lib/leads-format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { FilterSelect } from "@/pages/leads/components/lead-filters";
 import { LeadActionDialogs, type LeadAction, type LeadActionTarget } from "@/pages/leads/components/lead-action-dialogs";
 import { LeadSidePanel } from "@/pages/leads/components/lead-side-panel";
+import { leadsService } from "@/services/leads.service";
 import type { ApiLedgerLead, ApiLedgerOption, LedgerParams } from "@/types/leads-api";
 
 type Enrolled = "all" | "no" | "yes";
@@ -82,6 +85,19 @@ export default function LedgerPage() {
   const total = optionsQ.data?.total ?? 0;
   const enrolledCount = optionsQ.data?.enrolled ?? 0;
   const canLog = can("leads.log_activity");
+  const [exporting, setExporting] = useState(false);
+
+  /** Downloads what the filters and search show, as Excel. */
+  async function exportLedger() {
+    setExporting(true);
+    try {
+      await leadsService.exportLedger(params);
+    } catch (e) {
+      toast.error(apiErrorMessage(e, "Could not export the ledger"));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function pick<T>(set: (v: T) => void) {
     return (v: T) => {
@@ -122,6 +138,11 @@ export default function LedgerPage() {
                 }}
               />
             </div>
+            {can("leads.export") && (
+              <Button variant="outline" loading={exporting} disabled={exporting || count === 0} onClick={() => void exportLedger()}>
+                <Download /> Export
+              </Button>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div role="group" aria-label="Enrollment" className="flex flex-wrap gap-1.5">
