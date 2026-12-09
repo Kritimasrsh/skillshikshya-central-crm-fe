@@ -54,6 +54,7 @@ import { OrbitChatSettingsPanel } from "./orbitchat-settings";
 import { PaymentAccountDeleteDialog } from "./payment-account-delete-dialog";
 import { SourceDeleteDialog } from "./source-delete-dialog";
 import { OrganisationSettingsPanel } from "./organisation-settings";
+import { CertificateSettingsPanel } from "./certificate-settings";
 import { LeadExportSettingsPanel } from "./lead-export-settings";
 import { StorageSettingsPanel } from "./storage-settings";
 import { FonepaySettingsPanel } from "./fonepay-settings";
@@ -77,7 +78,8 @@ type Section =
   | "orbitchat"
   | "workspaces"
   | "organisation"
-  | "lead-exports";
+  | "lead-exports"
+  | "certificate";
 
 const SECTIONS: { key: Section; label: string }[] = [
   { key: "sources", label: "Lead sources" },
@@ -97,6 +99,7 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "workspaces", label: "Workspaces" },
   { key: "organisation", label: "Organisation" },
   { key: "lead-exports", label: "Lead exports" },
+  { key: "certificate", label: "Certificate" },
 ];
 
 /* ------------------------------------------------------------ field schema */
@@ -469,12 +472,14 @@ export default function SettingsPage() {
     section === "orbitchat" ||
     section === "workspaces" ||
     section === "organisation" ||
-    section === "lead-exports";
+    section === "lead-exports" ||
+    section === "certificate";
   const { user } = useAuth();
   const canManageIntegrations = !!user?.is_staff;
   // Cloud storage, Workspaces and Organisation are shared; every other section is the open workspace's own.
   const { workspace, workspaces } = useWorkspace();
-  const shared = section === "storage" || section === "workspaces" || section === "organisation";
+  const shared =
+    section === "storage" || section === "workspaces" || section === "organisation" || section === "certificate";
 
   return (
     <div className="space-y-6">
@@ -524,6 +529,8 @@ export default function SettingsPage() {
               <OrganisationSettingsPanel />
             ) : section === "lead-exports" ? (
               <LeadExportSettingsPanel />
+            ) : section === "certificate" ? (
+              <CertificateSettingsPanel />
             ) : section === "workspaces" ? (
               <WorkspacesSettingsPanel />
             ) : section === "tidycal" ? (

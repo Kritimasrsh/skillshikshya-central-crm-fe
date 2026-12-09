@@ -1,4 +1,4 @@
-import { ArrowLeft, PencilLine } from "lucide-react";
+import { ArrowLeft, Award, PencilLine } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -7,18 +7,25 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/auth";
+import { ReasonDialog } from "@/components/reason-dialog";
 import { useCourseBatch } from "@/hooks/use-batches";
+import { useShiftCompletion } from "@/hooks/use-certificates";
 import { formatDate } from "@/lib/leads-format";
 import { batchShift, shiftLabel } from "@/lib/time-slots";
-import type { CourseBatch } from "@/types";
+import type { CourseBatch, CourseBatchShift } from "@/types";
 import { BatchAttendancePanel } from "./batch-attendance-panel";
+import { BatchCertificatesPanel } from "./batch-certificates-panel";
+import { BatchCloseDialog } from "./batch-close-dialog";
 import { BatchMoneyPanel } from "./batch-money-panel";
 import { BatchStudentsPanel } from "./batch-students-panel";
 import { CourseBatchDialog } from "./course-batch-dialog";
 import { STATUS_BADGE } from "./status";
 
-/** The batch's shifts, each with its students. */
-function BatchShiftsList({ batch }: { batch: CourseBatch }) {
+/** The batch's shifts, each with its students, and Mark complete / Reopen on each. */
+function BatchShiftsList({ batch, canChange }: { batch: CourseBatch; canChange: boolean }) {
+  const [acting, setActing] = useState<{ shift: CourseBatchShift; action: "complete" | "reopen" } | null>(null);
+  const run = useShiftCompletion();
+  const open = canChange && batch.status !== "closed";
   return (
     <div className="space-y-2">
       <p className="text-sm text-neutral-500">Shifts</p>
@@ -29,12 +36,46 @@ function BatchShiftsList({ batch }: { batch: CourseBatch }) {
               <span className="font-medium">{shiftLabel(s)}</span>
               {s.completed_at && <Badge variant="secondary">Completed</Badge>}
             </div>
-            <span className="text-muted-foreground text-sm tabular-nums">
-              {s.students} {s.students === 1 ? "student" : "students"}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-muted-foreground text-sm tabular-nums">
+                {s.students} {s.students === 1 ? "student" : "students"}
+              </span>
+              {open &&
+                (s.completed_at ? (
+                  <Button size="sm" variant="outline" onClick={() => setActing({ shift: s, action: "reopen" })}>
+                    Reopen
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => setActing({ shift: s, action: "complete" })}>
+                    <Award /> Mark complete
+                  </Button>
+                ))}
+            </div>
           </div>
         ))}
       </div>
+      <ReasonDialog
+        open={acting != null}
+        onClose={() => setActing(null)}
+        title={acting?.action === "reopen" ? "Reopen shift" : "Mark shift complete"}
+        description={
+          acting
+            ? acting.action === "complete"
+              ? `${acting.shift.name} · ${acting.shift.studying} ${acting.shift.studying === 1 ? "student gets" : "students get"} a certificate`
+              : `${acting.shift.name} · certificates are cancelled`
+            : undefined
+        }
+        confirmLabel={acting?.action === "reopen" ? "Reopen" : "Mark complete"}
+        destructive={acting?.action === "reopen"}
+        pending={run.isPending}
+        onConfirm={(reason) =>
+          acting &&
+          run.mutate(
+            { batchId: batch.id, shiftId: acting.shift.id, action: acting.action, reason },
+            { onSuccess: () => setActing(null) },
+          )
+        }
+      />
     </div>
   );
 }
@@ -70,6 +111,8 @@ export default function BatchDetailPage() {
   const canChange = hasPerm("course.change_coursebatch");
   const seesAttendance = hasPerm("student.view_attendance");
   const seesMoney = hasPerm("course.view_batchcost");
+  const seesCertificates = hasPerm("lead.view_enrollment");
+  const [completing, setCompleting] = useState(false);
   const back = (
     <Link
       to="/batches"
@@ -119,9 +162,16 @@ export default function BatchDetailPage() {
             </div>
           </div>
           {canChange && (
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <PencilLine /> Edit
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {batch.status !== "closed" && (
+                <Button variant="outline" onClick={() => setCompleting(true)}>
+                  <Award /> Mark batch complete
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => setEditing(true)}>
+                <PencilLine /> Edit
+              </Button>
+            </div>
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -137,7 +187,7 @@ export default function BatchDetailPage() {
           <Fact label="Pending">{batch.waiting_count ?? 0}</Fact>
           <Fact label="Trainer">{batch.trainer || "—"}</Fact>
         </div>
-        {(batch.shifts?.length ?? 0) > 1 && <BatchShiftsList batch={batch} />}
+        {(batch.shifts?.length ?? 0) > 1 && <BatchShiftsList batch={batch} canChange={canChange} />}
       </Card>
 
       <Card className="gap-0 overflow-hidden py-0">
@@ -146,6 +196,7 @@ export default function BatchDetailPage() {
             <TabsTrigger value="students">Students</TabsTrigger>
             {seesAttendance && <TabsTrigger value="attendance">Attendance</TabsTrigger>}
             {seesMoney && <TabsTrigger value="money">Money</TabsTrigger>}
+            {seesCertificates && <TabsTrigger value="certificates">Certificates</TabsTrigger>}
           </TabsList>
           <div className="p-5">
             <TabsContent value="students">
@@ -158,6 +209,11 @@ export default function BatchDetailPage() {
                   canMark={hasPerm("student.add_attendance")}
                   canChange={hasPerm("student.change_attendance")}
                 />
+              </TabsContent>
+            )}
+            {seesCertificates && (
+              <TabsContent value="certificates">
+                <BatchCertificatesPanel batchId={batch.id} canSend={hasPerm("lead.change_enrollment")} />
               </TabsContent>
             )}
             {seesMoney && (
@@ -175,6 +231,12 @@ export default function BatchDetailPage() {
       </Card>
 
       <CourseBatchDialog open={editing} onClose={() => setEditing(false)} courseBatch={batch} />
+      <BatchCloseDialog
+        batch={batch}
+        open={completing}
+        onClose={() => setCompleting(false)}
+        title="Mark batch complete"
+      />
     </div>
   );
 }
