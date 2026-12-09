@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Chip } from "@/components/chips";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth";
 import { useBatchPending, useBatchStudents } from "@/hooks/use-batches";
 import { formatDate, formatNPR, formatPhone } from "@/lib/leads-format";
-import type { BatchStudentRow } from "@/types";
+import type { BatchStudentRow, CourseBatchShift } from "@/types";
 import type { ApiEnrollmentListRow } from "@/types/leads-api";
 
 /** How the student came into this batch: joined, moved from A, or resumed. */
@@ -16,7 +18,7 @@ function HowBadge({ row }: { row: BatchStudentRow }) {
   return <Badge variant="secondary">Joined</Badge>;
 }
 
-function StudentRow({ row, paused = false }: { row: BatchStudentRow; paused?: boolean }) {
+function StudentRow({ row, paused = false, showShift = false }: { row: BatchStudentRow; paused?: boolean; showShift?: boolean }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 py-3">
       <div className="min-w-0">
@@ -30,7 +32,10 @@ function StudentRow({ row, paused = false }: { row: BatchStudentRow; paused?: bo
         </p>
       </div>
       <div className="flex flex-col items-end gap-1">
-        {paused ? <Badge variant="outline">Paused</Badge> : <HowBadge row={row} />}
+        <div className="flex flex-wrap justify-end gap-1">
+          {showShift && row.shift_name && <Badge variant="outline">{row.shift_name}</Badge>}
+          {paused ? <Badge variant="outline">Paused</Badge> : <HowBadge row={row} />}
+        </div>
         <span className="text-muted-foreground text-xs">
           {formatDate(row.since ?? undefined)}
         </span>
@@ -105,11 +110,14 @@ function Section({ title, count, children }: { title: string; count: number; chi
  * The students in a batch, pending enrollments waiting for a seat, the ones
  * paused from it, and the ones who moved out (their fees stay on this batch).
  */
-export function BatchStudentsPanel({ batchId }: { batchId: number }) {
+export function BatchStudentsPanel({ batchId, shifts = [] }: { batchId: number; shifts?: CourseBatchShift[] }) {
   const { data, isLoading } = useBatchStudents(batchId);
+  const [shift, setShift] = useState<number | "all">("all");
+  const manyShifts = shifts.length > 1;
   const { hasPerm } = useAuth();
   const pendingQ = useBatchPending(batchId, hasPerm("lead.view_enrollment"));
-  const seated = data?.seated ?? [];
+  const allSeated = data?.seated ?? [];
+  const seated = shift === "all" ? allSeated : allSeated.filter((r) => r.shift === shift);
   const paused = data?.paused ?? [];
   const movedOut = data?.moved_out ?? [];
   const pending = pendingQ.data?.results ?? [];
@@ -125,11 +133,23 @@ export function BatchStudentsPanel({ batchId }: { batchId: number }) {
 
   return (
     <div className="space-y-6">
+      {manyShifts && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Shift">
+          <Chip active={shift === "all"} onClick={() => setShift("all")}>
+            All <span className="tabular-nums">{allSeated.length}</span>
+          </Chip>
+          {shifts.map((s) => (
+            <Chip key={s.id} active={shift === s.id} onClick={() => setShift(s.id)}>
+              {s.name} <span className="tabular-nums">{allSeated.filter((r) => r.shift === s.id).length}</span>
+            </Chip>
+          ))}
+        </div>
+      )}
       <Section title="Students" count={seated.length}>
         {seated.length ? (
           <ul className="divide-border divide-y">
             {seated.map((r) => (
-              <StudentRow key={r.enrollment} row={r} />
+              <StudentRow key={r.enrollment} row={r} showShift={manyShifts} />
             ))}
           </ul>
         ) : (

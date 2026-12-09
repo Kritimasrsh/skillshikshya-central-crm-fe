@@ -785,6 +785,7 @@ const SEAT_DONE: Record<ApiSeatAction, string> = {
   move: "Batch changed",
   pause: "Enrollment paused",
   resume: "Enrollment resumed",
+  "change-shift": "Shift changed",
 };
 
 /** Join batch, Move, Pause or Resume. Each needs a reason and adds a seat history row. */

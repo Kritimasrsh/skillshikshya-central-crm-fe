@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Chip } from "@/components/chips";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import {
@@ -38,7 +39,8 @@ import { BatchDialog } from "./batch-dialog";
 interface FormState {
   name: string;
   course: string;
-  batch: string;
+  /** Shift (time slot) ids, in the order picked. The first is the batch's main shift. */
+  shifts: string[];
   start_date: string;
   end_date: string;
   /** Seats as typed. Required, 1 or more. */
@@ -52,7 +54,7 @@ interface FormState {
 const EMPTY: FormState = {
   name: "",
   course: "",
-  batch: "",
+  shifts: [],
   start_date: "",
   end_date: "",
   capacity: "",
@@ -96,7 +98,11 @@ export function CourseBatchDialog({
         ? {
             name: courseBatch.name,
             course: String(courseBatch.course),
-            batch: courseBatch.batch == null ? "" : String(courseBatch.batch),
+            shifts: courseBatch.shifts?.length
+              ? courseBatch.shifts.map((s) => String(s.shift))
+              : courseBatch.batch == null
+                ? []
+                : [String(courseBatch.batch)],
             start_date: courseBatch.start_date ?? "",
             end_date: courseBatch.end_date ?? "",
             capacity:
@@ -120,7 +126,8 @@ export function CourseBatchDialog({
     const payload: CourseBatchPayload = {
       name: form.name.trim(),
       course: Number(form.course),
-      batch: Number(form.batch),
+      batch: Number(form.shifts[0]),
+      shift_ids: form.shifts.map(Number),
       start_date: form.start_date || null,
       end_date: form.end_date || null,
       capacity: Number(form.capacity),
@@ -148,12 +155,12 @@ export function CourseBatchDialog({
   const seatsBelowTaken =
     !seatsNotWhole && form.capacity !== "" && seats < seatsTaken;
   const missing =
-    !form.name.trim() || !form.course || !form.batch || form.capacity === "";
+    !form.name.trim() || !form.course || form.shifts.length === 0 || form.capacity === "";
 
   const errors = {
     name: tried && !form.name.trim() ? "Enter a name." : null,
     course: tried && !form.course ? "Select a course." : null,
-    batch: tried && !form.batch ? "Select a shift." : null,
+    batch: tried && form.shifts.length === 0 ? "Pick at least one shift." : null,
     capacity:
       tried && form.capacity === ""
         ? "Enter the number of seats."
@@ -213,7 +220,7 @@ export function CourseBatchDialog({
 
             <div className="grid min-w-0 gap-2">
               <div className="flex items-center justify-between gap-2">
-                <Label required>Shift</Label>
+                <Label required>Shifts</Label>
                 {canAddSlot && (
                   <Button
                     type="button"
@@ -226,32 +233,38 @@ export function CourseBatchDialog({
                   </Button>
                 )}
               </div>
-              <Select value={form.batch} onValueChange={(v) => set("batch", v)}>
-                <SelectTrigger
-                  aria-invalid={!!errors.batch}
-                  className="min-w-0 [&>span]:text-ellipsis"
-                >
-                  <SelectValue placeholder="Select shift" />
-                </SelectTrigger>
-                <SelectContent>
-                  {slots.map((b) => (
-                    <SelectItem key={b.id} value={String(b.id)}>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Shifts">
+                {slots.map((b) => {
+                  const id = String(b.id);
+                  const on = form.shifts.includes(id);
+                  return (
+                    <Chip
+                      key={b.id}
+                      active={on}
+                      onClick={() =>
+                        set("shifts", on ? form.shifts.filter((x) => x !== id) : [...form.shifts, id])
+                      }
+                    >
                       {slotTimes(b) ? `${b.name} · ${slotTimes(b)}` : b.name}
-                    </SelectItem>
+                    </Chip>
+                  );
+                })}
+                {(courseBatch?.shifts ?? [])
+                  .filter((s) => !slots.some((b) => b.id === s.shift))
+                  .map((s) => (
+                    <Chip key={`old-${s.shift}`} active={form.shifts.includes(String(s.shift))} onClick={() => {
+                      const id = String(s.shift);
+                      set("shifts", form.shifts.includes(id) ? form.shifts.filter((x) => x !== id) : [...form.shifts, id]);
+                    }}>
+                      {s.name}
+                    </Chip>
                   ))}
-                  {courseBatch?.batch != null &&
-                    !slots.some((b) => b.id === courseBatch.batch) && (
-                      <SelectItem value={String(courseBatch.batch)}>
-                        {courseBatch.batch_name ?? "Current shift"}
-                      </SelectItem>
-                    )}
-                  {slots.length === 0 && courseBatch?.batch == null && (
-                    <p className="text-muted-foreground px-2 py-1.5 text-sm">
-                      {batchesQ.isLoading ? "Loading…" : "No shifts."}
-                    </p>
-                  )}
-                </SelectContent>
-              </Select>
+                {slots.length === 0 && (
+                  <p className="text-muted-foreground text-sm">
+                    {batchesQ.isLoading ? "Loading…" : "No shifts."}
+                  </p>
+                )}
+              </div>
               <FieldError text={errors.batch} />
             </div>
 
@@ -351,7 +364,6 @@ export function CourseBatchDialog({
             </div>
           </div>
 
-          {/* unique_together on (course, batch, start_date) — surfaced via the error toast. */}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -371,7 +383,7 @@ export function CourseBatchDialog({
         open={addingSlot}
         onClose={() => setAddingSlot(false)}
         batch={null}
-        onCreated={(b) => set("batch", String(b.id))}
+        onCreated={(b) => set("shifts", [...form.shifts, String(b.id)])}
       />
     </Dialog>
   );
