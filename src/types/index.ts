@@ -179,6 +179,8 @@ export interface Course {
   one_time_payment_discount: string | null;
   syllabus: string | null;
   remarks: string | null;
+  /** The sentence on its completion certificates; **text** is bold. */
+  certificate_text?: string;
   /** Coding courses' Teams email adds the VS Code install guide. */
   is_coding?: boolean;
   /** Attached category IDs (write) — see course_app_apis_guide.md §Course Categories. */

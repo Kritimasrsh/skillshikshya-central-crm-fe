@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -34,6 +35,7 @@ interface FormState {
   one_time_payment_discount: string;
   syllabus: string;
   remarks: string;
+  certificate_text: string;
   is_coding: boolean;
   categories: number[];
 }
@@ -45,6 +47,7 @@ const emptyForm: FormState = {
   one_time_payment_discount: "",
   syllabus: "",
   remarks: "",
+  certificate_text: "",
   is_coding: false,
   categories: [],
 };
@@ -57,6 +60,7 @@ function toForm(course: Course): FormState {
     one_time_payment_discount: course.one_time_payment_discount ?? "",
     syllabus: course.syllabus ?? "",
     remarks: course.remarks ?? "",
+    certificate_text: course.certificate_text ?? "",
     is_coding: course.is_coding ?? false,
     categories: course.categories ?? [],
   };
@@ -100,6 +104,7 @@ export function CourseFormDialog({
       one_time_payment_discount: form.one_time_payment_discount || undefined,
       syllabus: form.syllabus || undefined,
       remarks: form.remarks || undefined,
+      certificate_text: form.certificate_text.trim(),
       is_coding: form.is_coding,
       categories: form.categories,
     };
@@ -189,6 +194,16 @@ export function CourseFormDialog({
                 placeholder="Comprehensive Python course"
                 value={form.remarks}
                 onChange={(e) => set("remarks", e.target.value)}
+              />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="course-certificate-text">Certificate text</Label>
+              <Textarea
+                id="course-certificate-text"
+                rows={3}
+                placeholder="With **120 hours** of training over **2 months**, the recipient is equipped to …"
+                value={form.certificate_text}
+                onChange={(e) => set("certificate_text", e.target.value)}
               />
             </div>
             <label className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm sm:col-span-2">
