@@ -25,6 +25,7 @@ import {
 } from "@/data/lead-adapters";
 import { globalListsService } from "@/services/global-lists.service";
 import { leadsService, type LeadListParams } from "@/services/leads.service";
+import { studentsService } from "@/services/students.service";
 import type {
   ApiAdjustmentKind,
   ApiEnrollment,
@@ -588,14 +589,19 @@ export function useLeadPayments(leadId?: number) {
   };
 }
 
-export function useAddEnrollment(leadId?: number) {
+export function useAddEnrollment(leadId?: number, studentId?: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: ApiEnrollmentPayload) => leadsService.addEnrollment(leadId as number, payload),
+    mutationFn: (payload: ApiEnrollmentPayload) =>
+      leadId == null && studentId != null
+        ? studentsService.enroll(studentId, payload, { pending: true })
+        : leadsService.addEnrollment(leadId as number, payload),
     onSuccess: () => {
       toast.success("Enrollment created");
       void qc.invalidateQueries({ queryKey: ["lead"] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
+      void qc.invalidateQueries({ queryKey: ["student"] });
+      void qc.invalidateQueries({ queryKey: ["students"] });
       void qc.invalidateQueries({ queryKey: ["enrollments"] });
       void qc.invalidateQueries({ queryKey: ["course-batches"] });
     },
@@ -660,10 +666,13 @@ export function useAddAdjustment(leadId?: number, enrollmentId?: number) {
 
 /** Confirm a pending enrollment: the lead becomes a student and gets the fee invoice. */
 /** Keys an enrollment's confirm touches: it takes a seat and may record a payment. */
-const CONFIRM_KEYS = ["lead", "leads", "enrollments", "invoices", "students", "course-batches", "payments"];
+const CONFIRM_KEYS = ["lead", "leads", "enrollments", "invoices", "students", "student", "course-batches", "payments"];
 
-/** Add an enrollment and confirm it with the first payment, in one step. */
-export function useEnroll(leadId?: number) {
+/**
+ * Add an enrollment and confirm it with the first payment, in one step.
+ * With no lead, the student's (a student added by hand gets one made).
+ */
+export function useEnroll(leadId?: number, studentId?: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -674,7 +683,10 @@ export function useEnroll(leadId?: number) {
       payload: ApiEnrollmentPayload;
       firstPayment?: ApiFirstPayment;
       dueDates?: ApiDuePart[];
-    }) => leadsService.enroll(leadId as number, payload, firstPayment, dueDates),
+    }) =>
+      leadId == null && studentId != null
+        ? studentsService.enroll(studentId, payload, { firstPayment, dueDates })
+        : leadsService.enroll(leadId as number, payload, firstPayment, dueDates),
     onSuccess: () => {
       toast.success("Enrollment confirmed");
       celebrate("big");

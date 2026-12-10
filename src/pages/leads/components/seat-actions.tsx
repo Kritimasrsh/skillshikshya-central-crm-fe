@@ -86,11 +86,14 @@ export function SeatDialog({
   leadId,
   enrollment,
   action,
+  presetBatch,
   onClose,
 }: {
   leadId?: number;
   enrollment: ApiEnrollment;
   action: ApiSeatAction | null;
+  /** The batch to pick first, e.g. the one whose page this was opened from. */
+  presetBatch?: number;
   onClose: () => void;
 }) {
   const open = action != null;
@@ -124,10 +127,12 @@ export function SeatDialog({
 
   useEffect(() => {
     if (!open) return;
-    setBatch(action === "resume" && pausedFrom != null ? String(pausedFrom) : "");
+    setBatch(
+      presetBatch != null ? String(presetBatch) : action === "resume" && pausedFrom != null ? String(pausedFrom) : "",
+    );
     setShift("");
     setDay(localToday());
-  }, [open, action, pausedFrom]);
+  }, [open, action, pausedFrom, presetBatch]);
 
   if (action == null) return null;
   const text = copy(action, enrollment);

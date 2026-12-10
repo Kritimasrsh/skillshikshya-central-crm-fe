@@ -63,6 +63,12 @@ interface EnrollDialogProps {
   usePending?: boolean;
   /** Pick the lead in the dialog. */
   allowLeadPick?: boolean;
+  /** With no lead: the student's (one is made for a student added by hand). */
+  studentId?: number;
+  /** Course and batch picked already, e.g. from the batch page. */
+  courseId?: number;
+  batchId?: number;
+  title?: string;
 }
 
 /**
@@ -87,7 +93,7 @@ function EnrollBody(props: EnrollDialogProps) {
     return (
       <>
         <DialogHeader>
-          <DialogTitle>{props.converted ? "Enroll in a course" : "Convert to student"}</DialogTitle>
+          <DialogTitle>{props.title ?? (props.converted ? "Enroll in a course" : "Convert to student")}</DialogTitle>
         </DialogHeader>
         <Skeleton className="h-64 w-full" />
       </>
@@ -109,6 +115,10 @@ function EnrollForm({
   primaryCourseId,
   converted,
   allowLeadPick,
+  studentId,
+  courseId,
+  batchId,
+  title,
   onClose,
   onDone,
 }: EnrollDialogProps & { pending: ApiEnrollment | null }) {
@@ -127,8 +137,10 @@ function EnrollForm({
   // Course and batch (fixed on a pending enrollment)
   const coursesQ = useCourses(1, 100, "");
   const courses = useMemo(() => coursesQ.data?.results ?? [], [coursesQ.data]);
-  const [course, setCourse] = useState<number | undefined>(pending?.course ?? primaryCourseId ?? undefined);
-  const [batch, setBatch] = useState<number | undefined>(pending?.batch ?? undefined);
+  const [course, setCourse] = useState<number | undefined>(
+    pending?.course ?? courseId ?? primaryCourseId ?? undefined,
+  );
+  const [batch, setBatch] = useState<number | undefined>(pending?.batch ?? batchId ?? undefined);
   const batchesQ = useCourseBatches(
     { course, page_size: 100, is_active: true, status: ["upcoming", "running"] },
     !pending && course != null,
@@ -195,16 +207,17 @@ function EnrollForm({
   const dueOk = !showDue || (split ? partsAreValid(parts, balance) : !!dueOn);
 
   const blocked = pending ? !canManage || (needsPayment && !takesPayment) : !canCreate;
+  const person = leadId != null || studentId != null;
   const valid =
-    leadId != null &&
+    person &&
     course != null &&
     !discountError &&
     !blocked &&
     !shiftMissing &&
     (saveOnly || ((!takesPayment || (amountN > 0 && !amountError && account != null)) && dueOk));
 
-  const enroll = useEnroll(leadId);
-  const addEnrollment = useAddEnrollment(leadId);
+  const enroll = useEnroll(leadId, studentId);
+  const addEnrollment = useAddEnrollment(leadId, studentId);
   const update = useUpdateEnrollment(leadId);
   const confirm = useConfirmEnrollment();
   const saving = enroll.isPending || addEnrollment.isPending || update.isPending || confirm.isPending;
@@ -215,7 +228,7 @@ function EnrollForm({
   }
 
   async function submit() {
-    if (!valid || leadId == null) return;
+    if (!valid) return;
     const price = { standard_discount: String(discountN), additional_discount: "0", agreed_amount: String(total) };
     const firstPayment =
       takesPayment && account != null
@@ -248,6 +261,7 @@ function EnrollForm({
         return; // the hook shows the error
       }
     }
+    if (leadId == null) return;
     confirm.mutate({ leadId, id: pending.id, dueDates, firstPayment }, { onSuccess: done });
   }
 
@@ -259,7 +273,7 @@ function EnrollForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{converted ? "Enroll in a course" : "Convert to student"}</DialogTitle>
+        <DialogTitle>{title ?? (converted ? "Enroll in a course" : "Convert to student")}</DialogTitle>
         {about.length > 0 && <DialogDescription>{about.join(" · ")}</DialogDescription>}
       </DialogHeader>
 
