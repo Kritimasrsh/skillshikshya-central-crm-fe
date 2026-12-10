@@ -1,3 +1,4 @@
+
 import type { ApiCallRecording } from "@/types/leads-api";
 
 /** One call from the calls log (GET /api/calls/). */
@@ -38,12 +39,35 @@ export interface CallsParams extends CallsFilters {
   page_size?: number;
 }
 
-/** GET /api/calls/summary/ — totals for the same filters. */
+export interface CallsDailyStats {
+  date: string;
+  calls: number;
+  seconds: number;
+}
+
+export interface CallsUserStats {
+  user_id: number | null;
+  name: string;
+  calls: number;
+  seconds: number;
+}
+
+/** GET /api/calls/summary/ — analytics for the same filters. */
 export interface CallsSummary {
+  total_calls: number;
+  inbound: number;
+  outbound: number;
+  total_seconds: number;
+  total_formatted: string;
+  avg_seconds: number;
+  connected_calls: number;
+  connect_rate: number;
+  by_day: CallsDailyStats[];
+  by_user: CallsUserStats[];
+
+  /** Existing fields retained for compatibility. */
   calls: number;
   leads: number;
   talk_seconds: number;
   average_seconds: number;
-  inbound: number;
-  outbound: number;
 }
