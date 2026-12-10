@@ -1,4 +1,5 @@
 import {
+  Award,
   BookOpen,
   BookText,
   CalendarClock,
@@ -62,6 +63,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { to: "/students", label: "Students", icon: GraduationCap, cap: "students.view" },
       { to: "/batches", label: "Batches", icon: Layers },
+      { to: "/certificates", label: "Certificates", icon: Award, cap: "enrollment.view" },
       { to: "/teams", label: "Teams licences", icon: Laptop, cap: "teams.view" },
     ],
   },

@@ -1,10 +1,16 @@
 import { api } from "@/lib/api";
 import type { Paginated } from "@/types";
 import type { CourseBatch } from "@/types";
-import type { Certificate, CertificateSettings, CertificateSettingsForm } from "@/types/certificates";
+import type {
+  Certificate,
+  CertificateListParams,
+  CertificateSettings,
+  CertificateSettingsForm,
+  GiveCertificatesResult,
+} from "@/types/certificates";
 
 export const certificatesService = {
-  async list(params: { course_batch?: number; enrollment?: number; page_size?: number }) {
+  async list(params: CertificateListParams) {
     const { data } = await api.get<Paginated<Certificate>>("/certificates/", { params });
     return data;
   },
@@ -26,6 +32,19 @@ export const certificatesService = {
 
   async send(id: number) {
     const { data } = await api.post<{ detail: string; to: string }>(`/certificates/${id}/send/`, {});
+    return data;
+  },
+
+  async give(courseBatch: number, enrollments: number[]) {
+    const { data } = await api.post<GiveCertificatesResult>("/certificates/give/", {
+      course_batch: courseBatch,
+      enrollments,
+    });
+    return data;
+  },
+
+  async cancel(id: number, reason: string) {
+    const { data } = await api.post<Certificate>(`/certificates/${id}/cancel/`, { reason });
     return data;
   },
 

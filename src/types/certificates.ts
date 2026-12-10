@@ -21,6 +21,22 @@ export interface Certificate {
   verify_link: string;
 }
 
+export interface CertificateListParams {
+  course_batch?: number;
+  enrollment?: number;
+  status?: "valid" | "cancelled";
+  search?: string;
+  page?: number;
+  page_size?: number;
+}
+
+/** POST /certificates/give/ */
+export interface GiveCertificatesResult {
+  given: Certificate[];
+  /** Students who already had a live certificate for the batch. */
+  had: number;
+}
+
 /** GET /public/certificates/{number}/ — no sign in. */
 export interface CertificateCheck {
   organisation: { name: string; logo_url: string };
