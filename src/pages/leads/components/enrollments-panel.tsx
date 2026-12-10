@@ -56,6 +56,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRole } from "@/context/role";
+import { CertificateLine } from "./certificate-line";
 import {
   useChangeEnrollmentStatus,
   useEnrollmentHistory,
@@ -662,6 +663,7 @@ export function EnrollmentCard({
         </p>
 
         {leadId != null && <TeamsLicenceLine enrollment={enrollment} canManage={canManage} />}
+        <CertificateLine enrollment={enrollment} />
       </div>
 
       {sections.map((s) => (

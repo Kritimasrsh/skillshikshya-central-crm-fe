@@ -284,6 +284,8 @@ export interface CourseBatchShift {
   completed_by_name: string | null;
   /** Students sitting in this shift now. */
   students: number;
+  /** Of those, the ones still studying: completing the shift completes them. */
+  studying: number;
 }
 
 /** One row of GET /course-batches/{id}/students/. */

@@ -29,6 +29,7 @@ import LoginPage from "@/pages/login";
 import ReportsPage from "@/pages/reports";
 import ResetPasswordPage from "@/pages/reset-password";
 import AcceptInvitePage from "@/pages/accept-invite";
+import CertificateCheckPage from "@/pages/certificate-check";
 import FeesPage from "@/pages/fees";
 import RolesPage from "@/pages/roles";
 import SettingsPage from "@/pages/settings";
@@ -46,6 +47,8 @@ export default function App() {
         <Route path="/accept-invite" element={<AcceptInvitePage />} />
         {/* The student's fee page, from the link in their emails: no sign in. */}
         <Route path="/fees/:code" element={<FeesPage />} />
+        {/* The certificate check, from the link on the certificate: no sign in. */}
+        <Route path="/certificates/:number" element={<CertificateCheckPage />} />
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
 

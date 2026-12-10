@@ -169,10 +169,13 @@ export function BatchCloseDialog({
   batch,
   open,
   onClose,
+  title = "Close batch",
 }: {
   batch: CourseBatch;
   open: boolean;
   onClose: () => void;
+  /** Closing marks the students completed and gives them certificates: "Mark batch complete". */
+  title?: string;
 }) {
   const check = useBatchCloseCheck(batch.id, open);
   const close = useCloseBatch();
@@ -187,9 +190,9 @@ export function BatchCloseDialog({
     <ReasonDialog
       open={open}
       onClose={onClose}
-      title="Close batch"
+      title={title}
       description={batch.name}
-      confirmLabel="Close batch"
+      confirmLabel={title}
       destructive
       pending={close.isPending}
       confirmDisabled={!check.data || check.isFetching || (!ready && !closeAnyway)}
