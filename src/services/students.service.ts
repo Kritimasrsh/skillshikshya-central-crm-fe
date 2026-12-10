@@ -4,6 +4,10 @@ import type {
   ApiAttendance,
   ApiAttendancePayload,
   ApiAttendanceProfile,
+  ApiDuePart,
+  ApiEnrollment,
+  ApiEnrollmentPayload,
+  ApiFirstPayment,
   ApiStudent,
   ApiStudentDocument,
   ApiStudentPayload,
@@ -46,6 +50,23 @@ export const studentsService = {
   },
   async remove(id: number) {
     await api.delete(`/students/${id}/`);
+  },
+  /**
+   * Put the student in a course and batch: the lead's Enroll on the student's
+   * lead (one is made for a student added by hand). pending only saves it.
+   */
+  async enroll(
+    id: number,
+    payload: ApiEnrollmentPayload,
+    { firstPayment, dueDates, pending }: { firstPayment?: ApiFirstPayment; dueDates?: ApiDuePart[]; pending?: boolean } = {},
+  ) {
+    const { data } = await api.post<ApiEnrollment>(`/students/${id}/enroll/`, {
+      ...payload,
+      ...(firstPayment ? { first_payment: firstPayment } : {}),
+      ...(dueDates?.length ? { due_dates: dueDates } : {}),
+      ...(pending ? { pending: true } : {}),
+    });
+    return data;
   },
 
   /** Downloads the filtered student list as students.csv (same query params as list). */

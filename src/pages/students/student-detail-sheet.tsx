@@ -77,6 +77,7 @@ import type { ApiAttendanceStatus, ApiStudentStatus } from "@/types/leads-api";
 import { PaymentDialog } from "../leads/components/enrollment-dialogs";
 import { EmailComposer } from "../leads/components/email-composer";
 import { TeamsStateBadge } from "../leads/components/teams-licence";
+import { StudentCourses } from "./student-courses";
 import { StudentFormDialog } from "./student-form-dialog";
 
 const STATUS_TONE: Record<ApiStudentStatus, string> = {
@@ -694,6 +695,8 @@ export function StudentDetailSheet({
                 {student.notes && (
                   <p className="text-muted-foreground rounded-xl border p-3 text-sm">{student.notes}</p>
                 )}
+
+                {hasPerm("lead.view_enrollment") && <StudentCourses student={student} />}
 
                 {sees.teams && <TeamsAccounts studentId={student.id} />}
 
