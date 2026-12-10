@@ -1,14 +1,48 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { certificatesService } from "@/services/certificates.service";
-import type { CertificateSettingsForm } from "@/types/certificates";
+import type { CertificateListParams, CertificateSettingsForm } from "@/types/certificates";
 
-export function useCertificates(params: { course_batch?: number; enrollment?: number }, enabled = true) {
+export function useCertificates(params: CertificateListParams, enabled = true) {
   return useQuery({
     queryKey: ["certificates", params],
-    queryFn: () => certificatesService.list({ ...params, page_size: 200 }),
+    queryFn: () => certificatesService.list({ page_size: 200, ...params }),
     enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+function refreshAfterChange(qc: ReturnType<typeof useQueryClient>) {
+  for (const key of ["certificates", "lead", "enrollments"]) void qc.invalidateQueries({ queryKey: [key] });
+}
+
+/** Give certificates to students sitting in a batch; they are emailed. */
+export function useGiveCertificates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ courseBatch, enrollments }: { courseBatch: number; enrollments: number[] }) =>
+      certificatesService.give(courseBatch, enrollments),
+    onSuccess: (data) => {
+      const n = data.given.length;
+      toast.success(n === 1 ? "1 certificate given" : `${n} certificates given`, {
+        description: data.had ? `${data.had} already had one` : undefined,
+      });
+      refreshAfterChange(qc);
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not give the certificates")),
+  });
+}
+
+export function useCancelCertificate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) => certificatesService.cancel(id, reason),
+    onSuccess: () => {
+      toast.success("Certificate cancelled");
+      refreshAfterChange(qc);
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not cancel the certificate")),
   });
 }
 
