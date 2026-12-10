@@ -107,12 +107,17 @@ function CallRow({
   const whatsapp = call.direction === "whatsapp";
   const DirectionIcon = whatsapp ? MessageCircle : outbound ? PhoneOutgoing : PhoneIncoming;
 
-  return (
+    return (
     <TableRow
       className="cursor-pointer"
+      tabIndex={0}
       onClick={() => onSelect(call)}
       onKeyDown={(event) => {
-        if (event.key === "Enter") {
+        if (
+          event.target === event.currentTarget &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
+          event.preventDefault();
           onSelect(call);
         }
       }}
@@ -438,8 +443,7 @@ export default function CallsPage() {
   );
 
   const callerRows = useMemo(() => {
-    const callers = s?.by_user ?? [];
-
+    const callers = (s?.by_user ?? []).slice(0, 10);
     return callers.map((caller) => ({
       label: caller.name || "Unknown",
       value: caller.calls,

@@ -51,7 +51,8 @@ export function parseCallTime(text: string): number | null {
       return null;
     }
 
-    const seconds = Number(parts[1].slice(0, 2).padStart(2, "0"));
+    if (parts[1].length > 2) return null;
+    const seconds = Number(parts[1].padStart(2, "0"));
     return Number(parts[0]) * 60 + seconds;
   }
 

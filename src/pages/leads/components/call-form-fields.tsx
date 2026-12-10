@@ -22,11 +22,11 @@ const RECORDING_ACCEPT = "audio/*,.mp3,.m4a,.wav,.ogg,.oga,.opus,.aac,.webm";
 
 const DURATION_CHIPS = [
   { label: "30s", minutes: "0:30" },
-  { label: "1m", minutes: "1" },
-  { label: "2m", minutes: "2" },
-  { label: "5m", minutes: "5" },
-  { label: "10m", minutes: "10" },
-  { label: "15m", minutes: "15" },
+  { label: "1m", minutes: "1:00" },
+  { label: "2m", minutes: "2:00" },
+  { label: "5m", minutes: "5:00" },
+  { label: "10m", minutes: "10:00" },
+  { label: "15m", minutes: "15:00" },
 ];
 
 function sizeText(bytes: number) {

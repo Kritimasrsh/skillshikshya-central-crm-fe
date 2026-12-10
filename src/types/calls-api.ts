@@ -61,6 +61,7 @@ export interface CallsSummary {
   total_formatted: string;
   avg_seconds: number;
   connected_calls: number;
+  /** Percentage, 0-100. */
   connect_rate: number;
   by_day: CallsDailyStats[];
   by_user: CallsUserStats[];
