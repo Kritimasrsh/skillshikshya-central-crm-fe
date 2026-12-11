@@ -52,6 +52,7 @@ import { useUsers } from "@/hooks/use-users";
 import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
 import { CallRecordingPlayer } from "@/pages/leads/components/voice-notes";
 import { formatDateTime, formatDue, formatDuration, formatPhone } from "@/lib/leads-format";
+import { saveBlob } from "@/lib/download";
 import { cn } from "@/lib/utils";
 import type { ApiCall, CallsFilters } from "@/types/calls-api";
 
@@ -446,10 +447,6 @@ export default function CallsPage() {
           ? "duration_seconds"
           : "-duration_seconds";
 
-  useEffect(() => {
-    setPage(1);
-  }, [sortOption]);
-
   const list = useCalls({
     ...filters,
     ordering,
@@ -468,8 +465,6 @@ export default function CallsPage() {
 
     try {
       const blob = await callsService.export(filters);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
 
       const today = new Date();
       const date = [
@@ -478,14 +473,7 @@ export default function CallsPage() {
         String(today.getDate()).padStart(2, "0"),
       ].join("-");
 
-      link.href = url;
-      link.download = `calls-${date}.csv`;
-
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveBlob(blob, `calls-${date}.csv`);
     } catch {
       setExportError("Unable to export calls. Please try again.");
     } finally {
@@ -668,7 +656,10 @@ export default function CallsPage() {
 
             <Select
               value={sortOption}
-              onValueChange={(value) => setSortOption(value as SortOption)}
+              onValueChange={(value) => {
+                setPage(1);
+                setSortOption(value as SortOption);
+              }}
             >
               <SelectTrigger className="w-44">
                 <SelectValue placeholder="Sort by" />
