@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBatchStudents, useCourseBatches } from "@/hooks/use-batches";
 import { useCertificates, useGiveCertificates } from "@/hooks/use-certificates";
+import { localToday } from "@/lib/seats";
+import { IssueButtons, IssueDateField, useIssueDate } from "./issue-options";
 
-/** Pick a batch, tick its students, and give each a certificate (emailed to them). */
+/** Pick a batch, tick its students, and give each a certificate: saved only, or saved and emailed. */
 export function GiveCertificatesDialog({
   open,
   onOpenChange,
@@ -19,14 +20,16 @@ export function GiveCertificatesDialog({
 }) {
   const [batchId, setBatchId] = useState("");
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [day, setDay] = useIssueDate();
   const id = batchId ? Number(batchId) : null;
 
   useEffect(() => {
     if (open) {
       setBatchId("");
       setPicked(new Set());
+      setDay(localToday());
     }
-  }, [open]);
+  }, [open, setDay]);
   useEffect(() => setPicked(new Set()), [batchId]);
 
   const batches = useCourseBatches({ page_size: 200 }, open);
@@ -38,10 +41,7 @@ export function GiveCertificatesDialog({
     value: String(b.id),
     label: b.course_name && !b.name.includes(b.course_name) ? `${b.name} · ${b.course_name}` : b.name,
   }));
-  const has = useMemo(
-    () => new Set((existing.data?.results ?? []).map((c) => c.enrollment)),
-    [existing.data],
-  );
+  const has = useMemo(() => new Set((existing.data?.results ?? []).map((c) => c.enrollment)), [existing.data]);
   const seated = students.data?.seated ?? [];
   const free = seated.filter((s) => !has.has(s.enrollment));
   const allPicked = free.length > 0 && free.every((s) => picked.has(s.enrollment));
@@ -76,6 +76,8 @@ export function GiveCertificatesDialog({
               loading={batches.isLoading}
             />
           </div>
+
+          <IssueDateField value={day} onChange={setDay} />
 
           {id != null && (
             <div className="grid gap-2">
@@ -135,24 +137,24 @@ export function GiveCertificatesDialog({
           )}
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            disabled={id == null || picked.size === 0}
-            loading={give.isPending}
-            onClick={() =>
-              id != null &&
-              give.mutate(
-                { courseBatch: id, enrollments: [...picked] },
-                { onSuccess: () => onOpenChange(false) },
-              )
-            }
-          >
-            {picked.size > 1 ? `Give ${picked.size} certificates` : "Give certificate"}
-          </Button>
-        </DialogFooter>
+        <IssueButtons
+          disabled={id == null || picked.size === 0 || !day}
+          pending={give.isPending}
+          sending={!!give.variables?.send}
+          onCancel={() => onOpenChange(false)}
+          onIssue={(send) =>
+            id != null &&
+            give.mutate(
+              {
+                courseBatch: id,
+                enrollments: [...picked],
+                completedOn: day,
+                send,
+              },
+              { onSuccess: () => onOpenChange(false) },
+            )
+          }
+        />
       </DialogContent>
     </Dialog>
   );

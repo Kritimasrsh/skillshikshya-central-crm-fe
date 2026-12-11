@@ -13,7 +13,12 @@ import { uploadService } from "@/services/upload.service";
 import type { CertificateSettingsForm } from "@/types/certificates";
 import { LastSaved } from "./system-settings-parts";
 
-const EMPTY: CertificateSettingsForm = { signer_name: "", signer_title: "", signature_url: "", stamp_url: "" };
+const EMPTY: CertificateSettingsForm = {
+  signer_name: "",
+  signer_title: "",
+  signature_url: "",
+  stamp_url: "",
+};
 
 /** An image link with an Upload button and a preview. */
 function ImageField({
@@ -82,11 +87,18 @@ export function CertificateSettingsPanel() {
   useEffect(() => {
     if (query.data) {
       const { signer_name, signer_title, signature_url, stamp_url } = query.data;
-      setForm({ signer_name, signer_title, signature_url, stamp_url });
+      setForm({
+        signer_name,
+        signer_title,
+        signature_url,
+        stamp_url,
+        chat_webhook: "",
+      });
     }
   }, [query.data]);
 
   const set = (k: keyof CertificateSettingsForm, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const chatSaved = query.data?.chat_webhook_set ?? false;
 
   return (
     <Card>
@@ -106,7 +118,7 @@ export function CertificateSettingsPanel() {
             className="grid max-w-2xl gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              save.mutate(form);
+              save.mutate(form, { onSuccess: () => set("chat_webhook", "") });
             }}
           >
             <div className="grid gap-4 sm:grid-cols-2">
@@ -117,7 +129,11 @@ export function CertificateSettingsPanel() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="cert-title">Title</Label>
-                <Input id="cert-title" value={form.signer_title} onChange={(e) => set("signer_title", e.target.value)} />
+                <Input
+                  id="cert-title"
+                  value={form.signer_title}
+                  onChange={(e) => set("signer_title", e.target.value)}
+                />
                 {errors.signer_title && <p className="text-destructive text-xs">{errors.signer_title}</p>}
               </div>
             </div>
@@ -135,6 +151,37 @@ export function CertificateSettingsPanel() {
               error={errors.stamp_url}
               onChange={(v) => set("stamp_url", v)}
             />
+            <div className="grid gap-2">
+              <Label htmlFor="cert-chat">Google Chat webhook</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="cert-chat"
+                  type="password"
+                  autoComplete="off"
+                  placeholder={chatSaved ? "Saved" : "https://chat.googleapis.com/v1/spaces/…"}
+                  value={form.chat_webhook ?? ""}
+                  onChange={(e) => set("chat_webhook", e.target.value)}
+                  aria-invalid={!!errors.chat_webhook}
+                />
+                {chatSaved && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    loading={save.isPending && !!save.variables?.chat_webhook_clear}
+                    onClick={() =>
+                      save.mutate({
+                        ...form,
+                        chat_webhook: "",
+                        chat_webhook_clear: true,
+                      })
+                    }
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+              {errors.chat_webhook && <p className="text-destructive text-xs">{errors.chat_webhook}</p>}
+            </div>
             <div className="flex items-center justify-between gap-3">
               <LastSaved at={query.data.updated_at} by={query.data.updated_by_name} />
               <Button type="submit" loading={save.isPending}>

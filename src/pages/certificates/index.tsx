@@ -1,4 +1,15 @@
-import { Award, Ban, ChevronLeft, ChevronRight, Download, MoreHorizontal, Plus, Search, Send } from "lucide-react";
+import {
+  Award,
+  Ban,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  MoreHorizontal,
+  Plus,
+  Printer,
+  Search,
+  Send,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ReasonDialog } from "@/components/reason-dialog";
@@ -19,6 +30,7 @@ import {
   useCancelCertificate,
   useCertificates,
   useOpenCertificate,
+  usePrintCertificate,
   useSendCertificate,
 } from "@/hooks/use-certificates";
 import { formatDate } from "@/lib/leads-format";
@@ -38,7 +50,8 @@ export default function CertificatesPage() {
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [search, setSearch] = useState("");
+  // ?search= opens on one certificate (the Google Chat cards link here).
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [giving, setGiving] = useState(false);
   const [cancelling, setCancelling] = useState<Certificate | null>(null);
   const q = useDebouncedValue(search.trim());
@@ -60,6 +73,7 @@ export default function CertificatesPage() {
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
 
   const open = useOpenCertificate();
+  const print = usePrintCertificate();
   const send = useSendCertificate();
   const cancel = useCancelCertificate();
 
@@ -132,6 +146,11 @@ export default function CertificatesPage() {
                   <TableRow key={c.id} className={cn(cancelled && "opacity-70")}>
                     <TableCell>
                       <p className="font-mono text-xs font-semibold">{c.number}</p>
+                      {!cancelled && c.email_sent_at == null && (
+                        <Badge variant="warning" className="mt-1">
+                          Not sent
+                        </Badge>
+                      )}
                       {cancelled && (
                         <div className="mt-1 max-w-56">
                           <Badge variant="secondary" className="bg-destructive/10 text-destructive">
@@ -172,9 +191,12 @@ export default function CertificatesPage() {
                           <DropdownMenuItem onSelect={() => open.mutate(c.id)}>
                             <Download className="size-4" /> Open PDF
                           </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => print.mutate(c.id)}>
+                            <Printer className="size-4" /> Print
+                          </DropdownMenuItem>
                           {canManage && !cancelled && (
                             <DropdownMenuItem disabled={send.isPending} onSelect={() => send.mutate(c.id)}>
-                              <Send className="size-4" /> Send again
+                              <Send className="size-4" /> {c.email_sent_at ? "Send again" : "Send"}
                             </DropdownMenuItem>
                           )}
                           {canManage && !cancelled && (
