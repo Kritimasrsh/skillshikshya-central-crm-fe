@@ -19,6 +19,9 @@ export interface Certificate {
   cancelled_by_name: string | null;
   cancel_reason: string;
   verify_link: string;
+  /** null = saved only, never emailed. */
+  email_sent_at: string | null;
+  email_attempts: number;
 }
 
 export interface CertificateListParams {
@@ -28,6 +31,12 @@ export interface CertificateListParams {
   search?: string;
   page?: number;
   page_size?: number;
+}
+
+/** POST /certificates/give/: the date on the certificate (today when left out), and Save and send or Save only. */
+export interface GiveCertificatesOptions {
+  completedOn?: string;
+  send: boolean;
 }
 
 /** POST /certificates/give/ */
@@ -55,8 +64,17 @@ export interface CertificateSettings {
   signer_title: string;
   signature_url: string;
   stamp_url: string;
+  /** A Google Chat link is saved; the link itself is never sent back. */
+  chat_webhook_set: boolean;
   updated_at: string | null;
   updated_by_name: string;
 }
 
-export type CertificateSettingsForm = Omit<CertificateSettings, "updated_at" | "updated_by_name">;
+export type CertificateSettingsForm = Omit<
+  CertificateSettings,
+  "updated_at" | "updated_by_name" | "chat_webhook_set"
+> & {
+  /** A new Google Chat link; blank keeps the saved one. */
+  chat_webhook?: string;
+  chat_webhook_clear?: boolean;
+};

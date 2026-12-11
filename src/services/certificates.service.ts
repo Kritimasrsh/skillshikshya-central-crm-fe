@@ -6,12 +6,22 @@ import type {
   CertificateListParams,
   CertificateSettings,
   CertificateSettingsForm,
+  GiveCertificatesOptions,
   GiveCertificatesResult,
 } from "@/types/certificates";
 
+async function pdfBlob(id: number) {
+  const { data } = await api.get<Blob>(`/certificates/${id}/pdf/`, {
+    responseType: "blob",
+  });
+  return data;
+}
+
 export const certificatesService = {
   async list(params: CertificateListParams) {
-    const { data } = await api.get<Paginated<Certificate>>("/certificates/", { params });
+    const { data } = await api.get<Paginated<Certificate>>("/certificates/", {
+      params,
+    });
     return data;
   },
 
@@ -19,8 +29,7 @@ export const certificatesService = {
   async openPdf(id: number) {
     const tab = window.open("", "_blank");
     try {
-      const { data } = await api.get<Blob>(`/certificates/${id}/pdf/`, { responseType: "blob" });
-      const url = URL.createObjectURL(data);
+      const url = URL.createObjectURL(await pdfBlob(id));
       if (tab) tab.location.href = url;
       else window.location.assign(url);
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -30,15 +39,38 @@ export const certificatesService = {
     }
   },
 
+  /** Prints the PDF from a hidden frame, without leaving the page. */
+  async printPdf(id: number) {
+    const url = URL.createObjectURL(await pdfBlob(id));
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
+    frame.src = url;
+    frame.onload = () => {
+      frame.contentWindow?.focus();
+      frame.contentWindow?.print();
+    };
+    document.body.appendChild(frame);
+    setTimeout(() => {
+      frame.remove();
+      URL.revokeObjectURL(url);
+    }, 120_000);
+  },
+
   async send(id: number) {
-    const { data } = await api.post<{ detail: string; to: string }>(`/certificates/${id}/send/`, {});
+    const { data } = await api.post<{
+      detail: string;
+      to: string;
+      certificate: Certificate;
+    }>(`/certificates/${id}/send/`, {});
     return data;
   },
 
-  async give(courseBatch: number, enrollments: number[]) {
+  async give(courseBatch: number, enrollments: number[], { completedOn, send }: GiveCertificatesOptions) {
     const { data } = await api.post<GiveCertificatesResult>("/certificates/give/", {
       course_batch: courseBatch,
       enrollments,
+      send,
+      ...(completedOn ? { completed_on: completedOn } : {}),
     });
     return data;
   },

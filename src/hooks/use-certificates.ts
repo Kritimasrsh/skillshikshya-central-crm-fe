@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { certificatesService } from "@/services/certificates.service";
-import type { CertificateListParams, CertificateSettingsForm } from "@/types/certificates";
+import type { CertificateListParams, CertificateSettingsForm, GiveCertificatesOptions } from "@/types/certificates";
 
 export function useCertificates(params: CertificateListParams, enabled = true) {
   return useQuery({
@@ -17,15 +17,22 @@ function refreshAfterChange(qc: ReturnType<typeof useQueryClient>) {
   for (const key of ["certificates", "lead", "enrollments"]) void qc.invalidateQueries({ queryKey: [key] });
 }
 
-/** Give certificates to students sitting in a batch; they are emailed. */
+/** Give certificates to students sitting in a batch: saved only, or saved and emailed. */
 export function useGiveCertificates() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ courseBatch, enrollments }: { courseBatch: number; enrollments: number[] }) =>
-      certificatesService.give(courseBatch, enrollments),
-    onSuccess: (data) => {
+    mutationFn: ({
+      courseBatch,
+      enrollments,
+      ...options
+    }: {
+      courseBatch: number;
+      enrollments: number[];
+    } & GiveCertificatesOptions) => certificatesService.give(courseBatch, enrollments, options),
+    onSuccess: (data, vars) => {
       const n = data.given.length;
-      toast.success(n === 1 ? "1 certificate given" : `${n} certificates given`, {
+      const what = n === 1 ? "1 certificate" : `${n} certificates`;
+      toast.success(vars.send ? `${what} saved and sent` : `${what} saved`, {
         description: data.had ? `${data.had} already had one` : undefined,
       });
       refreshAfterChange(qc);
@@ -47,10 +54,21 @@ export function useCancelCertificate() {
 }
 
 export function useSendCertificate() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => certificatesService.send(id),
-    onSuccess: (data) => toast.success("Certificate sent", { description: data.to }),
+    onSuccess: (data) => {
+      toast.success("Certificate sent", { description: data.to });
+      refreshAfterChange(qc);
+    },
     onError: (e) => toast.error(apiErrorMessage(e, "Could not send the certificate")),
+  });
+}
+
+export function usePrintCertificate() {
+  return useMutation({
+    mutationFn: (id: number) => certificatesService.printPdf(id),
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not print the certificate")),
   });
 }
 
@@ -92,7 +110,10 @@ export function useShiftCompletion() {
 const SETTINGS_KEY = ["settings", "certificate"];
 
 export function useCertificateSettings() {
-  return useQuery({ queryKey: SETTINGS_KEY, queryFn: () => certificatesService.getSettings() });
+  return useQuery({
+    queryKey: SETTINGS_KEY,
+    queryFn: () => certificatesService.getSettings(),
+  });
 }
 
 export function useSaveCertificateSettings() {
