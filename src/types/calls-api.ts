@@ -1,4 +1,3 @@
-
 import type { ApiCallRecording } from "@/types/leads-api";
 
 /** One call from the calls log (GET /api/calls/). */
@@ -37,6 +36,7 @@ export interface CallsFilters {
 export interface CallsParams extends CallsFilters {
   page?: number;
   page_size?: number;
+  ordering?: string;
 }
 
 export interface CallsDailyStats {

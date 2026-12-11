@@ -2,6 +2,8 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
+  Loader2,
   PhoneIncoming,
   MessageCircle,
   PhoneOutgoing,
@@ -9,6 +11,8 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+
+import { callsService } from "@/services/calls.service";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { DateRange } from "@/components/date-range";
@@ -53,6 +57,8 @@ import type { ApiCall, CallsFilters } from "@/types/calls-api";
 
 const PAGE_SIZE = 20;
 const COLS = 8;
+
+type SortOption = "newest" | "oldest" | "shortest" | "longest";
 
 /** 90 → "1 min 30 sec", 8100 → "2 h 15 min". */
 function talkTime(seconds: number | undefined) {
@@ -107,7 +113,7 @@ function CallRow({
   const whatsapp = call.direction === "whatsapp";
   const DirectionIcon = whatsapp ? MessageCircle : outbound ? PhoneOutgoing : PhoneIncoming;
 
-    return (
+  return (
     <TableRow
       className="cursor-pointer"
       tabIndex={0}
@@ -407,6 +413,10 @@ export default function CallsPage() {
   const statusesQ = useLeadStatuses();
   const [by, setBy] = useState("all");
   const [page, setPage] = useState(1);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
+  const [sortOption, setSortOption] = useState<SortOption>("newest");
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search.trim()), 300);
@@ -427,11 +437,61 @@ export default function CallsPage() {
 
   useEffect(() => setPage(1), [filters]);
 
-  const list = useCalls({ ...filters, page, page_size: PAGE_SIZE });
+  const ordering =
+    sortOption === "newest"
+      ? "-call_timestamp"
+      : sortOption === "oldest"
+        ? "call_timestamp"
+        : sortOption === "shortest"
+          ? "duration_seconds"
+          : "-duration_seconds";
+
+  useEffect(() => {
+    setPage(1);
+  }, [sortOption]);
+
+  const list = useCalls({
+    ...filters,
+    ordering,
+    page,
+    page_size: PAGE_SIZE,
+  });
+
   const summary = useCallsSummary(filters);
   const s = summary.data;
   const rows = list.data?.results ?? [];
   const count = list.data?.count ?? 0;
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    setExportError("");
+
+    try {
+      const blob = await callsService.export(filters);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      const today = new Date();
+      const date = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0"),
+      ].join("-");
+
+      link.href = url;
+      link.download = `calls-${date}.csv`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setExportError("Unable to export calls. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const dailyData = useMemo(
     () =>
@@ -605,7 +665,41 @@ export default function CallsPage() {
                 </SelectContent>
               </Select>
             )}
+
+            <Select
+              value={sortOption}
+              onValueChange={(value) => setSortOption(value as SortOption)}
+            >
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="Sort by" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Newest first</SelectItem>
+                <SelectItem value="oldest">Oldest first</SelectItem>
+                <SelectItem value="shortest">Shortest duration</SelectItem>
+                <SelectItem value="longest">Longest duration</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Button
+              variant="outline"
+              disabled={isExporting}
+              onClick={handleExport}
+            >
+              {isExporting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Download className="size-4" />
+              )}
+              {isExporting ? "Exporting..." : "Export CSV"}
+            </Button>
           </div>
+
+          {exportError && (
+            <p className="px-4 py-2 text-sm text-red-600" role="alert">
+              {exportError}
+            </p>
+          )}
 
           <div className="overflow-x-auto">
             <Table>
